@@ -1,37 +1,54 @@
-const SOUNDS = {
-  jump: {
+const AUDIO_ASSETS = Object.freeze({
+  characterAttack: Object.freeze({
+    url: "/assets/audio/niro_sfx/attack.mp3",
+    cooldown: 0.06,
+    volume: 0.4,
+  }),
+  characterJump: Object.freeze({
+    url: "/assets/audio/niro_sfx/jump.mp3",
     cooldown: 0.08,
-    variance: 0.06,
-    notes: [
-      { kind: "noise", start: 1500, end: 500, filterType: "lowpass", duration: 0.09, volume: 0.06 },
-      { start: 170, end: 60, duration: 0.11, type: "sine", volume: 0.11 },
-      { start: 260, end: 540, duration: 0.12, type: "triangle", volume: 0.04, delay: 0.05 },
-    ],
-  },
-  land: {
+    volume: 0.2,
+  }),
+  characterDamage: Object.freeze({
+    url: "/assets/audio/niro_sfx/damage.mp3",
+    cooldown: 0.18,
+    volume: 0.18,
+  }),
+  characterGameOver: Object.freeze({
+    url: "/assets/audio/niro_sfx/game-over.mp3",
+    volume: 0.06,
+  }),
+  characterLand: Object.freeze({
+    url: "/assets/audio/niro_sfx/land.mp3",
     cooldown: 0.1,
-    variance: 0.06,
-    notes: [
-      { start: 150, end: 55, duration: 0.16, type: "sine", volume: 0.13 },
-      { kind: "noise", start: 700, end: 180, filterType: "lowpass", duration: 0.1, volume: 0.055 },
-    ],
-  },
-  footstep: {
-    cooldown: 0.12,
-    variance: 0.12,
-    notes: [
-      { kind: "noise", start: 1100, end: 420, filterType: "lowpass", duration: 0.07, volume: 0.035 },
-      { start: 140, end: 80, duration: 0.06, type: "sine", volume: 0.03 },
-    ],
-  },
-  dash: {
+    volume: 0.3,
+  }),
+  characterDash: Object.freeze({
+    url: "/assets/audio/niro_sfx/dash.mp3",
     cooldown: 0.15,
-    variance: 0.04,
-    notes: [
-      { kind: "noise", start: 280, end: 2600, filterType: "bandpass", Q: 3.2, duration: 0.2, volume: 0.085 },
-      { kind: "noise", start: 2600, end: 420, filterType: "bandpass", Q: 2, duration: 0.22, volume: 0.055, delay: 0.09 },
-    ],
-  },
+    volume: 0.16,
+  }),
+  characterWalk: Object.freeze({
+    url: "/assets/audio/niro_sfx/walk.mp3",
+    loop: true,
+    volume: 0.14,
+  }),
+  characterRun: Object.freeze({
+    url: "/assets/audio/niro_sfx/run.mp3",
+    loop: true,
+    volume: 0.14,
+  }),
+});
+
+const MUSIC_ASSETS = Object.freeze({
+  world1: Object.freeze({
+    url: "/assets/audio/bg%20music/w1.mp3",
+    loop: true,
+    volume: 0.2,
+  }),
+});
+
+const SOUNDS = {
   attack: {
     cooldown: 0.06,
     variance: 0.05,
@@ -41,15 +58,6 @@ const SOUNDS = {
       { start: 3400, end: 2500, duration: 0.3, type: "sine", volume: 0.02, delay: 0.04 },
       { start: 2350, end: 2050, duration: 0.26, type: "triangle", volume: 0.016, delay: 0.05 },
       { start: 180, end: 85, duration: 0.1, type: "sine", volume: 0.045 },
-    ],
-  },
-  hurt: {
-    cooldown: 0.18,
-    variance: 0.05,
-    notes: [
-      { start: 320, end: 120, duration: 0.14, type: "square", volume: 0.055 },
-      { kind: "noise", start: 900, end: 200, filterType: "lowpass", duration: 0.18, volume: 0.06 },
-      { start: 170, end: 78, duration: 0.26, type: "sine", volume: 0.075, delay: 0.02 },
     ],
   },
   death: {
@@ -90,6 +98,12 @@ export class SoundEffects {
     this.bossMusicOscillators = [];
     this.noiseBuffer = null;
     this.lastPlayTimes = new Map();
+    this.audioBuffers = new Map();
+    this.audioLoadErrors = new Map();
+    this.movementSoundName = null;
+    this.movementSound = null;
+    this.backgroundMusicName = null;
+    this.backgroundMusic = null;
 
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) {
@@ -102,6 +116,14 @@ export class SoundEffects {
     } catch (error) {
       this.onError(`Could not initialize sound effects: ${error.message}`);
     }
+    if (this.context) {
+      for (const name of [
+        ...Object.keys(AUDIO_ASSETS),
+        ...Object.keys(MUSIC_ASSETS),
+      ]) {
+        this.loadAudioAsset(name);
+      }
+    }
   }
 
   unlock() {
@@ -113,6 +135,12 @@ export class SoundEffects {
         this.resuming = false;
         const pending = this.pendingSounds.splice(0);
         for (const sound of pending) this.play(sound);
+        if (this.movementSoundName) {
+          this.startMovementSound(this.movementSoundName);
+        }
+        if (this.backgroundMusicName) {
+          this.startBackgroundMusic(this.backgroundMusicName);
+        }
         if (this.bossMusicRequested) this.startBossMusic();
       },
       (error) => {
@@ -121,6 +149,37 @@ export class SoundEffects {
         this.onError(`Could not enable sound effects: ${error.message}`);
       },
     );
+  }
+
+  loadAudioAsset(name) {
+    const asset = AUDIO_ASSETS[name] || MUSIC_ASSETS[name];
+    if (!asset || !this.context) return;
+
+    fetch(asset.url)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+        return response.arrayBuffer();
+      })
+      .then((audioData) => this.context.decodeAudioData(audioData))
+      .then((audioBuffer) => {
+        this.audioBuffers.set(name, audioBuffer);
+        if (this.movementSoundName === name) this.startMovementSound(name);
+        if (this.backgroundMusicName === name) this.startBackgroundMusic(name);
+        const pending = this.pendingSounds.splice(0);
+        for (const pendingName of pending) {
+          if (pendingName === name) this.play(pendingName);
+          else this.pendingSounds.push(pendingName);
+        }
+      })
+      .catch((error) => {
+        this.audioLoadErrors.set(name, error);
+        this.pendingSounds = this.pendingSounds.filter(
+          (pendingName) => pendingName !== name,
+        );
+        this.onError(`Could not load audio asset: ${error.message}`);
+      });
   }
 
   setVolumes(master, effects, music = 100) {
@@ -140,6 +199,132 @@ export class SoundEffects {
         0.15,
       );
     }
+    if (this.movementSound && this.context) {
+      const asset = AUDIO_ASSETS[this.movementSound.name];
+      this.movementSound.gain.gain.setTargetAtTime(
+        asset.volume * this.masterVolume * this.effectsVolume,
+        this.context.currentTime,
+        0.05,
+      );
+    } else if (this.movementSoundName) {
+      this.startMovementSound(this.movementSoundName);
+    }
+    if (this.backgroundMusic && this.context) {
+      const asset = MUSIC_ASSETS[this.backgroundMusic.name];
+      this.backgroundMusic.gain.gain.setTargetAtTime(
+        asset.volume * this.masterVolume * this.musicVolume,
+        this.context.currentTime,
+        0.15,
+      );
+    } else if (this.backgroundMusicName) {
+      this.startBackgroundMusic(this.backgroundMusicName);
+    }
+  }
+
+  setBackgroundMusic(name) {
+    const asset = name === null ? null : MUSIC_ASSETS[name];
+    if (name !== null && !asset) {
+      throw new RangeError("Background music must be a configured music asset.");
+    }
+    if (name === this.backgroundMusicName) return;
+
+    this.backgroundMusicName = name;
+    this.stopBackgroundMusic();
+    if (name) this.startBackgroundMusic(name);
+  }
+
+  startBackgroundMusic(name) {
+    const asset = MUSIC_ASSETS[name];
+    const buffer = this.audioBuffers.get(name);
+    if (
+      !this.context ||
+      !asset ||
+      !buffer ||
+      this.context.state !== "running" ||
+      this.backgroundMusic?.name === name
+    ) {
+      return;
+    }
+
+    const volume = asset.volume * this.masterVolume * this.musicVolume;
+    if (volume === 0) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    source.loop = asset.loop;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 1);
+    source.connect(gain);
+    gain.connect(this.context.destination);
+    source.start(now);
+    this.backgroundMusic = { name, source, gain };
+  }
+
+  stopBackgroundMusic() {
+    if (!this.backgroundMusic || !this.context) return;
+
+    const { source, gain } = this.backgroundMusic;
+    this.backgroundMusic = null;
+    const now = this.context.currentTime;
+    const stopAt = now + 0.8;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, stopAt);
+    source.stop(stopAt + 0.01);
+  }
+
+  setMovementSound(name) {
+    const asset = name === null ? null : AUDIO_ASSETS[name];
+    if (name !== null && !asset?.loop) {
+      throw new RangeError("Movement sound must be a looping character audio asset.");
+    }
+    if (name === this.movementSoundName) return;
+
+    this.movementSoundName = name;
+    this.stopMovementSound();
+    if (name) this.startMovementSound(name);
+  }
+
+  startMovementSound(name) {
+    const asset = AUDIO_ASSETS[name];
+    const buffer = this.audioBuffers.get(name);
+    if (
+      !this.context ||
+      !asset?.loop ||
+      !buffer ||
+      this.context.state !== "running" ||
+      this.movementSound?.name === name
+    ) {
+      return;
+    }
+
+    const volume = asset.volume * this.masterVolume * this.effectsVolume;
+    if (volume === 0) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.08);
+    source.connect(gain);
+    gain.connect(this.context.destination);
+    source.start(now);
+    this.movementSound = { name, source, gain };
+  }
+
+  stopMovementSound() {
+    if (!this.movementSound || !this.context) return;
+
+    const { source, gain } = this.movementSound;
+    this.movementSound = null;
+    const now = this.context.currentTime;
+    const stopAt = now + 0.08;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, stopAt);
+    source.stop(stopAt + 0.01);
   }
 
   getBossMusicVolume() {
@@ -215,15 +400,36 @@ export class SoundEffects {
     }
 
     const sound = SOUNDS[name];
-    if (!sound) return;
-    const notes = Array.isArray(sound) ? sound : sound.notes;
-    if (!notes) return;
+    const asset = AUDIO_ASSETS[name];
+    if (!sound && !asset) return;
+    if (asset && !this.audioBuffers.has(name)) {
+      if (!this.audioLoadErrors.has(name) && !this.pendingSounds.includes(name)) {
+        this.pendingSounds.push(name);
+      }
+      return;
+    }
 
     const now = this.context.currentTime;
-    const cooldown = sound.cooldown || 0;
+    const definition = asset || sound;
+    const cooldown = definition.cooldown || 0;
     if (cooldown > 0 && now - (this.lastPlayTimes.get(name) ?? -Infinity) < cooldown) return;
     this.lastPlayTimes.set(name, now);
 
+    if (asset) {
+      const volume = asset.volume * this.masterVolume * this.effectsVolume;
+      if (volume === 0) return;
+      const source = this.context.createBufferSource();
+      const gain = this.context.createGain();
+      source.buffer = this.audioBuffers.get(name);
+      gain.gain.setValueAtTime(volume, now);
+      source.connect(gain);
+      gain.connect(this.context.destination);
+      source.start(now);
+      return;
+    }
+
+    const notes = Array.isArray(sound) ? sound : sound.notes;
+    if (!notes) return;
     const variance = sound.variance || 0;
     const pitch = variance > 0 ? 1 + (Math.random() * 2 - 1) * variance : 1;
 

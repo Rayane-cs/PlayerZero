@@ -184,7 +184,6 @@ export class Game {
     this.healingEnvironmentPause = 0;
     this.environmentTime = null;
     this.suppressLandingSound = true;
-    this.footstepTimer = 0;
     this.running = false;
     this.gameOver = false;
     this.updateHealthDisplay();
@@ -404,6 +403,9 @@ export class Game {
     this.lobbyUI.setVisible(this.isLobby);
     this.gameScreen.dataset.scene = sceneName;
     this.currentWorldId = scene.worldId;
+    this.soundEffects.setBackgroundMusic(
+      scene.worldId === "world-01-mataha" ? "world1" : null,
+    );
     this.renderer.canvas.setAttribute("aria-label", SCENES[sceneName].label);
     const url = new URL(window.location.href);
     url.searchParams.set("play", "");
@@ -568,14 +570,14 @@ export class Game {
           environmentPaused = true;
         }
         if (movementEvents.jumped) {
-          this.soundEffects.play("jump");
+          this.soundEffects.play("characterJump");
           this.cameraController.addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
             x: 0.35,
             y: 1,
           });
         }
         if (!this.suppressLandingSound && movementEvents.landed) {
-          this.soundEffects.play("land");
+          this.soundEffects.play("characterLand");
           const impactRatio = Math.max(
             0,
             Math.min(1, (movementEvents.landingVelocityY - 120) / 780),
@@ -587,8 +589,8 @@ export class Game {
               impactRatio;
           this.cameraController.addShake(landTrauma, { x: 0.4, y: 1 });
         }
-        if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("dash");
-        if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("attack");
+        if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("characterDash");
+        if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("characterAttack");
         if (!environmentPaused) {
           if (this.player.y > this.worldBounds.bottom + this.player.height) {
             if (this.player.takeDamage(1) > 0) {
@@ -608,7 +610,6 @@ export class Game {
           } else {
             this.updateSafePosition();
           }
-          this.updateFootsteps(deltaTime);
           this.updateCheckpoints();
           this.updateEncounters(deltaTime, this.environmentTime);
           this.updateQuestTargetDiscoveries();
@@ -616,6 +617,7 @@ export class Game {
         }
       }
     }
+    this.updateMovementSound(gameplayActive && !environmentPaused && !this.gameOver);
     if (!environmentPaused) this.updateInteractions();
     this.cameraController.update(
       this.player,
@@ -652,26 +654,26 @@ export class Game {
     requestAnimationFrame(this.frame);
   }
 
-  updateFootsteps(deltaTime) {
+  updateMovementSound(gameplayActive) {
     const player = this.player;
     const moving =
+      gameplayActive &&
+      player.damageTime <= 0 &&
       player.grounded &&
       Math.abs(player.velocityX) > 20 &&
       (player.animation === "walk" || player.animation === "run");
-    if (!moving) {
-      this.footstepTimer = 0;
-      return;
-    }
-
-    this.footstepTimer -= deltaTime;
-    if (this.footstepTimer > 0) return;
-
-    this.soundEffects.play("footstep");
-    this.footstepTimer = player.animation === "run" ? 0.28 : 0.4;
+    const sound = moving
+      ? player.animation === "run"
+        ? "characterRun"
+        : "characterWalk"
+      : null;
+    this.soundEffects.setMovementSound(sound);
   }
 
   playDamageSound() {
-    this.soundEffects.play(this.player.health === 0 ? "death" : "hurt");
+    this.soundEffects.play(
+      this.player.health === 0 ? "death" : "characterDamage",
+    );
   }
 
   onPlayerDamaged() {
@@ -721,7 +723,9 @@ export class Game {
   }
 
   showGameOver(details) {
+    const firstGameOver = !this.gameOver;
     this.gameOver = true;
+    if (firstGameOver) this.soundEffects.play("characterGameOver");
     this.respawnAtCheckpointAfterDamage = false;
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
