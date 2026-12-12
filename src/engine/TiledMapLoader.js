@@ -4,6 +4,12 @@ const FLIP_VERTICAL = 0x40000000;
 const FLIP_DIAGONAL = 0x20000000;
 const ELLIPSE_SEGMENTS = 32;
 const POLYLINE_COLLISION_WIDTH = 4;
+const MOVING_COORDINATE_PROPERTIES = [
+  "first_x",
+  "last_x",
+  "first_y",
+  "last_y",
+];
 
 function numberAttribute(element, name, fallback = 0) {
   const value = element.getAttribute(name);
@@ -124,6 +130,32 @@ function isLayerCollisionObject(layer, object) {
     isCollisionObject(object) &&
     (normalizeName(layer.name) !== "platforms" || !object.gid)
   );
+}
+
+function validateMovingObject(object) {
+  if (!Object.prototype.hasOwnProperty.call(object.properties, "moving")) return;
+  if (
+    !Number.isInteger(object.properties.moving) ||
+    ![0, 1].includes(object.properties.moving)
+  ) {
+    throw new Error(
+      `Tiled moving object "${object.name || object.id}" needs moving set to integer 1 or 0.`,
+    );
+  }
+  if (object.properties.moving !== 1) return;
+  const hasIntegerCoordinates = MOVING_COORDINATE_PROPERTIES.every((name) =>
+    Number.isInteger(object.properties[name]),
+  );
+  if (!hasIntegerCoordinates) {
+    throw new Error(
+      `Tiled moving object "${object.name || object.id}" needs integer first_x, last_x, first_y, and last_y properties.`,
+    );
+  }
+  if (!Number.isInteger(object.properties.collision) || object.properties.collision <= 0) {
+    throw new Error(
+      `Tiled moving object "${object.name || object.id}" needs an integer collision property with its collision object ID.`,
+    );
+  }
 }
 
 function getLayerObjects(layers, layerName, predicate = () => true) {
@@ -432,6 +464,8 @@ export class TiledMapLoader {
             object.rotation || 0,
           );
           tile.objectOrigin = { x, y };
+          tile.objectId = object.id;
+          tile.properties = normalizedObject.properties;
           tileObjects.push(tile);
           objects.push(normalizedObject);
         }
@@ -440,6 +474,15 @@ export class TiledMapLoader {
 
       return { ...layer };
     });
+
+    for (const layer of layers) {
+      for (const object of layer.objects || []) {
+        validateMovingObject(object);
+      }
+    }
+    const movingObjects = layers
+      .flatMap((layer) => layer.objects || [])
+      .filter((object) => object.properties.moving === 1);
 
     const imageUrls = new Set(tilesets.map((tileset) => tileset.imageUrl));
     for (const layer of layers) {
@@ -536,6 +579,22 @@ export class TiledMapLoader {
           includeBounds(bounds, rect.x, rect.y, rect.width, rect.height);
         }
       }
+    }
+
+    const linkedCollisionIds = new Set();
+    for (const object of movingObjects) {
+      const collisionId = object.properties.collision;
+      if (!collisionRects.some((shape) => shape.id === collisionId)) {
+        throw new Error(
+          `Tiled moving object "${object.name || object.id}" references missing collision object ${collisionId}.`,
+        );
+      }
+      if (linkedCollisionIds.has(collisionId)) {
+        throw new Error(
+          `Tiled collision object ${collisionId} is linked to more than one moving object.`,
+        );
+      }
+      linkedCollisionIds.add(collisionId);
     }
 
     const spawnLayer = layers.find(
@@ -674,7 +733,8 @@ export class TiledMapLoader {
     const movingPlatforms = getLayerObjects(
       layers,
       "MovingPlatforms",
-      (object) => object.type === "MovingPlatform",
+      (object) =>
+        object.type === "MovingPlatform" && object.properties.moving !== 0,
     );
     const temporaryPlatforms = getLayerObjects(
       layers,
@@ -743,6 +803,7 @@ export class TiledMapLoader {
     }
 
     for (const platform of movingPlatforms) {
+      if (platform.properties.moving === 1) continue;
       const { endX, endY, speed } = platform.properties;
       if (
         !Number.isFinite(Number(endX)) ||
@@ -1000,6 +1061,7 @@ export class TiledMapLoader {
       tilesets,
       images,
       collisionRects,
+      movingObjects,
       playerSpawn,
       playerSpawns,
       playerSpawnId: spawnObject.spawnId,

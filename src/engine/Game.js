@@ -439,19 +439,34 @@ export class Game {
     );
     this.puzzleProgress = new Map();
     this.dynamicPlatforms = createDynamicPlatforms(tiledMap);
-    this.collisionRects = [
-      ...tiledMap.collisionRects.filter((rect) => {
-        const { properties } = rect;
-        if (
-          properties.requiresTargetId &&
-          this.discoveredQuestTargets.has(properties.requiresTargetId)
-        ) {
-          return false;
+    this.collisionRects = tiledMap.collisionRects.filter((rect) => {
+      const { properties } = rect;
+      if (
+        properties.requiresTargetId &&
+        this.discoveredQuestTargets.has(properties.requiresTargetId)
+      ) {
+        return false;
+      }
+      return !(properties.puzzleId && this.solvedPuzzles.has(properties.puzzleId));
+    });
+    const activeCollisionRects = new Set(this.collisionRects);
+    for (const platform of this.dynamicPlatforms) {
+      if (platform.kind === "property-moving") {
+        platform.collisionShapes = platform.collisionShapes.filter(
+          (shape) =>
+            !tiledMap.collisionRects.includes(shape) ||
+            activeCollisionRects.has(shape),
+        );
+        for (const shape of platform.collisionShapes) {
+          if (activeCollisionRects.has(shape)) continue;
+          this.collisionRects.push(shape);
+          activeCollisionRects.add(shape);
         }
-        return !(properties.puzzleId && this.solvedPuzzles.has(properties.puzzleId));
-      }),
-      ...this.dynamicPlatforms,
-    ];
+      } else if (!activeCollisionRects.has(platform)) {
+        this.collisionRects.push(platform);
+        activeCollisionRects.add(platform);
+      }
+    }
     if (this.currentRoomId === 2 && this.room3BossDefeated) {
       this.removeCollisionByName("room-2-arena-seal");
       this.removeCollisionByName("room-2-exit-to-lobby");
