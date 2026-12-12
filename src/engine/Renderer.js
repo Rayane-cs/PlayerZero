@@ -16,6 +16,7 @@ import {
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
 } from "./enemies/scorpion.js";
+import { BossHealthHUD } from "../bosses_hud/menny-health HUD/index.js";
 import {
   ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION,
   ROOM3_BOSS_STATE,
@@ -106,6 +107,7 @@ export class Renderer {
     this.room3BossAnimationSprites = new Map();
     this.room1BackgroundImage = null;
     this.scorpionWalkSprite = null;
+    this.bossHealthHUD = new BossHealthHUD();
     this.showCollisionBoxes = false;
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
@@ -194,12 +196,16 @@ export class Renderer {
 
   async loadRoom3Assets() {
     const animationNames = Object.keys(ROOM3_BOSS_SPRITE_ANIMATIONS);
-    const [background, ...animationImages] = await Promise.all([
-      this.loadImage(ROOM3_BACKGROUND_URL, "Room 03 background"),
-      ...animationNames.map((name) =>
-        this.loadImage(ROOM3_BOSS_SPRITE_SHEET_URLS[name], name),
-      ),
+    const [room3Assets] = await Promise.all([
+      Promise.all([
+        this.loadImage(ROOM3_BACKGROUND_URL, "Room 03 background"),
+        ...animationNames.map((name) =>
+          this.loadImage(ROOM3_BOSS_SPRITE_SHEET_URLS[name], name),
+        ),
+      ]),
+      this.bossHealthHUD.preload(),
     ]);
+    const [background, ...animationImages] = room3Assets;
     await Promise.all([background, ...animationImages].map((image) => image.decode()));
 
     this.room3BackgroundImage = background;
@@ -773,16 +779,28 @@ export class Renderer {
       room3Boss || enemies.find((enemy) => enemy.active && enemy.enemyType === "Guardian");
     if (!boss) return;
     const context = this.context;
-    const width = boss.isRoom3Boss ? 360 : 300;
+    if (boss.isRoom3Boss) {
+      const fightActive =
+        boss.state === ROOM3_BOSS_STATE.FIGHTING ||
+        boss.state === ROOM3_BOSS_STATE.ATTACKING ||
+        boss.state === ROOM3_BOSS_STATE.DAMAGED;
+      this.bossHealthHUD.render(
+        context,
+        this.logicalWidth,
+        fightActive ? boss.timerRemaining : null,
+      );
+      return;
+    }
+
+    const width = 300;
     const x = (this.logicalWidth - width) / 2;
     context.fillStyle = "rgba(25, 18, 13, 0.86)";
-    context.fillRect(x - 16, 24, width + 32, boss.isRoom3Boss ? 66 : 48);
+    context.fillRect(x - 16, 24, width + 32, 48);
     context.fillStyle = "#f0d496";
     context.font = "bold 18px Georgia, serif";
     context.textAlign = "center";
-    const bossLabel = boss.isRoom3Boss
-      ? `THE GUARDIAN — ${boss.state}`
-      : boss.state === "telegraph"
+    const bossLabel =
+      boss.state === "telegraph"
         ? "THE GUARDIAN — PREPARE"
         : `THE GUARDIAN — ${boss.state.toUpperCase()}`;
     context.fillText(bossLabel, this.logicalWidth / 2, 42);
@@ -793,11 +811,6 @@ export class Renderer {
         ? "#f3d16a"
         : "#bd633e";
     context.fillRect(x, 50, width * boss.health / boss.maxHealth, 10);
-    if (boss.isRoom3Boss && boss.timerRemaining < 30) {
-      context.fillStyle = "#f0d496";
-      context.font = "600 14px Georgia, serif";
-      context.fillText(`${Math.ceil(boss.timerRemaining)}s`, this.logicalWidth / 2, 78);
-    }
     context.textAlign = "left";
   }
 

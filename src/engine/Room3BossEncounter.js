@@ -14,13 +14,15 @@ export const ROOM3_BOSS_STATE = Object.freeze({
 
 export const ROOM3_BOSS_ATTACK_ORDER = Object.freeze([2, 1, 3, 4, 5, 6]);
 export const ROOM3_BOSS_HEALTH = 6;
-export const ROOM3_BOSS_FIGHT_DURATION = 30;
+export const ROOM3_BOSS_FIGHT_DURATION = 70;
 export const ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION =
   "mataha-guardian-bandage-projectile";
 const BANDAGE_PROJECTILE_SPEED = 560;
 const BANDAGE_PROJECTILE_LIFETIME = 2.4;
 const BANDAGE_PROJECTILE_HITBOX = Object.freeze({ width: 64, height: 44 });
-const BANDAGE_PROJECTILE_OFFSETS = Object.freeze([-28, 28]);
+const BANDAGE_PROJECTILE_OFFSETS = Object.freeze([0]);
+const ROOM3_BOSS_ATTACK_DELAY = 0.75;
+const ROOM3_BOSS_BANDAGE_THROW_DELAY = 2.5;
 const ROOM3_BOSS_ATTACK_RANGE = 190;
 const ROOM3_BOSS_BANDAGE_THROW_RANGE = 420;
 const ROOM3_BOSS_CHASE_SPEED = 240;
@@ -522,7 +524,7 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
       boss.state = ROOM3_BOSS_STATE.FIGHTING;
       boss.stateTime = 0;
       boss.timerRemaining = ROOM3_BOSS_FIGHT_DURATION;
-      boss.nextAttackDelay = 0.35;
+      boss.nextAttackDelay = ROOM3_BOSS_ATTACK_DELAY;
       boss.environmentTime = 0;
       events.fightStarted = true;
     }
@@ -588,12 +590,15 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
       }
     } else if (!events.timedOut && boss.attackPhase === "recovery") {
       if (boss.stateTime >= ATTACK_DURATIONS[boss.currentAttack].recovery) {
+        boss.nextAttackDelay =
+          boss.currentAttack === 6
+            ? ROOM3_BOSS_BANDAGE_THROW_DELAY
+            : ROOM3_BOSS_ATTACK_DELAY;
         boss.state = ROOM3_BOSS_STATE.FIGHTING;
         boss.stateTime = 0;
         boss.currentAttack = null;
         boss.attackPhase = null;
         boss.attackField = null;
-        boss.nextAttackDelay = 0.35;
       }
     }
   } else if (boss.state === ROOM3_BOSS_STATE.DAMAGED) {
@@ -605,7 +610,7 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
       boss.currentAttack = null;
       boss.attackPhase = null;
       boss.attackField = null;
-      boss.nextAttackDelay = 0.35;
+      boss.nextAttackDelay = ROOM3_BOSS_ATTACK_DELAY;
     }
   } else if (boss.state === ROOM3_BOSS_STATE.DEFEATED) {
     boss.stateTime += delta;

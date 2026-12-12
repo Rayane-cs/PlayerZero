@@ -34,7 +34,10 @@ import {
   saveSolvedWorlds,
 } from "../world-gates.js";
 import { CameraController, CAMERA_SETTINGS } from "./CameraController.js";
-import { HealthStaminaHUD } from "../health-stamina HUD/index.js";
+import {
+  HEALTH_STAMINA_CONFIG,
+  HealthStaminaHUD,
+} from "../health-stamina HUD/index.js";
 import {
   getLegacyDoor,
   getRoomDoorDestination,
@@ -49,6 +52,8 @@ import "./game.css";
 
 const FADE_DURATION = 0.8;
 const DOOR_INTERACTION_PADDING = 18;
+const HEAL_ENVIRONMENT_PAUSE_SECONDS =
+  HEALTH_STAMINA_CONFIG.healing.environmentPauseSeconds;
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-01-mataha": true,
   "world-02-rose-city": true,
@@ -176,6 +181,8 @@ export class Game {
     this.loadingScene = false;
     this.fadeAlpha = 0;
     this.lastFrameTime = 0;
+    this.healingEnvironmentPause = 0;
+    this.environmentTime = null;
     this.suppressLandingSound = true;
     this.footstepTimer = 0;
     this.running = false;
@@ -455,6 +462,7 @@ export class Game {
     );
     this.enemies = createMatahaEncounters(enemySpawns, defeatedEncounterIds);
     this.hideBossNameBanner();
+    this.renderer.bossHealthHUD.hide();
     if (sceneName === "World1Scene" && this.currentRoomId === 3) {
       const room3Boss = this.enemies.find(
         (enemy) => enemy.properties.encounterId === MATAHA_ROOM3_BOSS_ID,
@@ -507,6 +515,17 @@ export class Game {
       !this.paused &&
       !this.isLobby &&
       this.transitionDirection === 0;
+    if (this.environmentTime === null) this.environmentTime = time;
+    let environmentPaused =
+      gameplayActive && this.healingEnvironmentPause > 0;
+    if (environmentPaused) {
+      this.healingEnvironmentPause = Math.max(
+        0,
+        this.healingEnvironmentPause - deltaTime,
+      );
+    } else if (gameplayActive) {
+      this.environmentTime += deltaTime * 1000;
+    }
     if (gameplayActive) {
       if (this.player.damageTime > 0) {
         this.player.damageTime = Math.max(0, this.player.damageTime - deltaTime);
@@ -520,16 +539,18 @@ export class Game {
             this.respawnPlayer(this.lastSafePosition);
           }
         }
-        if (this.bossEncounter && !this.gameOver) {
-          this.updateEncounters(deltaTime, time);
+        if (!environmentPaused && this.bossEncounter && !this.gameOver) {
+          this.updateEncounters(deltaTime, this.environmentTime);
         }
       } else {
-        updateDynamicPlatforms(
-          this.dynamicPlatforms,
-          this.collisionRects,
-          this.player,
-          deltaTime * 1000,
-        );
+        if (!environmentPaused) {
+          updateDynamicPlatforms(
+            this.dynamicPlatforms,
+            this.collisionRects,
+            this.player,
+            deltaTime * 1000,
+          );
+        }
         const previousDashCooldown = this.player.dashCooldown;
         const previousAttackCooldown = this.player.attackCooldown;
         const movementEvents = this.player.update(
@@ -541,6 +562,10 @@ export class Game {
         );
         if (movementEvents.healthChanged || movementEvents.staminaChanged) {
           this.updateHealthDisplay();
+        }
+        if (movementEvents.healed) {
+          this.healingEnvironmentPause = HEAL_ENVIRONMENT_PAUSE_SECONDS;
+          environmentPaused = true;
         }
         if (movementEvents.jumped) {
           this.soundEffects.play("jump");
@@ -564,26 +589,34 @@ export class Game {
         }
         if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("dash");
         if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("attack");
-        if (this.player.y > this.worldBounds.bottom + this.player.height) {
-          if (this.player.takeDamage(1) > 0) {
-            this.respawnAtCheckpointAfterDamage = true;
+        if (!environmentPaused) {
+          if (this.player.y > this.worldBounds.bottom + this.player.height) {
+            if (this.player.takeDamage(1) > 0) {
+              this.respawnAtCheckpointAfterDamage = true;
+              this.onPlayerDamaged();
+            }
+          } else if (
+            applyDamageHazards(
+              this.player,
+              this.tiledMap.hazards,
+              this.environmentTime,
+            ) > 0
+          ) {
+            // Damage hazards return the player to the last safe grounded spot.
+            this.respawnToSafePlaceAfterDamage = true;
             this.onPlayerDamaged();
+          } else {
+            this.updateSafePosition();
           }
-        } else if (applyDamageHazards(this.player, this.tiledMap.hazards, time) > 0) {
-          // Damage hazards return the player to the last safe grounded spot.
-          this.respawnToSafePlaceAfterDamage = true;
-          this.onPlayerDamaged();
-        } else {
-          this.updateSafePosition();
+          this.updateFootsteps(deltaTime);
+          this.updateCheckpoints();
+          this.updateEncounters(deltaTime, this.environmentTime);
+          this.updateQuestTargetDiscoveries();
+          this.suppressLandingSound = false;
         }
-        this.updateFootsteps(deltaTime);
-        this.updateCheckpoints();
-        this.updateEncounters(deltaTime, time);
-        this.updateQuestTargetDiscoveries();
-        this.suppressLandingSound = false;
       }
     }
-    this.updateInteractions();
+    if (!environmentPaused) this.updateInteractions();
     this.cameraController.update(
       this.player,
       {
@@ -601,7 +634,7 @@ export class Game {
       this.camera,
       this.worldBounds,
       this.climbableRects,
-      time,
+      this.environmentTime,
       this.discoveredQuestTargets,
       {
         collisionRects: this.collisionRects,
@@ -691,6 +724,7 @@ export class Game {
     this.gameOver = true;
     this.respawnAtCheckpointAfterDamage = false;
     this.hideBossNameBanner();
+    this.renderer.bossHealthHUD.hide();
     this.cameraController.clearShake();
     this.soundEffects.fadeBossMusic(0.3);
     this.player.keys.clear();
@@ -940,6 +974,7 @@ export class Game {
       const boss = this.bossEncounter;
       const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
       if (events.activationStarted) {
+        this.renderer.bossHealthHUD.show(boss.health, boss.maxHealth);
         this.soundEffects.play("entrance");
         this.soundEffects.startBossMusic();
       }
@@ -947,6 +982,7 @@ export class Game {
         this.soundEffects.play("attack");
       }
       if (events.timedOut) {
+        this.renderer.bossHealthHUD.hide();
         this.showGameOver({
           title: "Time has run out",
           message: "The Guardian outlasted you. Retry the encounter.",
@@ -956,6 +992,7 @@ export class Game {
 
       const playerHit = resolveRoom3BossPlayerAttack(boss, this.player);
       if (playerHit.hit) {
+        this.renderer.bossHealthHUD.setHealth(boss.health, boss.maxHealth);
         const staminaGained = this.player.restoreStamina();
         if (staminaGained) this.updateHealthDisplay(true);
         this.soundEffects.play("attack");
@@ -963,6 +1000,7 @@ export class Game {
       const damage = applyRoom3BossAttack(boss, this.player);
       if (damage > 0) this.onPlayerDamaged();
       if (events.victory) {
+        this.renderer.bossHealthHUD.hide();
         this.room3BossDefeated = true;
         this.soundEffects.fadeBossMusic();
         this.removeCollisionByName("room-3-arena-seal");
