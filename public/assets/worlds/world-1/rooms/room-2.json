@@ -119,13 +119,11 @@
                  "name":"door-to-room-1",
                  "properties":
                     {
-                     "destination_room":1,
-                     "dps":1
+                     "destination_room":1
                     },
                  "propertytypes":
                     {
-                     "destination_room":"int",
-                     "dps":"int"
+                     "destination_room":"int"
                     },
                  "rotation":0,
                  "type":"Door",

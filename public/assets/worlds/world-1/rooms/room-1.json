@@ -3347,19 +3347,11 @@
         }, 
         {
          "firstgid":2,
-         "source":"..\/assets\/bg1.tsx"
-        }, 
-        {
-         "firstgid":2,
          "source":"..\/assets\/P1.tsx"
         }, 
         {
          "firstgid":3,
          "source":"..\/assets\/H1.tsx"
-        }, 
-        {
-         "firstgid":4,
-         "source":"..\/assets\/bg2.tsx"
         }, 
         {
          "firstgid":4,
@@ -3400,10 +3392,6 @@
         {
          "firstgid":13,
          "source":"..\/assets\/wal-1.tsx"
-        }, 
-        {
-         "firstgid":14,
-         "source":"..\/assets\/bg.tsx"
         }, 
         {
          "firstgid":14,

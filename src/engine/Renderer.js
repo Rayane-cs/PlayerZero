@@ -34,58 +34,20 @@ import {
 const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
 const ROOM1_BACKGROUND_URL =
   "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
-const SCORPION_WALK_SPRITE_URL = new URL(
-  "../scenes/worlds/world-1/enemies/SCORPION/walk.png",
-  import.meta.url,
-).href;
-const ROOM3_BACKGROUND_URL = Object.values(
-  import.meta.glob("../scenes/worlds/world-1/rooms/room3/bg.webp", {
-    eager: true,
-    import: "default",
-    query: "?url",
-  }),
-)[0];
+const SCORPION_WALK_SPRITE_URL =
+  "/assets/worlds/world-1/enemies/SCORPION/walk.png";
+const ROOM3_BACKGROUND_URL = ROOM1_BACKGROUND_URL;
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
-  "mataha-guardian-idle": new URL(
-    "../scenes/worlds/world-1/boss/idle.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-walk": new URL(
-    "../scenes/worlds/world-1/boss/walk.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-awakening": new URL(
-    "../scenes/worlds/world-1/boss/awakening.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-melee": new URL(
-    "../scenes/worlds/world-1/boss/melee_wind_up.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-mana-field": new URL(
-    "../scenes/worlds/world-1/boss/mana-field.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-ground-slam": new URL(
-    "../scenes/worlds/world-1/boss/ground-slam.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-bandage-attack": new URL(
-    "../scenes/worlds/world-1/boss/bandage-attack.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-damage": new URL(
-    "../scenes/worlds/world-1/boss/damage.png",
-    import.meta.url,
-  ).href,
-  "mataha-guardian-death": new URL(
-    "../scenes/worlds/world-1/boss/death.png",
-    import.meta.url,
-  ).href,
-  [ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION]: new URL(
-    "../scenes/worlds/world-1/boss/bandage.png",
-    import.meta.url,
-  ).href,
+  "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
+  "mataha-guardian-walk": "/assets/worlds/world-1/boss/walk.png",
+  "mataha-guardian-awakening": "/assets/worlds/world-1/boss/awakening.png",
+  "mataha-guardian-melee": "/assets/worlds/world-1/boss/melee_wind_up.png",
+  "mataha-guardian-mana-field": "/assets/worlds/world-1/boss/mana-field.png",
+  "mataha-guardian-ground-slam": "/assets/worlds/world-1/boss/ground-slam.png",
+  "mataha-guardian-bandage-attack": "/assets/worlds/world-1/boss/bandage-attack.png",
+  "mataha-guardian-damage": "/assets/worlds/world-1/boss/damage.png",
+  "mataha-guardian-death": "/assets/worlds/world-1/boss/death.png",
+  [ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION]: "/assets/worlds/world-1/boss/bandage.png",
 });
 
 function clamp(value, min, max) {
@@ -316,7 +278,10 @@ export class Renderer {
     context.clip();
     if (tiledMap.roomId === 3 && tiledMap.worldId === "world-01-mataha") {
       this.renderRoom3Background(worldBounds);
-    } else if (tiledMap.roomId === 1 && tiledMap.worldId === "world-01-mataha") {
+    } else if (
+      [1, 2].includes(tiledMap.roomId) &&
+      tiledMap.worldId === "world-01-mataha"
+    ) {
       this.renderRoom1Background(worldBounds, camera);
     }
     this.renderMatahaBackdrops(tiledMap);

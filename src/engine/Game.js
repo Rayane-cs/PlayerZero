@@ -350,8 +350,13 @@ export class Game {
         `Tiled map room property is ${tiledMap.roomId}, but room ${roomId} was requested.`,
       );
     }
-    if (sceneName === "World1Scene" && tiledMap.roomId === 1) {
-      await this.renderer.loadGuardNpcSprite();
+    if (
+      sceneName === "World1Scene" &&
+      [1, 2].includes(tiledMap.roomId)
+    ) {
+      if (tiledMap.interactables.some((object) => object.type === "Guard")) {
+        await this.renderer.loadGuardNpcSprite();
+      }
       await this.renderer.loadRoom1Assets();
     }
     if (
