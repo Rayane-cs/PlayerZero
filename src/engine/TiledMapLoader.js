@@ -225,6 +225,15 @@ function validateMovingObject(object) {
       `Tiled moving object "${object.name || object.id}" needs moving set to integer 1 or 0.`,
     );
   }
+  if (
+    Object.prototype.hasOwnProperty.call(object.properties, "move_in_touch") &&
+    (!Number.isInteger(object.properties.move_in_touch) ||
+      ![0, 1].includes(object.properties.move_in_touch))
+  ) {
+    throw new Error(
+      `Tiled moving object "${object.name || object.id}" needs move_in_touch set to integer 1 or 0.`,
+    );
+  }
   if (object.properties.moving !== 1) return;
   const hasIntegerCoordinates = MOVING_COORDINATE_PROPERTIES.every((name) =>
     Number.isInteger(object.properties[name]),

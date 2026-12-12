@@ -30,6 +30,7 @@ const MAX_FALL_SPEED = 1200;
 const MIDAIR_VERTICAL_SPEED = 120;
 const CLIMB_SPEED = 230;
 const DAMAGE_ANIMATION_DURATION = 0.6;
+const COLLISION_EPSILON = 1e-6;
 const HEAL_COOLDOWN = HEALTH_STAMINA_CONFIG.healing.cooldownSeconds;
 const HEAL_AMOUNT = HEALTH_STAMINA_CONFIG.healing.healthAmount;
 const HEAL_STAMINA_COST = HEALTH_STAMINA_CONFIG.healing.staminaCost;
@@ -145,7 +146,7 @@ function resolvePolygonVertical(player, shape, previousY, wasGrounded) {
       if (sample < boxX || sample > boxX + boxWidth) continue;
       for (const [top] of getPolygonSpans(shape.points, sample, true)) {
         if (
-          previousY + player.height <= top &&
+          previousY + player.height <= top + COLLISION_EPSILON &&
           player.y + player.height >= top
         ) {
           landingY = Math.min(landingY, top);
@@ -704,6 +705,19 @@ export class Player {
         this.x + box.x * this.width < rect.x + rect.width &&
         this.x + (box.x + box.width) * this.width > rect.x,
     );
+  }
+
+  touches(rect) {
+    return PLAYER_COLLISION_BOXES.some((box) => {
+      const boxX = this.x + box.x * this.width;
+      const boxY = this.y + box.y * this.height;
+      return (
+        boxX <= rect.x + rect.width &&
+        boxX + box.width * this.width >= rect.x &&
+        boxY <= rect.y + rect.height &&
+        boxY + box.height * this.height >= rect.y
+      );
+    });
   }
 
   getCollisionBoxes() {

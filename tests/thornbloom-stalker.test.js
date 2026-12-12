@@ -12,7 +12,11 @@ import {
   createRosethornMatriarch,
   updateRosethornMatriarch,
 } from "../src/engine/enemies/rosethorn-matriarch.js";
-import { createDynamicPlatforms } from "../src/engine/MatahaSystems.js";
+import {
+  createDynamicPlatforms,
+  updateDynamicPlatforms,
+} from "../src/engine/MatahaSystems.js";
+import { Player } from "../src/Player.js";
 
 function createSpawn(overrides = {}) {
   return {
@@ -405,6 +409,7 @@ test("Tiled links stalker shapes without making its moving flag a platform", asy
         last_y: 100,
         collision: 10,
         speed: 75,
+        move_in_touch: 1,
       },
     };
     mapData.layers.push({
@@ -413,15 +418,172 @@ test("Tiled links stalker shapes without making its moving flag a platform", asy
       objects: [movingPlatform],
     });
     const movingMap = await new TiledMapLoader().load("/room-1.json");
-    assert.equal(createDynamicPlatforms(movingMap)[0].speed, 75);
+    const [platform] = createDynamicPlatforms(movingMap);
+    assert.equal(platform.speed, 75);
+    assert.equal(platform.moveInTouch, true);
+    assert.equal(platform.triggered, false);
 
     movingPlatform.properties.speed = 0;
     await assert.rejects(
       new TiledMapLoader().load("/room-1.json"),
       /needs a positive finite speed property/,
     );
+    movingPlatform.properties.speed = 75;
+    movingPlatform.properties.move_in_touch = 2;
+    await assert.rejects(
+      new TiledMapLoader().load("/room-1.json"),
+      /needs move_in_touch set to integer 1 or 0/,
+    );
   } finally {
     globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("move-in-touch platforms wait for landing while automatic platforms keep moving", () => {
+  const collisionRects = [
+    { id: 10, x: 0, y: 100, width: 50, height: 10 },
+    { id: 11, x: 0, y: 200, width: 50, height: 10 },
+  ];
+  const movingObjects = [
+    {
+      id: 1,
+      x: 0,
+      y: 100,
+      width: 50,
+      height: 10,
+      properties: {
+        collision: 10,
+        first_x: 0,
+        first_y: 100,
+        last_x: 100,
+        last_y: 100,
+        move_in_touch: 1,
+        speed: 100,
+      },
+    },
+    {
+      id: 2,
+      x: 0,
+      y: 200,
+      width: 50,
+      height: 10,
+      properties: {
+        collision: 11,
+        first_x: 0,
+        first_y: 200,
+        last_x: 100,
+        last_y: 200,
+        move_in_touch: 0,
+        speed: 100,
+      },
+    },
+  ];
+  const [onTouch, automatic] = createDynamicPlatforms({
+    layers: [],
+    collisionRects,
+    movingObjects,
+    movingPlatforms: [],
+    temporaryPlatforms: [],
+  });
+  const player = Object.assign(Object.create(Player.prototype), {
+    x: 1000,
+    y: 0,
+    width: 100,
+    height: 200,
+    grounded: false,
+  });
+
+  updateDynamicPlatforms([onTouch, automatic], collisionRects, player, 1000);
+  assert.equal(onTouch.positionX, 0);
+  assert.equal(automatic.positionX, 100);
+
+  player.x = 10;
+  player.y = -80;
+  assert.equal(player.touches(collisionRects[0]), true);
+  updateDynamicPlatforms([onTouch, automatic], collisionRects, player, 1000);
+  assert.equal(onTouch.triggered, true);
+  assert.equal(onTouch.positionX, 0);
+
+  player.y = -100;
+  player.grounded = true;
+  assert.equal(player.touches(collisionRects[0]), false);
+  updateDynamicPlatforms([onTouch, automatic], collisionRects, player, 1000);
+  assert.equal(onTouch.triggered, true);
+  assert.equal(onTouch.positionX, 100);
+  assert.equal(player.x, 110);
+});
+
+test("player touch detection includes side contact at exact collision edges", () => {
+  const player = Object.assign(Object.create(Player.prototype), {
+    x: -15,
+    y: 105,
+    width: 20,
+    height: 20,
+  });
+  const platform = { x: 0, y: 100, width: 50, height: 10 };
+
+  assert.equal(player.overlaps(platform), false);
+  assert.equal(player.touches(platform), true);
+});
+
+test("player stays on a moving polygon platform after floating-point carry", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = {
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  try {
+    const collisionShape = {
+      id: 10,
+      type: "Platform",
+      x: 0,
+      y: 98,
+      width: 100,
+      height: 4,
+      points: [
+        { x: 100, y: 98 },
+        { x: 0, y: 98 },
+        { x: 0, y: 102 },
+        { x: 100, y: 102 },
+      ],
+    };
+    const [platform] = createDynamicPlatforms({
+      layers: [],
+      collisionRects: [collisionShape],
+      movingObjects: [
+        {
+          id: 1,
+          x: 0,
+          y: 100,
+          width: 100,
+          height: 4,
+          properties: {
+            collision: 10,
+            first_x: 0,
+            first_y: 100,
+            last_x: 100,
+            last_y: 0,
+            move_in_touch: 1,
+            speed: 200,
+          },
+        },
+      ],
+      movingPlatforms: [],
+      temporaryPlatforms: [],
+    });
+    const player = new Player(0, -102 + 1e-13, 100, 200);
+    player.characterId = "character-one";
+    player.grounded = true;
+
+    updateDynamicPlatforms([platform], [collisionShape], player, 16);
+    player.update(0.016, [collisionShape], 1000, [], null);
+
+    assert.equal(player.grounded, true);
+    assert.equal(player.velocityY, 0);
+    assert.ok(Math.abs(player.y + player.height - collisionShape.y) < 1e-6);
+  } finally {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
   }

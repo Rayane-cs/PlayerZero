@@ -48,6 +48,8 @@ function createPropertyMovingPlatforms(tiledMap) {
       positionY: startsAtLast ? lastY : firstY,
       distance: startsAtLast ? pathLength : 0,
       speed: properties.speed ?? DEFAULT_MOVING_PLATFORM_SPEED,
+      moveInTouch: properties.move_in_touch === 1,
+      triggered: properties.move_in_touch !== 1,
       representations: [asset, ...collisionShapes],
       collisionShapes,
       active: true,
@@ -111,6 +113,16 @@ export function updateDynamicPlatforms(platforms, collisionRects, player, deltaM
         ? platform.collisionShapes.some((shape) => isStandingOn(player, shape))
         : isStandingOn(player, platform));
     if (platform.kind === "property-moving") {
+      if (platform.moveInTouch && !platform.triggered) {
+        if (
+          !standing &&
+          !platform.collisionShapes.some((shape) => player.touches(shape))
+        ) {
+          continue;
+        }
+        platform.triggered = true;
+        if (!standing) continue;
+      }
       const pathX = platform.lastX - platform.firstX;
       const pathY = platform.lastY - platform.firstY;
       const pathLength = Math.hypot(pathX, pathY);

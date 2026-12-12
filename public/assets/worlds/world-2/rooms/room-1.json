@@ -626,7 +626,8 @@
                      "last_x":3500,
                      "last_y":-711,
                      "moving":1,
-                     "speed":100
+                     "speed":100,
+                     "move_in_touch":0
                     },
                  "propertytypes":
                     {
@@ -636,7 +637,8 @@
                      "last_x":"int",
                      "last_y":"int",
                      "moving":"int",
-                     "speed":"int"
+                     "speed":"int",
+                     "move_in_touch":"int"
                     },
                  "rotation":0,
                  "type":"ground",
@@ -670,7 +672,8 @@
                      "last_x":1600,
                      "last_y":864,
                      "moving":1,
-                     "speed":100
+                     "speed":100,
+                     "move_in_touch":0
                     },
                  "propertytypes":
                     {
@@ -680,7 +683,8 @@
                      "last_x":"int",
                      "last_y":"int",
                      "moving":"int",
-                     "speed":"int"
+                     "speed":"int",
+                     "move_in_touch":"int"
                     },
                  "rotation":0,
                  "type":"ground",
