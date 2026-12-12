@@ -158,17 +158,26 @@ function isThornbloomStalkerObject(object) {
   );
 }
 
+function isRosethornMatriarchObject(object) {
+  return (
+    normalizeName(object.type) === "rosethornmatriarch" ||
+    normalizeName(object.name) === "rosethornmatriarch"
+  );
+}
+
 function isThornbloomStalkerFieldObject(object) {
   return (
     normalizeName(object.type) === "thornbloomstalkerfield" ||
-    normalizeName(object.name) === "thornbloomstalkerfield"
+    normalizeName(object.name) === "thornbloomstalkerfield" ||
+    normalizeName(object.type) === "rosethornmatriarchfield" ||
+    normalizeName(object.name) === "rosethornmatriarchfield"
   );
 }
 
 function isThornbloomStalkerAttackFieldObject(object) {
-  return ["attackfield", "thornbloomstalkerattackfield"].includes(
+  return ["attackfield", "thornbloomstalkerattackfield", "rosethornmatriarchattackfield"].includes(
     normalizeName(object.type),
-  ) || ["attackfield", "thornbloomstalkerattackfield"].includes(
+  ) || ["attackfield", "thornbloomstalkerattackfield", "rosethornmatriarchattackfield"].includes(
     normalizeName(object.name),
   );
 }
@@ -181,6 +190,7 @@ function isCollisionObject(object) {
       (Array.isArray(object.polyline) && object.polyline.length >= 2)) &&
     !["enemy", "scorpspawn"].includes(normalizeName(object.type)) &&
     !isThornbloomStalkerObject(object) &&
+    !isRosethornMatriarchObject(object) &&
     !isThornbloomStalkerFieldObject(object) &&
     !isThornbloomStalkerAttackFieldObject(object) &&
     !isClimbableObject(object)
@@ -202,7 +212,10 @@ function isLayerCollisionObject(layer, object) {
 }
 
 function validateMovingObject(object) {
-  if (isThornbloomStalkerObject(object)) return;
+  if (
+    isThornbloomStalkerObject(object) ||
+    isRosethornMatriarchObject(object)
+  ) return;
   if (!Object.prototype.hasOwnProperty.call(object.properties, "moving")) return;
   if (
     !Number.isInteger(object.properties.moving) ||
@@ -555,7 +568,8 @@ export class TiledMapLoader {
       .filter(
         (object) =>
           object.properties.moving === 1 &&
-          !isThornbloomStalkerObject(object),
+          !isThornbloomStalkerObject(object) &&
+          !isRosethornMatriarchObject(object),
       );
 
     const imageUrls = new Set(tilesets.map((tileset) => tileset.imageUrl));
@@ -621,6 +635,7 @@ export class TiledMapLoader {
         for (const object of layer.objects || []) {
           if (
             isThornbloomStalkerObject(object) ||
+            isRosethornMatriarchObject(object) ||
             isThornbloomStalkerFieldObject(object) ||
             isThornbloomStalkerAttackFieldObject(object)
           ) {
@@ -680,7 +695,8 @@ export class TiledMapLoader {
           continue;
         }
         if (
-          isThornbloomStalkerObject(object) &&
+          (isThornbloomStalkerObject(object) ||
+            isRosethornMatriarchObject(object)) &&
           !collisionShapesById.has(object.id)
         ) {
           const shapes = getObjectCollisionShapes(object);
@@ -865,12 +881,16 @@ export class TiledMapLoader {
       ...getLayerObjects(
         layers,
         "EnemySpawns",
-        isThornbloomStalkerObject,
+        (object) =>
+          isThornbloomStalkerObject(object) ||
+          isRosethornMatriarchObject(object),
       ),
       ...getLayerObjects(
         layers,
         "Enemy",
-        isThornbloomStalkerObject,
+        (object) =>
+          isThornbloomStalkerObject(object) ||
+          isRosethornMatriarchObject(object),
       ),
     ];
     const referencedStalkerShapeIds = new Set(
@@ -922,7 +942,8 @@ export class TiledMapLoader {
         layers,
         "Collision",
         (object) =>
-          isThornbloomStalkerObject(object) &&
+          (isThornbloomStalkerObject(object) ||
+            isRosethornMatriarchObject(object)) &&
           Object.keys(normalizeProperties(object.properties)).length > 0 &&
           !referencedStalkerShapeIds.has(object.id),
       ),
@@ -1004,6 +1025,8 @@ export class TiledMapLoader {
             ? "Mummy"
             : isThornbloomStalkerObject(spawn)
               ? "ThornbloomStalker"
+              : isRosethornMatriarchObject(spawn)
+                ? "RosethornMatriarch"
               : null);
       if (typeof enemyType !== "string" || !enemyType) {
         throw new Error(`Tiled enemy spawn "${spawn.name || spawn.id}" needs an enemyType.`);
@@ -1017,7 +1040,10 @@ export class TiledMapLoader {
       spawn.properties.enemyType = enemyType;
       spawn.properties.damage = damage;
 
-      if (enemyType === "ThornbloomStalker") {
+      if (
+        enemyType === "ThornbloomStalker" ||
+        enemyType === "RosethornMatriarch"
+      ) {
         const { moving, a, b, fieldID, attackFieldID, health } = spawn.properties;
         if (!Number.isInteger(moving) || ![0, 1].includes(moving)) {
           throw new Error(

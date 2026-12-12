@@ -8,6 +8,10 @@ import {
 } from "../src/engine/MatahaEncounters.js";
 import { getPlayerSwordCollisionShape } from "../src/engine/CombatHitboxes.js";
 import { TiledMapLoader } from "../src/engine/TiledMapLoader.js";
+import {
+  createRosethornMatriarch,
+  updateRosethornMatriarch,
+} from "../src/engine/enemies/rosethorn-matriarch.js";
 
 function createSpawn(overrides = {}) {
   return {
@@ -126,6 +130,33 @@ test("aggro field alone makes the stalker chase without attacking", () => {
   assert.equal(enemy.attackHitPending, false);
 });
 
+test("Rosethorn Matriarch alternates melee and throw attacks", () => {
+  const enemy = createRosethornMatriarch({
+    id: 148,
+    enemyType: "RosethornMatriarch",
+    active: true,
+    x: 4970,
+    y: 1399,
+    width: 156,
+    height: 230,
+    properties: { moving: 1, a: 5768, b: 4970, health: 4 },
+    collisionShapes: [{ id: 148, x: 4970, y: 1399, width: 156, height: 230 }],
+    fieldShapes: [{ id: 149, x: 4194, y: 1040, width: 1752, height: 664 }],
+    attackFieldShapes: [{ id: 150, x: 4880, y: 1370, width: 378, height: 255 }],
+  });
+  const player = { x: 4920, y: 1399, width: 40, height: 100 };
+
+  updateRosethornMatriarch(enemy, player, 0.01);
+  assert.equal(enemy.state, "vineSlash");
+
+  enemy.attackCooldown = 0;
+  enemy.state = "chase";
+  enemy.stateTime = 0;
+  player.x = 4500;
+  updateRosethornMatriarch(enemy, player, 0.01);
+  assert.equal(enemy.state, "throwAttack");
+});
+
 test("player attacks reduce configured hit health and play the death animation", () => {
   const player = {
     x: 100,
@@ -164,6 +195,90 @@ test("player attacks reduce configured hit health and play the death animation",
 
   updateMatahaEncounters([enemy], player, 1);
   assert.equal(enemy.active, false);
+});
+
+test("Tiled Matriarch fields need no custom properties", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 20,
+    height: 20,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    properties: { worldId: "world-02-rose-city" },
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        properties: { room: 1 },
+        objects: [
+          { id: 1, name: "PlayerSpawn", type: "PlayerSpawn", x: 10, y: 20 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "enemy",
+        objects: [
+          {
+            id: 148,
+            name: "RosethornMatriarch",
+            type: "RosethornMatriarch",
+            x: 4970,
+            y: 1399,
+            width: 156,
+            height: 230,
+            properties: {
+              moving: 1,
+              a: 5768,
+              b: 4970,
+              health: 4,
+              fieldID: 149,
+              attackFieldID: 150,
+            },
+          },
+          {
+            id: 149,
+            name: "RosethornMatriarchField",
+            type: "RosethornMatriarchField",
+            ellipse: true,
+            x: 4194,
+            y: 1040,
+            width: 1752,
+            height: 664,
+          },
+          {
+            id: 150,
+            name: "AttackField",
+            type: "RosethornMatriarchAttackField",
+            x: 4880,
+            y: 1370,
+            width: 378,
+            height: 255,
+          },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const tiledMap = await new TiledMapLoader().load("/room-1.json");
+    assert.equal(tiledMap.enemySpawns.length, 1);
+    assert.equal(tiledMap.enemySpawns[0].properties.enemyType, "RosethornMatriarch");
+    assert.equal(tiledMap.enemySpawns[0].fieldShapes[0].id, 149);
+    assert.equal(tiledMap.enemySpawns[0].attackFieldShapes[0].id, 150);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
 });
 
 test("Tiled links stalker shapes without making its moving flag a platform", async () => {

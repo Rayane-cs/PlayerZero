@@ -389,6 +389,13 @@ export class Game {
     ) {
       await this.renderer.loadThornbloomStalkerSprites();
     }
+    if (
+      tiledMap.enemySpawns.some(
+        (spawn) => spawn.properties.enemyType === "RosethornMatriarch",
+      )
+    ) {
+      await this.renderer.loadRosethornMatriarchSprites();
+    }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await this.renderer.loadRoom3Assets();
     }

@@ -9,6 +9,12 @@ import {
   startThornbloomStalkerDeath,
   updateThornbloomStalker,
 } from "./enemies/thornbloom-stalker.js";
+import {
+  createRosethornMatriarch,
+  startRosethornMatriarchDamage,
+  startRosethornMatriarchDeath,
+  updateRosethornMatriarch,
+} from "./enemies/rosethorn-matriarch.js";
 
 function numberProperty(object, name, fallback) {
   const value = Number(object.properties[name]);
@@ -43,6 +49,9 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
       if (enemy.enemyType === "ThornbloomStalker") {
         return createThornbloomStalker(enemy);
       }
+      if (enemy.enemyType === "RosethornMatriarch") {
+        return createRosethornMatriarch(enemy);
+      }
       return enemy;
     });
 }
@@ -53,6 +62,10 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
 
     if (enemy.enemyType === "ThornbloomStalker") {
       updateThornbloomStalker(enemy, player, deltaSeconds);
+      continue;
+    }
+    if (enemy.enemyType === "RosethornMatriarch") {
+      updateRosethornMatriarch(enemy, player, deltaSeconds);
       continue;
     }
 
@@ -118,7 +131,7 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
       enemy.dying ||
       enemy.lastHitAttackId === player.attackId ||
       (enemy.enemyType === "Guardian" && enemy.state !== "recover") ||
-      !(enemy.enemyType === "ThornbloomStalker"
+      !(enemy.enemyType === "ThornbloomStalker" || enemy.enemyType === "RosethornMatriarch"
         ? enemy.collisionShapes.some((shape) => hitboxesOverlap(attack, shape))
         : hitboxesOverlap(attack, enemy))
     ) {
@@ -129,6 +142,8 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
     enemy.health = Math.max(0, enemy.health - 1);
     if (enemy.enemyType === "ThornbloomStalker") {
       startThornbloomStalkerDamage(enemy);
+    } else if (enemy.enemyType === "RosethornMatriarch") {
+      startRosethornMatriarchDamage(enemy);
     } else {
       enemy.damageTime = 0.15; // white flash duration
     }
@@ -136,6 +151,8 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
     if (enemy.health === 0) {
       if (enemy.enemyType === "ThornbloomStalker") {
         startThornbloomStalkerDeath(enemy);
+      } else if (enemy.enemyType === "RosethornMatriarch") {
+        startRosethornMatriarchDeath(enemy);
       } else {
         enemy.dying = true;
         enemy.fadeTime = ENEMY_FADE_DURATION;
@@ -150,13 +167,18 @@ export function applyEncounterContactDamage(player, enemies, time) {
   for (const enemy of enemies) {
     if (!enemy.active) continue;
 
-    if (enemy.enemyType === "ThornbloomStalker") {
+    if (
+      enemy.enemyType === "ThornbloomStalker" ||
+      enemy.enemyType === "RosethornMatriarch"
+    ) {
       if (!enemy.attackHitPending) continue;
       enemy.attackHitPending = false;
       if (
         player.damageTime > 0 ||
         time < enemy.nextDamageTime ||
-        !enemy.attackFieldShapes.some((shape) => hitboxesOverlap(player, shape))
+        !(enemy.enemyType === "RosethornMatriarch" && enemy.state === "throwAttack"
+          ? enemy.fieldShapes.some((shape) => hitboxesOverlap(player, shape))
+          : enemy.attackFieldShapes.some((shape) => hitboxesOverlap(player, shape)))
       ) {
         continue;
       }
