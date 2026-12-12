@@ -30,6 +30,24 @@
   text-align: center;
 }
 
+.game-over-menu h2 {
+  margin: 0 0 clamp(12px, 2.4vh, 22px);
+  color: #f0d99b;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: 0.13em;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 80%);
+  text-transform: uppercase;
+}
+
+.game-over-menu p {
+  margin: 0 0 clamp(18px, 3vh, 28px);
+  color: #e9dec3;
+  font-size: clamp(15px, 1.8vw, 18px);
+  line-height: 1.5;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 80%);
+}
+
 .pause-menu-actions {
   display: grid;
   justify-items: center;

@@ -24,12 +24,23 @@
         </p>
         <p>Explore the pyramid and uncover what remains buried within.</p>
       </dialog>
-      <dialog id="game-over-panel" aria-labelledby="game-over-title" aria-describedby="game-over-message">
-        <h2 id="game-over-title">Game over</h2>
-        <p id="game-over-message">Your run has ended. Start again or exit to the title.</p>
-        <div class="game-over-actions">
-          <button id="game-over-restart" type="button">Start again</button>
-          <button id="game-over-exit" type="button">Exit</button>
+      <dialog
+        id="game-over-panel"
+        class="pause-menu game-over-menu"
+        aria-labelledby="game-over-title"
+        aria-describedby="game-over-message"
+      >
+        <div class="pause-menu-panel">
+          <h2 id="game-over-title">Game Over</h2>
+          <p id="game-over-message">Your run has ended. Start again or exit to the title.</p>
+          <nav class="pause-menu-actions" aria-label="Game over menu">
+            <button id="game-over-restart" type="button" autofocus>
+              <span class="pause-menu-option-flourish pause-menu-option-flourish-left" aria-hidden="true">❧</span>Play Again<span class="pause-menu-option-flourish pause-menu-option-flourish-right" aria-hidden="true">❧</span>
+            </button>
+            <button id="game-over-exit" type="button">
+              <span class="pause-menu-option-flourish pause-menu-option-flourish-left" aria-hidden="true">❧</span>Exit<span class="pause-menu-option-flourish pause-menu-option-flourish-right" aria-hidden="true">❧</span>
+            </button>
+          </nav>
         </div>
       </dialog>
     </div>
