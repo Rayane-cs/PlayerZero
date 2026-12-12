@@ -58,7 +58,7 @@ const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-07-forgotten-empire": false,
 };
 const WORLD_PUZZLE_SOLVED_OVERRIDES = {
-  "world-01-mataha": false,
+  "world-01-mataha": true,
   "world-02-rose-city": false,
   "world-03-dragons-wall": false,
   "world-04-garden-of-hamma": false,

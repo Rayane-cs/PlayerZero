@@ -32,6 +32,7 @@ import {
 } from "./Room3BossEncounter.js";
 
 const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
+const TILE_CULL_MARGIN_RATIO = 0.3;
 const ROOM1_BACKGROUND_URL =
   "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
 const SCORPION_WALK_SPRITE_URL =
@@ -71,6 +72,21 @@ function renderCollisionShape(context, shape, color) {
     context.strokeRect(shape.x, shape.y, shape.width, shape.height);
   }
   context.restore();
+}
+
+function isTileVisible(tile, viewport) {
+  const radius =
+    tile.rotation || tile.flipDiagonal
+      ? Math.hypot(tile.width, tile.height) / 2
+      : 0;
+  const centerX = tile.x + tile.width / 2;
+  const centerY = tile.y + tile.height / 2;
+  return (
+    centerX + radius >= viewport.left &&
+    centerX - radius <= viewport.right &&
+    centerY + radius >= viewport.top &&
+    centerY - radius <= viewport.bottom
+  );
 }
 
 export class Renderer {
@@ -260,6 +276,16 @@ export class Renderer {
   ) {
     const context = this.context;
     const scale = this.canvas.height / this.logicalHeight;
+    const viewportWidth = this.logicalWidth / camera.zoom;
+    const viewportHeight = this.logicalHeight / camera.zoom;
+    const marginX = viewportWidth * TILE_CULL_MARGIN_RATIO;
+    const marginY = viewportHeight * TILE_CULL_MARGIN_RATIO;
+    const viewport = {
+      left: camera.x - marginX,
+      top: camera.y - marginY,
+      right: camera.x + viewportWidth + marginX,
+      bottom: camera.y + viewportHeight + marginY,
+    };
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.fillStyle = "#131209";
     context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
@@ -285,13 +311,27 @@ export class Renderer {
       this.renderRoom1Background(worldBounds, camera);
     }
     this.renderMatahaBackdrops(tiledMap);
-    this.renderMap(tiledMap, time, discoveredQuestTargets, worldState, false);
+    this.renderMap(
+      tiledMap,
+      time,
+      discoveredQuestTargets,
+      worldState,
+      false,
+      viewport,
+    );
     if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
     for (const ladder of climbables) this.renderLadder(ladder);
     if (tiledMap.worldId) this.renderMatahaEncounters(worldState.enemies || [], worldState);
     this.renderGuardNpc(tiledMap, time);
     this.renderPlayer(player);
-    this.renderMap(tiledMap, time, discoveredQuestTargets, worldState, true);
+    this.renderMap(
+      tiledMap,
+      time,
+      discoveredQuestTargets,
+      worldState,
+      true,
+      viewport,
+    );
     if (worldState.doorPrompt) this.renderDoorPrompt(worldState.doorPrompt);
     if (this.showCollisionBoxes) {
       this.renderCollisionBoxes(
@@ -779,7 +819,14 @@ export class Renderer {
     );
   }
 
-  renderMap(tiledMap, time, discoveredQuestTargets, worldState, foreground = false) {
+  renderMap(
+    tiledMap,
+    time,
+    discoveredQuestTargets,
+    worldState,
+    foreground = false,
+    viewport,
+  ) {
     const context = this.context;
     const map = tiledMap.data;
 
@@ -806,9 +853,13 @@ export class Renderer {
           (layer.y || 0) * map.tileheight + (layer.offsety || 0),
         );
       } else if (layer.type === "tilelayer") {
-        for (const tile of layer.tiles) this.drawTiledTile(tiledMap, tile);
+        for (const tile of layer.tiles) {
+          if (isTileVisible(tile, viewport)) this.drawTiledTile(tiledMap, tile);
+        }
       } else if (layer.type === "objectgroup") {
-        for (const tile of layer.tileObjects) this.drawTiledTile(tiledMap, tile);
+        for (const tile of layer.tileObjects) {
+          if (isTileVisible(tile, viewport)) this.drawTiledTile(tiledMap, tile);
+        }
         if (layer.name === "QuestTargets") {
           this.renderQuestTargets(
             tiledMap.questTargets,
