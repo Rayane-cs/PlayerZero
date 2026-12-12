@@ -625,7 +625,8 @@
                      "first_y":146,
                      "last_x":3500,
                      "last_y":-711,
-                     "moving":1
+                     "moving":1,
+                     "speed":100
                     },
                  "propertytypes":
                     {
@@ -634,7 +635,8 @@
                      "first_y":"int",
                      "last_x":"int",
                      "last_y":"int",
-                     "moving":"int"
+                     "moving":"int",
+                     "speed":"int"
                     },
                  "rotation":0,
                  "type":"ground",
@@ -667,7 +669,8 @@
                      "first_y":864,
                      "last_x":1600,
                      "last_y":864,
-                     "moving":1
+                     "moving":1,
+                     "speed":100
                     },
                  "propertytypes":
                     {
@@ -676,7 +679,8 @@
                      "first_y":"int",
                      "last_x":"int",
                      "last_y":"int",
-                     "moving":"int"
+                     "moving":"int",
+                     "speed":"int"
                     },
                  "rotation":0,
                  "type":"ground",

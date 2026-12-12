@@ -12,6 +12,7 @@ import {
   createRosethornMatriarch,
   updateRosethornMatriarch,
 } from "../src/engine/enemies/rosethorn-matriarch.js";
+import { createDynamicPlatforms } from "../src/engine/MatahaSystems.js";
 
 function createSpawn(overrides = {}) {
   return {
@@ -386,6 +387,38 @@ test("Tiled links stalker shapes without making its moving flag a platform", asy
     await assert.rejects(
       new TiledMapLoader().load("/room-1.json"),
       /attackFieldID 10 must reference an AttackField shape/,
+    );
+
+    mapData.layers[1].objects[0].properties.attackFieldID = 5;
+    const movingPlatform = {
+      id: 6,
+      name: "moving-platform",
+      x: 0,
+      y: 100,
+      width: 32,
+      height: 16,
+      properties: {
+        moving: 1,
+        first_x: 0,
+        first_y: 100,
+        last_x: 100,
+        last_y: 100,
+        collision: 10,
+        speed: 75,
+      },
+    };
+    mapData.layers.push({
+      type: "objectgroup",
+      name: "platforms",
+      objects: [movingPlatform],
+    });
+    const movingMap = await new TiledMapLoader().load("/room-1.json");
+    assert.equal(createDynamicPlatforms(movingMap)[0].speed, 75);
+
+    movingPlatform.properties.speed = 0;
+    await assert.rejects(
+      new TiledMapLoader().load("/room-1.json"),
+      /needs a positive finite speed property/,
     );
   } finally {
     globalThis.fetch = previousFetch;

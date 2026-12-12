@@ -1,4 +1,4 @@
-// shortcut: shared speed; add per-object speed when routes need tuning.
+// Retain the previous speed for maps without an explicit per-platform value.
 const DEFAULT_MOVING_PLATFORM_SPEED = 100;
 
 function isStandingOn(player, platform) {
@@ -47,7 +47,7 @@ function createPropertyMovingPlatforms(tiledMap) {
       positionX: startsAtLast ? lastX : firstX,
       positionY: startsAtLast ? lastY : firstY,
       distance: startsAtLast ? pathLength : 0,
-      speed: DEFAULT_MOVING_PLATFORM_SPEED,
+      speed: properties.speed ?? DEFAULT_MOVING_PLATFORM_SPEED,
       representations: [asset, ...collisionShapes],
       collisionShapes,
       active: true,

@@ -239,6 +239,14 @@ function validateMovingObject(object) {
       `Tiled moving object "${object.name || object.id}" needs an integer collision property with its collision object ID.`,
     );
   }
+  if (
+    Object.prototype.hasOwnProperty.call(object.properties, "speed") &&
+    (!Number.isFinite(object.properties.speed) || object.properties.speed <= 0)
+  ) {
+    throw new Error(
+      `Tiled moving object "${object.name || object.id}" needs a positive finite speed property.`,
+    );
+  }
 }
 
 function getLayerObjects(layers, layerName, predicate = () => true) {
