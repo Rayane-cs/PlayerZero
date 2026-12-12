@@ -31,12 +31,25 @@ test("Room 2 secret loads its reveal grid and collectible collision shape", asyn
       "http://localhost:5173/secrets/world1/mataha-secret-reveal.png",
     );
     assert.equal(target.spriteUrl, target.revealSpriteUrl);
+    assert.equal(
+      target.collectSpriteUrl,
+      "http://localhost:5173/secrets/world1/mataha-secret-collected.png",
+    );
     assert.deepEqual(
       [
         target.revealFrameColumns,
         target.revealFrameCount,
         target.revealFrameWidth,
         target.revealFrameHeight,
+      ],
+      [6, 24, 227, 192],
+    );
+    assert.deepEqual(
+      [
+        target.collectFrameColumns,
+        target.collectFrameCount,
+        target.collectFrameWidth,
+        target.collectFrameHeight,
       ],
       [6, 24, 227, 192],
     );

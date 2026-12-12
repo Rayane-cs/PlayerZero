@@ -165,8 +165,8 @@ export class Renderer {
   loadQuestTargetSprites(targets) {
     const urls = [
       ...new Set(
-        targets.flatMap(({ spriteUrl, revealSpriteUrl }) =>
-          [spriteUrl, revealSpriteUrl].filter(Boolean),
+        targets.flatMap(({ spriteUrl, revealSpriteUrl, collectSpriteUrl }) =>
+          [spriteUrl, revealSpriteUrl, collectSpriteUrl].filter(Boolean),
         ),
       ),
     ];
@@ -175,6 +175,7 @@ export class Renderer {
         const image = await this.loadImage(url, "quest target sprite");
         const matchingTargets = targets.filter((target) => target.spriteUrl === url);
         const revealTargets = targets.filter((target) => target.revealSpriteUrl === url);
+        const collectTargets = targets.filter((target) => target.collectSpriteUrl === url);
         for (const target of matchingTargets) {
           if (
             target.frameWidth * target.frameCount > image.width ||
@@ -190,6 +191,15 @@ export class Renderer {
             target.revealFrameHeight * rows > image.height
           ) {
             throw new Error(`Quest target reveal sprite has invalid frame dimensions: ${url}`);
+          }
+        }
+        for (const target of collectTargets) {
+          const rows = Math.ceil(target.collectFrameCount / target.collectFrameColumns);
+          if (
+            target.collectFrameWidth * target.collectFrameColumns > image.width ||
+            target.collectFrameHeight * rows > image.height
+          ) {
+            throw new Error(`Quest target collection sprite has invalid frame dimensions: ${url}`);
           }
         }
         this.questTargetSprites ||= new Map();
@@ -1012,36 +1022,69 @@ export class Renderer {
     const context = this.context;
     for (const target of targets) {
       const discovered = discoveredQuestTargets.has(target.targetId);
+      const collecting =
+        target.collectSpriteUrl &&
+        Number.isFinite(target.collectAnimationStartedAt);
+      const collectionComplete =
+        collecting &&
+        time - target.collectAnimationStartedAt >=
+          (target.collectFrameCount / target.collectFrameRate) * 1000;
       if (
         (target.properties.hiddenUntilDiscovered && !discovered) ||
-        (target.properties.removeOnDiscovery && discovered) ||
+        (target.properties.removeOnDiscovery &&
+          discovered &&
+          (!collecting || collectionComplete)) ||
         (target.properties.requiresBossDefeated && !worldState.bossDefeated)
       ) {
         continue;
       }
-      const hasRevealSheet = Boolean(target.revealSpriteUrl);
+      const hasRevealSheet = !collecting && Boolean(target.revealSpriteUrl);
       const revealing = hasRevealSheet && !target.revealComplete;
-      const spriteUrl = hasRevealSheet ? target.revealSpriteUrl : target.spriteUrl;
+      const spriteUrl = collecting
+        ? target.collectSpriteUrl
+        : hasRevealSheet
+          ? target.revealSpriteUrl
+          : target.spriteUrl;
       const image = this.questTargetSprites.get(spriteUrl);
       if (!image) continue;
 
-      const frame = hasRevealSheet
-        ? revealing
-          ? Math.min(
-              target.revealFrameCount - 1,
-              Math.floor(
-                ((time - target.revealStartedAt) * target.revealFrameRate) / 1000,
-              ),
-            )
-          : target.revealFrameCount - 1
-        : target.frameCount > 1 && target.frameRate > 0
-          ? Math.floor((time * target.frameRate) / 1000) % target.frameCount
-          : 0;
-      const sourceWidth = hasRevealSheet ? target.revealFrameWidth : target.frameWidth;
-      const sourceHeight = hasRevealSheet ? target.revealFrameHeight : target.frameHeight;
-      const columns = hasRevealSheet ? target.revealFrameColumns : target.frameCount;
+      const frame = collecting
+        ? Math.min(
+            target.collectFrameCount - 1,
+            Math.floor(
+              ((time - target.collectAnimationStartedAt) * target.collectFrameRate) /
+                1000,
+            ),
+          )
+        : hasRevealSheet
+          ? revealing
+            ? Math.min(
+                target.revealFrameCount - 1,
+                Math.floor(
+                  ((time - target.revealStartedAt) * target.revealFrameRate) / 1000,
+                ),
+              )
+            : target.revealFrameCount - 1
+          : target.frameCount > 1 && target.frameRate > 0
+            ? Math.floor((time * target.frameRate) / 1000) % target.frameCount
+            : 0;
+      const sourceWidth = collecting
+        ? target.collectFrameWidth
+        : hasRevealSheet
+          ? target.revealFrameWidth
+          : target.frameWidth;
+      const sourceHeight = collecting
+        ? target.collectFrameHeight
+        : hasRevealSheet
+          ? target.revealFrameHeight
+          : target.frameHeight;
+      const columns = collecting
+        ? target.collectFrameColumns
+        : hasRevealSheet
+          ? target.revealFrameColumns
+          : target.frameCount;
       const sourceX = (frame % columns) * sourceWidth;
-      const sourceY = hasRevealSheet
+      const sourceY = collecting || hasRevealSheet
         ? Math.floor(frame / columns) * sourceHeight
         : 0;
       const scale = target.properties.fitSprite
@@ -1050,7 +1093,7 @@ export class Renderer {
       const drawWidth = scale === null ? target.width : sourceWidth * scale;
       const drawHeight = scale === null ? target.height : sourceHeight * scale;
       const floatOffset =
-        !revealing && target.properties.float
+        !revealing && !collecting && target.properties.float
           ? Math.sin(time / 300) * 8
           : 0;
       context.drawImage(

@@ -1108,6 +1108,7 @@ export class Game {
       }
 
       if (!this.player.overlaps(target)) continue;
+      if (target.collectSpriteUrl) target.collectAnimationStartedAt = time;
       this.discoverQuestTarget(target);
     }
   }

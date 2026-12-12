@@ -1271,6 +1271,12 @@ export class TiledMapLoader {
               revealFrameCount,
               revealFrameColumns,
               revealFrameRate,
+              collectSpriteUrl,
+              collectFrameWidth,
+              collectFrameHeight,
+              collectFrameCount,
+              collectFrameColumns,
+              collectFrameRate,
             } = object.properties;
             if (
               typeof targetId !== "string" ||
@@ -1323,6 +1329,31 @@ export class TiledMapLoader {
               target.revealFrameCount = revealDimensions[2];
               target.revealFrameColumns = revealDimensions[3];
               target.revealFrameRate = Number(revealFrameRate);
+            }
+            if (collectSpriteUrl !== undefined) {
+              const collectDimensions = [
+                collectFrameWidth,
+                collectFrameHeight,
+                collectFrameCount,
+                collectFrameColumns,
+              ].map(Number);
+              if (
+                typeof collectSpriteUrl !== "string" ||
+                !collectSpriteUrl ||
+                collectDimensions.some((value) => !Number.isInteger(value) || value <= 0) ||
+                !Number.isFinite(Number(collectFrameRate)) ||
+                Number(collectFrameRate) <= 0
+              ) {
+                throw new Error(
+                  `Tiled QuestTarget "${object.name || object.id}" has invalid collection animation dimensions or frame rate.`,
+                );
+              }
+              target.collectSpriteUrl = new URL(collectSpriteUrl, mapUrl).href;
+              target.collectFrameWidth = collectDimensions[0];
+              target.collectFrameHeight = collectDimensions[1];
+              target.collectFrameCount = collectDimensions[2];
+              target.collectFrameColumns = collectDimensions[3];
+              target.collectFrameRate = Number(collectFrameRate);
             }
             return target;
           }),
