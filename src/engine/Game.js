@@ -361,13 +361,16 @@ export class Game {
       );
     }
     if (
-      sceneName === "World1Scene" &&
-      tiledMap.roomId === 1
+      tiledMap.roomId === 1 &&
+      (sceneName === "World1Scene" || sceneName === "World2Scene")
     ) {
-      if (tiledMap.interactables.some((object) => object.type === "Guard")) {
+      if (
+        sceneName === "World1Scene" &&
+        tiledMap.interactables.some((object) => object.type === "Guard")
+      ) {
         await this.renderer.loadGuardNpcSprite();
       }
-      await this.renderer.loadRoom1Assets();
+      await this.renderer.loadRoom1Assets(scene.worldId);
     }
     if (
       sceneName === "World1Scene" &&

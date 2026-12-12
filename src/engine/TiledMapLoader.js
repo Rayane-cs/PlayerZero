@@ -813,9 +813,7 @@ export class TiledMapLoader {
     const hazards = layers
       .filter(
         (layer) =>
-          layer.type === "objectgroup" &&
-          layer.name === "Hazards" &&
-          layer.visible !== false,
+          layer.type === "objectgroup" && layer.visible !== false,
       )
       .flatMap((layer) =>
         layer.objects

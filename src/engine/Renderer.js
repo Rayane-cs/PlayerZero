@@ -38,6 +38,11 @@ const ROOM1_BACKGROUND_URL =
   "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
 const SCORPION_WALK_SPRITE_URL =
   "/assets/worlds/world-1/enemies/SCORPION/walk.png";
+const ROOM2_BACKGROUND_URL = "/assets/worlds/world-2/assets/room-background.jpg";
+const ROOM1_BACKGROUND_URLS = Object.freeze({
+  "world-01-mataha": ROOM1_BACKGROUND_URL,
+  "world-02-rose-city": ROOM2_BACKGROUND_URL,
+});
 const ROOM3_BACKGROUND_URL = ROOM1_BACKGROUND_URL;
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
   "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
@@ -248,9 +253,13 @@ export class Renderer {
     );
   }
 
-  async loadRoom1Assets() {
+  async loadRoom1Assets(worldId = "world-01-mataha") {
+    const url = ROOM1_BACKGROUND_URLS[worldId];
+    if (!url) {
+      throw new Error(`Room 01 background is not configured for ${worldId}.`);
+    }
     this.room1BackgroundImage = await this.loadImage(
-      ROOM1_BACKGROUND_URL,
+      url,
       "Room 01 background",
     );
     await this.room1BackgroundImage.decode();
@@ -321,10 +330,7 @@ export class Renderer {
     context.clip();
     if (tiledMap.roomId === 2 && tiledMap.worldId === "world-01-mataha") {
       this.renderRoom3Background(worldBounds);
-    } else if (
-      tiledMap.roomId === 1 &&
-      tiledMap.worldId === "world-01-mataha"
-    ) {
+    } else if (tiledMap.roomId === 1 && ROOM1_BACKGROUND_URLS[tiledMap.worldId]) {
       this.renderRoom1Background(worldBounds, camera);
     }
     this.renderMatahaBackdrops(tiledMap);
