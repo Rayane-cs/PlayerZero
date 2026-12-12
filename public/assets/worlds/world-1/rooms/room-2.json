@@ -143,8 +143,67 @@
          "visible":true,
          "x":0,
          "y":0
+                },
+                {
+                 "draworder":"topdown",
+                 "name":"QuestTargets",
+                 "objects":[
+                        {
+                         "height":180,
+                         "id":7,
+                         "name":"mataha-hidden-pyramid",
+                         "properties":
+                            {
+                             "fitSprite":true,
+                             "float":true,
+                             "frameCount":1,
+                             "frameHeight":768,
+                             "frameRate":0,
+                             "frameWidth":1365,
+                             "removeOnDiscovery":true,
+                             "requiresBossDefeated":true,
+                             "revealFrameColumns":6,
+                             "revealFrameCount":24,
+                             "revealFrameHeight":192,
+                             "revealFrameRate":10,
+                             "revealFrameWidth":227,
+                             "revealSpriteUrl":"/secrets/world1/mataha-secret-reveal.png",
+                             "spriteUrl":"/secrets/world1/mataha-secret.png",
+                             "targetId":"mataha-hidden-pyramid"
+                            },
+                         "propertytypes":
+                            {
+                             "fitSprite":"bool",
+                             "float":"bool",
+                             "frameCount":"int",
+                             "frameHeight":"int",
+                             "frameRate":"float",
+                             "frameWidth":"int",
+                             "removeOnDiscovery":"bool",
+                             "requiresBossDefeated":"bool",
+                             "revealFrameColumns":"int",
+                             "revealFrameCount":"int",
+                             "revealFrameHeight":"int",
+                             "revealFrameRate":"float",
+                             "revealFrameWidth":"int",
+                             "revealSpriteUrl":"string",
+                             "spriteUrl":"string",
+                             "targetId":"string"
+                            },
+                         "rotation":0,
+                         "type":"QuestTarget",
+                         "visible":true,
+                         "width":260,
+                         "x":830,
+                         "y":780
+                        }],
+                 "opacity":1,
+                 "type":"objectgroup",
+                 "visible":true,
+                 "x":0,
+                 "y":0
         }],
- "nextobjectid":7,
+ "nextobjectid":8,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",

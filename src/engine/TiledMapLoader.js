@@ -1265,6 +1265,12 @@ export class TiledMapLoader {
               frameHeight,
               frameCount,
               frameRate,
+              revealSpriteUrl,
+              revealFrameWidth,
+              revealFrameHeight,
+              revealFrameCount,
+              revealFrameColumns,
+              revealFrameRate,
             } = object.properties;
             if (
               typeof targetId !== "string" ||
@@ -1284,7 +1290,7 @@ export class TiledMapLoader {
                 `Tiled QuestTarget "${object.name || object.id}" needs a targetId, spriteUrl, positive frame dimensions and count, and a non-negative frameRate.`,
               );
             }
-            return {
+            const target = {
               ...object,
               targetId,
               spriteUrl: new URL(spriteUrl, mapUrl).href,
@@ -1293,6 +1299,32 @@ export class TiledMapLoader {
               frameCount: Number(frameCount),
               frameRate: Number(frameRate),
             };
+            if (revealSpriteUrl !== undefined) {
+              const revealDimensions = [
+                revealFrameWidth,
+                revealFrameHeight,
+                revealFrameCount,
+                revealFrameColumns,
+              ].map(Number);
+              if (
+                typeof revealSpriteUrl !== "string" ||
+                !revealSpriteUrl ||
+                revealDimensions.some((value) => !Number.isInteger(value) || value <= 0) ||
+                !Number.isFinite(Number(revealFrameRate)) ||
+                Number(revealFrameRate) <= 0
+              ) {
+                throw new Error(
+                  `Tiled QuestTarget "${object.name || object.id}" has invalid reveal animation dimensions or frame rate.`,
+                );
+              }
+              target.revealSpriteUrl = new URL(revealSpriteUrl, mapUrl).href;
+              target.revealFrameWidth = revealDimensions[0];
+              target.revealFrameHeight = revealDimensions[1];
+              target.revealFrameCount = revealDimensions[2];
+              target.revealFrameColumns = revealDimensions[3];
+              target.revealFrameRate = Number(revealFrameRate);
+            }
+            return target;
           }),
       );
     const questTargetIds = questTargets.map(({ targetId }) => targetId);

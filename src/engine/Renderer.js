@@ -163,17 +163,33 @@ export class Renderer {
   }
 
   loadQuestTargetSprites(targets) {
-    const urls = [...new Set(targets.map(({ spriteUrl }) => spriteUrl))];
+    const urls = [
+      ...new Set(
+        targets.flatMap(({ spriteUrl, revealSpriteUrl }) =>
+          [spriteUrl, revealSpriteUrl].filter(Boolean),
+        ),
+      ),
+    ];
     return Promise.all(
       urls.map(async (url) => {
         const image = await this.loadImage(url, "quest target sprite");
         const matchingTargets = targets.filter((target) => target.spriteUrl === url);
+        const revealTargets = targets.filter((target) => target.revealSpriteUrl === url);
         for (const target of matchingTargets) {
           if (
             target.frameWidth * target.frameCount > image.width ||
             target.frameHeight > image.height
           ) {
             throw new Error(`Quest target sprite has invalid frame dimensions: ${url}`);
+          }
+        }
+        for (const target of revealTargets) {
+          const rows = Math.ceil(target.revealFrameCount / target.revealFrameColumns);
+          if (
+            target.revealFrameWidth * target.revealFrameColumns > image.width ||
+            target.revealFrameHeight * rows > image.height
+          ) {
+            throw new Error(`Quest target reveal sprite has invalid frame dimensions: ${url}`);
           }
         }
         this.questTargetSprites ||= new Map();
@@ -1003,23 +1019,47 @@ export class Renderer {
       ) {
         continue;
       }
-      const image = this.questTargetSprites.get(target.spriteUrl);
+      const revealing = target.revealSpriteUrl && !target.revealComplete;
+      const spriteUrl = revealing ? target.revealSpriteUrl : target.spriteUrl;
+      const image = this.questTargetSprites.get(spriteUrl);
       if (!image) continue;
 
-      const frame =
-        target.frameCount > 1 && target.frameRate > 0
+      const frame = revealing
+        ? Math.min(
+            target.revealFrameCount - 1,
+            Math.floor(
+              ((time - target.revealStartedAt) * target.revealFrameRate) / 1000,
+            ),
+          )
+        : target.frameCount > 1 && target.frameRate > 0
           ? Math.floor((time * target.frameRate) / 1000) % target.frameCount
+          : 0;
+      const sourceWidth = revealing ? target.revealFrameWidth : target.frameWidth;
+      const sourceHeight = revealing ? target.revealFrameHeight : target.frameHeight;
+      const columns = revealing ? target.revealFrameColumns : target.frameCount;
+      const sourceX = (frame % columns) * sourceWidth;
+      const sourceY = revealing
+        ? Math.floor(frame / columns) * sourceHeight
+        : 0;
+      const scale = target.properties.fitSprite
+        ? Math.min(target.width / sourceWidth, target.height / sourceHeight)
+        : null;
+      const drawWidth = scale === null ? target.width : sourceWidth * scale;
+      const drawHeight = scale === null ? target.height : sourceHeight * scale;
+      const floatOffset =
+        !revealing && target.properties.float
+          ? Math.sin(time / 300) * 8
           : 0;
       context.drawImage(
         image,
-        frame * target.frameWidth,
-        0,
-        target.frameWidth,
-        target.frameHeight,
-        target.x,
-        target.y,
-        target.width,
-        target.height,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        target.x + (target.width - drawWidth) / 2,
+        target.y + (target.height - drawHeight) / 2 + floatOffset,
+        drawWidth,
+        drawHeight,
       );
     }
   }

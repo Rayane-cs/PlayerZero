@@ -513,7 +513,9 @@ export class Game {
       }
       this.showBossNameBanner("Menny");
     }
-    this.bossDefeated = this.discoveredQuestTargets.has("mataha-hidden-pyramid");
+    this.bossDefeated =
+      this.discoveredQuestTargets.has("mataha-hidden-pyramid") ||
+      (sceneName === "World1Scene" && this.currentRoomId === 2 && this.room3BossDefeated);
     this.checkpoint = { ...playerSpawn };
     this.lastSafePosition = { ...playerSpawn };
     this.respawnAtCheckpointAfterDamage = false;
@@ -648,7 +650,7 @@ export class Game {
           }
           this.updateCheckpoints();
           this.updateEncounters(deltaTime, this.environmentTime);
-          this.updateQuestTargetDiscoveries();
+          this.updateQuestTargetDiscoveries(this.environmentTime);
           this.suppressLandingSound = false;
         }
       }
@@ -1057,6 +1059,7 @@ export class Game {
       if (events.victory) {
         this.renderer.bossHealthHUD.hide();
         this.room3BossDefeated = true;
+        this.bossDefeated = true;
         this.soundEffects.fadeBossMusic();
         this.removeCollisionByName("room-2-arena-seal");
         this.removeCollisionByName("room-2-exit-to-lobby");
@@ -1084,16 +1087,27 @@ export class Game {
     }
   }
 
-  updateQuestTargetDiscoveries() {
+  updateQuestTargetDiscoveries(time) {
     for (const target of this.tiledMap.questTargets) {
       if (
         this.discoveredQuestTargets.has(target.targetId) ||
-        (target.properties.requiresBossDefeated && !this.bossDefeated) ||
-        !this.player.overlaps(target)
+        (target.properties.requiresBossDefeated && !this.bossDefeated)
       ) {
         continue;
       }
 
+      if (target.revealSpriteUrl) {
+        target.revealStartedAt ??= time;
+        if (
+          time - target.revealStartedAt <
+          (target.revealFrameCount / target.revealFrameRate) * 1000
+        ) {
+          continue;
+        }
+        target.revealComplete = true;
+      }
+
+      if (!this.player.overlaps(target)) continue;
       this.discoverQuestTarget(target);
     }
   }
