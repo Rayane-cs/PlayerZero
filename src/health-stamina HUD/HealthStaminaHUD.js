@@ -2,10 +2,30 @@ import "./HealthStaminaHUD.css";
 import { HEALTH_STAMINA_HUD_CONFIG } from "./HealthStaminaConfig.js";
 
 const SPRITES = Object.freeze({
-  healthFull: new URL("./assets/health-full.png", import.meta.url).href,
-  healthDepleted: new URL("./assets/health-depleted.png", import.meta.url).href,
-  staminaFull: new URL("./assets/stamina-full.png", import.meta.url).href,
-  staminaDepleted: new URL("./assets/stamina-depleted.png", import.meta.url).href,
+  frame: new URL("./assets/rose-city-frame.png", import.meta.url).href,
+  healthFull: new URL("./assets/rose-heart-full.png", import.meta.url).href,
+  healthDepleted: new URL("./assets/rose-heart-empty.png", import.meta.url).href,
+  staminaFull: new URL("./assets/turquoise-crystal-full.png", import.meta.url).href,
+  staminaDepleted: new URL("./assets/turquoise-crystal-empty.png", import.meta.url).href,
+});
+
+const FRAME_LAYOUT = Object.freeze({
+  x: 70,
+  y: 195,
+  width: 1225,
+  height: 371,
+  health: Object.freeze({
+    centers: [280, 416, 552, 688, 824, 960, 1096],
+    centerY: 332,
+    width: 150,
+    height: 140,
+  }),
+  stamina: Object.freeze({
+    centers: [414, 550, 686, 822, 958],
+    centerY: 485,
+    width: 140,
+    height: 180,
+  }),
 });
 
 function normalizeResource(value, maximum, name) {
@@ -28,14 +48,17 @@ export class HealthStaminaHUD {
     }
 
     this.config = { ...HEALTH_STAMINA_HUD_CONFIG, ...options };
-    for (const name of ["maxHealth", "maxStamina", "symbolWidth", "symbolHeight"]) {
+    for (const name of ["maxHealth", "maxStamina"]) {
       validatePositiveNumber(this.config[name], name);
     }
     if (!Number.isInteger(this.config.maxHealth) || !Number.isInteger(this.config.maxStamina)) {
       throw new RangeError("HUD resource maximums must be integers.");
     }
-    if (!Number.isFinite(this.config.symbolGap) || this.config.symbolGap < 0) {
-      throw new RangeError("symbolGap must be a non-negative number.");
+    if (
+      this.config.maxHealth !== FRAME_LAYOUT.health.centers.length ||
+      this.config.maxStamina !== FRAME_LAYOUT.stamina.centers.length
+    ) {
+      throw new RangeError("Rose City HUD requires seven health and five stamina slots.");
     }
 
     this.maxHealth = this.config.maxHealth;
@@ -47,13 +70,15 @@ export class HealthStaminaHUD {
     this.root.className = "health-stamina-hud";
     this.root.setAttribute("role", "group");
     this.root.setAttribute("aria-label", "Player resources");
-    this.root.style.setProperty("--hud-symbol-width", `${this.config.symbolWidth}px`);
-    this.root.style.setProperty("--hud-symbol-height", `${this.config.symbolHeight}px`);
-    this.root.style.setProperty("--hud-symbol-gap", `${this.config.symbolGap}px`);
 
+    this.frame = document.createElement("img");
+    this.frame.className = "health-stamina-hud__frame";
+    this.frame.src = SPRITES.frame;
+    this.frame.alt = "";
+    this.frame.setAttribute("aria-hidden", "true");
     this.healthRow = this.createRow("health", this.maxHealth);
     this.staminaRow = this.createRow("stamina", this.maxStamina);
-    this.root.append(this.healthRow.element, this.staminaRow.element);
+    this.root.append(this.frame, this.healthRow.element, this.staminaRow.element);
 
     parent.appendChild(this.root);
     this.updateHealth();
@@ -65,12 +90,24 @@ export class HealthStaminaHUD {
     row.className = `health-stamina-hud__row health-stamina-hud__row--${resource}`;
     row.setAttribute("role", "group");
 
-    const symbols = Array.from({ length: count }, () => {
+    const layout = FRAME_LAYOUT[resource];
+    const symbols = Array.from({ length: count }, (_, index) => {
+      const cell = document.createElement("span");
+      cell.className = `health-stamina-hud__cell health-stamina-hud__cell--${resource}`;
+      cell.style.left = `${((layout.centers[index] - FRAME_LAYOUT.x) / FRAME_LAYOUT.width) * 100}%`;
+      cell.style.top = `${((layout.centerY - FRAME_LAYOUT.y) / FRAME_LAYOUT.height) * 100}%`;
+      cell.style.width = `${(layout.width / FRAME_LAYOUT.width) * 100}%`;
+      cell.style.height = `${(layout.height / FRAME_LAYOUT.height) * 100}%`;
+
+      const backplate = document.createElement("span");
+      backplate.className = `health-stamina-hud__backplate health-stamina-hud__backplate--${resource}`;
+
       const symbol = document.createElement("img");
       symbol.className = "health-stamina-hud__symbol";
       symbol.alt = "";
       symbol.setAttribute("aria-hidden", "true");
-      row.appendChild(symbol);
+      cell.append(backplate, symbol);
+      row.appendChild(cell);
       return symbol;
     });
 

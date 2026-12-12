@@ -16,7 +16,4 @@ export const HEALTH_STAMINA_CONFIG = Object.freeze({
 export const HEALTH_STAMINA_HUD_CONFIG = Object.freeze({
   maxHealth: HEALTH_STAMINA_CONFIG.health.max,
   maxStamina: HEALTH_STAMINA_CONFIG.stamina.max,
-  symbolWidth: 44,
-  symbolHeight: 68,
-  symbolGap: 2,
 });

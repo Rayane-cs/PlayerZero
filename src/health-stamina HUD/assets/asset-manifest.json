@@ -12,6 +12,77 @@
       "technical_checks_passed": true
     },
     {
+      "file": "rose-city-hud-source.png",
+      "size": "1365x768",
+      "source": {
+        "kind": "user-provided-attachment",
+        "reference": "HUD request attachment",
+        "license": "Not specified"
+      },
+      "approval": "Provided by user; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "rose-city-frame.png",
+      "size": "1225x371",
+      "derivedFrom": "rose-city-hud-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped frame with the symbol slots separated",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "rose-heart-full.png",
+      "size": "150x140",
+      "derivedFrom": "rose-city-hud-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped filled rose symbol",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "rose-heart-empty.png",
+      "size": "150x140",
+      "derivedFrom": "rose-city-hud-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped depleted rose symbol",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "turquoise-crystal-full.png",
+      "size": "140x180",
+      "derivedFrom": "rose-city-hud-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped filled turquoise crystal",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "turquoise-crystal-empty.png",
+      "size": "140x180",
+      "derivedFrom": "rose-city-hud-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped depleted turquoise crystal",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
       "file": "../../../public/assets/sprites/niro-healing-6x5.png",
       "size": "2720x1530",
       "source": {
