@@ -1,0 +1,327 @@
+import { PLAYER_ANIMATION_SHEETS } from "../src/player-animation-sheets.js";
+import { Renderer } from "../src/engine/Renderer.js";
+import "./tutorial.css";
+
+const PREVIEW_ANIMATIONS = ["walk", "jump"];
+const KEY_NAMES = new Map([
+  [" ", "space"],
+  ["arrowleft", "arrowleft"],
+  ["arrowright", "arrowright"],
+  ["arrowup", "arrowup"],
+  ["arrowdown", "arrowdown"],
+]);
+
+export function createTutorial({
+  character,
+  name,
+  customization,
+  onStartAdventure,
+  onBackToCharacters,
+  onReturnToTitle,
+}) {
+  const root = document.createElement("div");
+  root.id = "tutorial-screen";
+  root.innerHTML = `
+    <img class="tutorial-backdrop" src="/assets/backgrounds/main-menu-bg.jpg" alt="" aria-hidden="true">
+    <div class="tutorial-shade" aria-hidden="true"></div>
+    <div class="tutorial-atmosphere" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <a class="tutorial-skip-link" href="#tutorial-main">Skip to tutorial content</a>
+    <div class="tutorial-shell">
+      <header class="tutorial-header">
+        <a class="tutorial-brand" href="./" aria-label="Player Zero title screen">
+          <img src="/assets/logos/logo.png" alt="">
+          <span>FIELD JOURNAL <i aria-hidden="true">/</i> MATAHA</span>
+        </a>
+        <nav class="tutorial-header-actions" aria-label="Tutorial navigation">
+          <button type="button" class="journal-button" data-action="back">Change character</button>
+          <button type="button" class="journal-button journal-button-primary" data-action="skip">Skip tutorial</button>
+        </nav>
+      </header>
+
+      <main id="tutorial-main" class="tutorial-main">
+        <section class="tutorial-intro" aria-labelledby="tutorial-title">
+          <p class="tutorial-eyebrow">YOUR FIRST STEPS INTO THE UNKNOWN</p>
+          <h1 id="tutorial-title">THE EXPLORER'S FIELD GUIDE</h1>
+          <p class="tutorial-lede">
+            Learn the ways of the desert, then set out into Mataha. Your journey
+            begins with a few simple steps.
+          </p>
+          <p class="tutorial-welcome" data-welcome></p>
+        </section>
+
+        <section class="journal-section" aria-labelledby="controls-title">
+          <div class="section-heading">
+            <p class="tutorial-eyebrow">01 <span aria-hidden="true">/</span> THE BASICS</p>
+            <h2 id="controls-title">Find your footing</h2>
+          </div>
+          <div class="controls-grid">
+            <article class="journal-card control-card">
+              <span class="card-sigil" aria-hidden="true">↔</span>
+              <h3>Move</h3>
+              <p>Walk the ruins and find your path.</p>
+              <div class="key-row" aria-label="A or left arrow moves left; D or right arrow moves right">
+                <kbd data-demo-key="a">A</kbd><span class="key-or">or</span><kbd data-demo-key="arrowleft">←</kbd>
+                <span class="key-divider" aria-hidden="true"></span>
+                <kbd data-demo-key="d">D</kbd><span class="key-or">or</span><kbd data-demo-key="arrowright">→</kbd>
+              </div>
+            </article>
+            <article class="journal-card control-card">
+              <span class="card-sigil" aria-hidden="true">↑</span>
+              <h3>Jump</h3>
+              <p>Leap over gaps and hazards.</p>
+              <div class="key-row" aria-label="W, up arrow, or space jumps">
+                <kbd data-demo-key="w">W</kbd><span class="key-or">or</span><kbd data-demo-key="arrowup">↑</kbd>
+                <span class="key-or">or</span><kbd data-demo-key="space">SPACE</kbd>
+              </div>
+            </article>
+            <article class="journal-card control-card">
+              <span class="card-sigil" aria-hidden="true">⌁</span>
+              <h3>Climb</h3>
+              <p>Use a ladder to climb up or down.</p>
+              <div class="key-row" aria-label="W or up arrow climbs up; S or down arrow climbs down">
+                <kbd data-demo-key="w">W</kbd><span class="key-or">up</span><kbd data-demo-key="arrowup">↑</kbd>
+                <span class="key-divider" aria-hidden="true"></span>
+                <kbd data-demo-key="s">S</kbd><span class="key-or">down</span><kbd data-demo-key="arrowdown">↓</kbd>
+              </div>
+            </article>
+            <article class="journal-card control-card">
+              <span class="card-sigil" aria-hidden="true">»</span>
+              <h3>Dash</h3>
+              <p>Burst forward to cover ground quickly.</p>
+              <div class="key-row" aria-label="C dashes">
+                <kbd data-demo-key="c">C</kbd>
+              </div>
+            </article>
+          </div>
+          <p class="tutorial-note">
+            <strong>Pause Menu:</strong>
+            Press <kbd>Esc</kbd> during gameplay to pause, return to the lobby, or quit to the title screen.
+          </p>
+        </section>
+
+        <section class="journal-section" aria-labelledby="discoveries-title">
+          <div class="section-heading">
+            <p class="tutorial-eyebrow">02 <span aria-hidden="true">/</span> WHAT LIES AHEAD</p>
+            <h2 id="discoveries-title">A world of discoveries</h2>
+          </div>
+          <div class="mechanics-grid">
+            <article class="journal-card mechanic-card">
+              <span class="mechanic-mark" aria-hidden="true">01</span>
+              <div>
+                <h3>Rooms are scenes</h3>
+                <p>Each room has its own scene entry and map. Doors can transition directly to another room scene.</p>
+              </div>
+            </article>
+            <article class="journal-card mechanic-card">
+              <span class="mechanic-mark" aria-hidden="true">07</span>
+              <div>
+                <h3>Seven worlds</h3>
+                <p>World folders keep their room maps and world-specific assets together.</p>
+              </div>
+            </article>
+            <article class="journal-card mechanic-card">
+              <span class="mechanic-mark hazard-mark" aria-hidden="true">!</span>
+              <div>
+                <h3>Shifting sand</h3>
+                <p>World-specific hazards and gameplay assets will be added to each world's assets folder.</p>
+              </div>
+            </article>
+            <article class="journal-card mechanic-card">
+              <span class="mechanic-mark entry-mark" aria-hidden="true">E</span>
+              <div>
+                <h3>Scene transitions</h3>
+                <p>Use a marked door to move between room scenes. Each room has its own player spawn setup.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="journal-section learning-section" aria-labelledby="practice-title">
+          <div class="section-heading">
+            <p class="tutorial-eyebrow">03 <span aria-hidden="true">/</span> A MOMENT TO PRACTICE</p>
+            <h2 id="practice-title">Try the motions</h2>
+          </div>
+          <div class="practice-grid">
+            <div class="journal-card preview-card">
+              <div class="preview-copy">
+                <h3>Your adventurer</h3>
+                <p>Choose a motion to see your selected character in action.</p>
+                <div class="preview-actions" role="group" aria-label="Character animation preview">
+                  <button type="button" class="journal-button" data-animation="walk" aria-pressed="true">Walk</button>
+                  <button type="button" class="journal-button" data-animation="jump" aria-pressed="false">Jump</button>
+                </div>
+                <p class="preview-status" data-preview-status role="status" aria-live="polite">Loading character preview…</p>
+              </div>
+              <canvas class="tutorial-preview-canvas" width="520" height="600" aria-label="Animated character preview"></canvas>
+            </div>
+            <div class="journal-card demo-card">
+              <h3>Read the signs</h3>
+              <p>These demonstrations show what the game does; they don't change your run.</p>
+              <div class="demo-actions">
+                <button type="button" class="journal-button" data-demo="hazard">Preview hazard</button>
+                <button type="button" class="journal-button" data-demo="collectible">Preview pickup</button>
+              </div>
+              <div class="demo-stage" data-demo-stage data-state="idle" aria-hidden="true">
+                <span class="demo-hazard-icon">!</span>
+                <span class="demo-key-icon" aria-hidden="true">✦</span>
+              </div>
+              <p class="demo-status" data-demo-status role="status" aria-live="polite">Choose a demonstration.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="tutorial-finish" aria-labelledby="adventure-title">
+          <p class="tutorial-eyebrow">YOUR JOURNEY IS READY</p>
+          <h2 id="adventure-title">Your story starts now.</h2>
+          <p>Enter World 1, Room 1. More rooms and world content can be added as they are ready.</p>
+          <button type="button" class="journal-button journal-button-primary start-button" data-action="start">
+            START ADVENTURE
+          </button>
+          <div class="finish-links">
+            <button type="button" class="text-button" data-action="back">Back to characters</button>
+            <button type="button" class="text-button" data-action="title">Back to title</button>
+          </div>
+        </section>
+      </main>
+      <footer class="tutorial-footer">
+        <span>PLAYER ZERO <i aria-hidden="true">/</i> FIELD JOURNAL</span>
+        <button type="button" class="journal-button journal-button-primary" data-action="skip">Skip tutorial</button>
+      </footer>
+    </div>
+  `;
+  document.body.append(root);
+
+  root.querySelector("[data-welcome]").textContent = `Welcome, ${name}. Your journey begins here.`;
+
+  const canvas = root.querySelector(".tutorial-preview-canvas");
+  const previewStatus = root.querySelector("[data-preview-status]");
+  const previewRenderer = new Renderer(canvas, 520, 600);
+  const previewPlayer = {
+    x: 0,
+    y: 0,
+    width: 120,
+    height: 390,
+    facing: 1,
+    animation: "walk",
+    animationTime: 0,
+    damageTime: 0,
+    health: 3,
+    characterId: character.id,
+    customization,
+  };
+  let previewAnimation = "walk";
+  let previewTime = 0;
+  let lastFrameTime = 0;
+  let spriteLoaded = false;
+  let previewStopped = false;
+
+  previewRenderer
+    .loadPlayerSprite(character.spriteUrl)
+    .then(() => {
+      spriteLoaded = true;
+      previewStatus.textContent = "";
+    })
+    .catch((error) => {
+      console.error(error);
+      previewStatus.textContent = "Character artwork could not be loaded.";
+    });
+
+  function setPreviewAnimation(animation) {
+    previewAnimation = animation;
+    previewTime = 0;
+    previewPlayer.animation = animation;
+    for (const button of root.querySelectorAll("[data-animation]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.animation === animation));
+    }
+    previewStatus.textContent = `${animation[0].toUpperCase()}${animation.slice(1)} preview`;
+  }
+
+  root.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || !root.contains(button)) return;
+
+    if (button.dataset.action === "start" || button.dataset.action === "skip") {
+      stopPreview();
+      onStartAdventure();
+    } else if (button.dataset.action === "back") {
+      stopPreview();
+      onBackToCharacters();
+    } else if (button.dataset.action === "title") {
+      stopPreview();
+      onReturnToTitle();
+    } else if (button.dataset.animation) {
+      setPreviewAnimation(button.dataset.animation);
+    } else if (button.dataset.demo) {
+      const stage = root.querySelector("[data-demo-stage]");
+      const status = root.querySelector("[data-demo-status]");
+      stage.dataset.state = button.dataset.demo;
+      status.textContent =
+        button.dataset.demo === "hazard"
+          ? "Hazard contact → health lost → return to the level start."
+          : "Contact with the Golden Key collects it and records the discovery.";
+    }
+  });
+
+  function handleKey(event, pressed) {
+    const rawKey = event.key.toLowerCase();
+    const key = KEY_NAMES.get(rawKey) || rawKey;
+    for (const indicator of root.querySelectorAll("[data-demo-key]")) {
+      if (indicator.dataset.demoKey === key) {
+        indicator.classList.toggle("is-pressed", pressed);
+      }
+    }
+  }
+
+  const onKeyDown = (event) => handleKey(event, true);
+  const onKeyUp = (event) => handleKey(event, false);
+  const clearKeys = () => {
+    for (const indicator of root.querySelectorAll("[data-demo-key]")) {
+      indicator.classList.remove("is-pressed");
+    }
+  };
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", clearKeys);
+
+  function stopPreview() {
+    if (previewStopped) return;
+    previewStopped = true;
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", clearKeys);
+    previewRenderer.destroy();
+  }
+
+  function drawPreview(timestamp) {
+    if (previewStopped || !root.isConnected) {
+      stopPreview();
+      return;
+    }
+    if (!spriteLoaded) {
+      requestAnimationFrame(drawPreview);
+      return;
+    }
+
+    const delta = lastFrameTime ? (timestamp - lastFrameTime) / 1000 : 0;
+    lastFrameTime = timestamp;
+    const animation =
+      PLAYER_ANIMATION_SHEETS.characters[character.id].animations[previewAnimation];
+    const duration = (animation.totalFrames || animation.frames.length) / animation.fps;
+    previewTime = animation.loop
+      ? (previewTime + delta) % duration
+      : Math.min(previewTime + delta, duration);
+    if (!animation.loop && previewTime >= duration) {
+      setPreviewAnimation("walk");
+    }
+    previewPlayer.animationTime = previewTime;
+    previewPlayer.x = (previewRenderer.logicalWidth - previewPlayer.width) / 2;
+    previewPlayer.y = (previewRenderer.logicalHeight - previewPlayer.height) / 2;
+    previewRenderer.renderCharacterPreview(previewPlayer);
+    requestAnimationFrame(drawPreview);
+  }
+
+  requestAnimationFrame(drawPreview);
+  return root;
+}

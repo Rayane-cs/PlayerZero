@@ -1,0 +1,39 @@
+const ENEMY_FADE_DURATION = 0.5;
+
+export function renderGuardianEnemy(context, enemy, sprite) {
+  if (sprite) {
+    context.save();
+    context.translate(enemy.x + enemy.width / 2, enemy.y);
+    context.scale(enemy.direction || 1, 1);
+    if (enemy.dying && enemy.fadeTime > 0) {
+      context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;
+    }
+    context.drawImage(sprite, -enemy.width / 2, 0, enemy.width, enemy.height);
+    context.restore();
+  } else {
+    context.fillStyle = "#a77a45";
+    if (enemy.dying && enemy.fadeTime > 0) {
+      context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;
+    }
+    context.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+  }
+
+  context.strokeStyle = "#f0d99b";
+  context.lineWidth = 3;
+  context.strokeRect(enemy.x, enemy.y, enemy.width, enemy.height);
+  context.fillStyle = enemy.state === "telegraph"
+    ? "rgba(255, 75, 35, 0.28)"
+    : enemy.state === "recover"
+      ? "rgba(255, 220, 92, 0.3)"
+      : "rgba(255, 75, 35, 0.12)";
+  context.fillRect(
+    enemy.arenaLeft,
+    enemy.y + enemy.height - 18,
+    enemy.arenaRight - enemy.arenaLeft,
+    18,
+  );
+  context.fillStyle = "#351e16";
+  context.fillRect(enemy.x, enemy.y - 20, enemy.width, 10);
+  context.fillStyle = "#e7bb55";
+  context.fillRect(enemy.x, enemy.y - 20, enemy.width * enemy.health / enemy.maxHealth, 10);
+}

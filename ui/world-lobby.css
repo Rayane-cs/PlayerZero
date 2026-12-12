@@ -1,0 +1,480 @@
+.world-lobby {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: clamp(14px, 2.4vh, 26px);
+  overflow: auto;
+  padding: clamp(20px, 4vh, 42px) clamp(18px, 5vw, 72px);
+  color: #f3ead7;
+  background:
+    linear-gradient(180deg, rgb(8 10 16 / 38%) 0%, rgb(10 12 20 / 30%) 44%, rgb(9 8 8 / 62%) 100%),
+    url("../src/scenes/lobby/background.jpg") center / cover no-repeat,
+    #090a09;
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+
+.world-lobby[hidden] {
+  display: none;
+}
+
+.world-lobby::before,
+.world-lobby::after {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: min(12vw, 180px);
+  border: 1px solid rgb(198 157 91 / 22%);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 18px, rgb(209 175 117 / 7%) 19px 21px, transparent 22px 40px),
+    linear-gradient(90deg, transparent, rgb(0 0 0 / 54%), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.world-lobby::before {
+  left: 0;
+}
+
+.world-lobby::after {
+  right: 0;
+}
+
+.world-lobby-heading {
+  z-index: 1;
+  text-align: center;
+}
+
+.world-lobby-heading p {
+  margin: 0 0 6px;
+  color: #d7b66b;
+  font: 700 0.72rem/1.3 system-ui, sans-serif;
+  letter-spacing: 0.24em;
+}
+
+.world-puzzle-heading p {
+  margin: 0;
+  color: #d7b66b;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0.16em;
+}
+
+.world-lobby-heading h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 48px);
+  font-variant: small-caps;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-shadow: 0 3px 20px #000;
+}
+
+.world-lobby-heading > span {
+  display: block;
+  margin-top: 7px;
+  color: #c9c1ae;
+  font: 0.9rem/1.4 system-ui, sans-serif;
+}
+
+.world-lobby-doors {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  align-content: center;
+  gap: clamp(10px, 2vw, 22px);
+  width: min(100%, 1020px);
+}
+
+.world-lobby-door {
+  --door-accent: #d7b66b;
+  --door-secondary: #54c7bd;
+  --door-surface: #19140d;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 14px 10px;
+  border: 1px solid color-mix(in srgb, var(--door-accent), transparent 40%);
+  color: #f3ead7;
+  background:
+    radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--door-secondary), transparent 91%), transparent 65%),
+    linear-gradient(180deg, color-mix(in srgb, var(--door-surface), #fff 5%), #080908 88%);
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / 42%), inset 0 0 28px color-mix(in srgb, var(--door-accent), transparent 93%);
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease, filter 180ms ease;
+}
+
+.world-lobby-door.has-card-art {
+  --card-overlay: linear-gradient(180deg, rgb(10 8 5 / 8%) 0%, rgb(10 8 5 / 18%) 46%, rgb(8 7 5 / 82%) 100%);
+  align-content: end;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-01-mataha"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-1/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-02-rose-city"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-2/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-03-dragons-wall"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-3/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-04-garden-of-hamma"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-4/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-05-palace-of-a-thousand-arches"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-5/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-06-marble-kingdom"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-6/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art[data-world-id="world-07-forgotten-empire"] {
+  background-image: var(--card-overlay), url("../src/scenes/worlds/world-7/card-lobby.jpg");
+}
+
+.world-lobby-door.has-card-art .world-lobby-door-frame {
+  display: none;
+}
+
+.world-lobby-door.has-card-art .world-lobby-door-copy {
+  width: 100%;
+  padding: 10px 6px 6px;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 56%));
+}
+
+.world-lobby-door::before {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--door-accent), transparent 78%);
+  content: "";
+  pointer-events: none;
+}
+
+.world-lobby-door.is-locked::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgb(0 0 0 / 68%);
+  content: "";
+  pointer-events: none;
+}
+
+.world-lobby-door-lock {
+  position: absolute;
+  z-index: 2;
+  top: 24px;
+  left: 50%;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  color: #f3ead7;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.world-lobby-door-lock svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 2px 6px #000);
+}
+
+.world-lobby-door.is-locked .world-lobby-door-lock {
+  opacity: 1;
+}
+
+.world-lobby-door:hover,
+.world-lobby-door:focus-visible {
+  z-index: 2;
+  border-color: var(--door-secondary);
+  outline: 2px solid color-mix(in srgb, var(--door-secondary), transparent 38%);
+  outline-offset: 3px;
+  transform: translateY(-4px);
+  filter: brightness(1.16);
+}
+
+.world-lobby-door-frame {
+  display: grid;
+  width: clamp(54px, 7vw, 78px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--door-accent), transparent 30%);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--door-accent), transparent 85%), transparent 70%);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--door-accent), transparent 74%);
+}
+
+.world-lobby-door-seal,
+.world-lobby-door-seal svg {
+  display: block;
+  width: 76%;
+  height: 76%;
+}
+
+.world-lobby-door-copy {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+
+.world-lobby-door-number {
+  color: var(--door-secondary);
+  font: 700 0.65rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.16em;
+}
+
+.world-lobby-door-name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: clamp(15px, 1.6vw, 19px);
+  font-variant: small-caps;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.world-lobby-door-state {
+  color: #c9c1ae;
+  font: 0.68rem/1.3 system-ui, sans-serif;
+}
+
+.world-lobby-door.is-unlocked {
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / 42%), 0 0 22px color-mix(in srgb, var(--door-accent), transparent 78%);
+}
+
+.world-lobby-door.is-unlocked .world-lobby-door-state {
+  color: var(--door-secondary);
+}
+
+.world-lobby-hint {
+  z-index: 1;
+  margin: 0;
+  color: #bdb5a3;
+  font: 0.8rem/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.world-puzzle-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  display: block;
+  width: min(680px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(96vh, 880px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(215 182 107 / 20%);
+  border-radius: 16px;
+  color: #f3ead7;
+  background: rgb(15 15 18 / 82%);
+  box-shadow: 0 20px 48px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(10px);
+  font-family: "Mideltank", Georgia, serif;
+  letter-spacing: 0.035em;
+}
+
+.world-puzzle-dialog:not([open]) {
+  display: none;
+}
+
+.world-puzzle-dialog::backdrop {
+  background: rgb(0 0 0 / 82%);
+  backdrop-filter: blur(4px);
+}
+
+.world-puzzle-frame {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.world-puzzle-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.world-puzzle-heading h2 {
+  margin: 0;
+  color: #f5f0e2;
+  font-size: clamp(24px, 2.2vw, 34px);
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+}
+
+.world-puzzle-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  color: #d7b66b;
+  background: transparent;
+  font: 34px/1 Georgia, serif;
+  cursor: pointer;
+  transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1), text-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.world-puzzle-instructions {
+  max-width: 54ch;
+  margin: 0;
+  color: #b8b2a2;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.world-puzzle-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 540px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 58%, rgb(35 67 63 / 14%), transparent 58%),
+    rgb(5 8 9 / 38%);
+  box-shadow: inset 0 0 52px rgb(0 0 0 / 20%);
+  touch-action: none;
+}
+
+.world-puzzle-tile {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgb(215 182 107 / 14%);
+  background-color: #19140d;
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  cursor: grab;
+}
+
+.world-puzzle-tile:hover,
+.world-puzzle-tile:focus-visible {
+  z-index: 1;
+  outline: 2px solid #fff1bd;
+  outline-offset: -2px;
+  filter: brightness(1.24);
+}
+
+.world-puzzle-tile:active {
+  cursor: grabbing;
+}
+
+.world-puzzle-tile.is-selected {
+  z-index: 2;
+  outline: 3px solid #54c7bd;
+  outline-offset: -3px;
+  filter: brightness(1.35);
+}
+
+.world-puzzle-progress {
+  min-height: 1.25em;
+  color: #b8b2a2;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.world-puzzle-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.world-puzzle-actions button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  color: #d7b66b;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1), text-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.world-puzzle-actions button:hover,
+.world-puzzle-actions button:focus-visible,
+.world-puzzle-close:hover,
+.world-puzzle-close:focus-visible {
+  color: #f0d99b;
+  text-shadow: 0 0 14px rgb(240 217 155 / 40%);
+}
+
+.world-puzzle-actions button:active,
+.world-puzzle-close:active {
+  transform: scale(0.97);
+}
+
+.world-puzzle-actions button:focus-visible,
+.world-puzzle-close:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 720px) {
+  .world-lobby-doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 540px);
+  }
+
+}
+
+@media (max-width: 440px) {
+  .world-lobby {
+    gap: 12px;
+    padding: 16px 12px;
+  }
+
+  .world-lobby-doors {
+    gap: 8px;
+  }
+
+  .world-lobby-door {
+    padding: 9px 5px;
+  }
+
+  .world-lobby-door-frame {
+    width: 48px;
+  }
+
+  .world-lobby-door-state {
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-lobby-door,
+  .world-puzzle-actions button,
+  .world-puzzle-close {
+    transition: none;
+  }
+}

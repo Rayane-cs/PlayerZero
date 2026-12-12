@@ -1,0 +1,37 @@
+{
+  "raw_art": "character_raw_art",
+  "prompts_dir": "docs/characters",
+  "sprites_dir": "character_raw_art/player/fitted",
+  "sprite_name": "{char}_{frame}.png",
+  "anchors_name": "{char}_anchors.json",
+  "art_style": "docs/art_style.md",
+  "canvas_min": 500,
+  "canvas_step": 20,
+  "feet_margin": 6,
+  "leg_share": 0.3,
+  "alpha_floor": 20,
+  "alpha_round_up": 250,
+  "review_background": [17, 16, 13],
+  "fps": 12,
+  "characters": {
+    "player": {
+      "idle": "player_reference/02_master_reference_unarmed.png",
+      "idle_height": 468,
+      "game_scale": 0.47,
+      "reference_dir": "character_raw_art/player/player_reference",
+      "codex_dir": "character_raw_art/player/player_codex",
+      "white_threshold": 225,
+      "forbidden_colours": [
+        {
+          "name": "neon-magenta",
+          "hue": [285, 325],
+          "min_saturation": 0.5,
+          "min_value": 0.4,
+          "max_share": 0.002
+        }
+      ],
+      "frames": {},
+      "sheets": {}
+    }
+  }
+}

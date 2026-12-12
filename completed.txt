@@ -1,0 +1,1 @@
+Completed: Used src/scenes/worlds/world-1/boss/idle.png (8 frames, 2720×1530) as the World 1 boss idle animation. Build passes; output bundles idle-CS1RehaX.png.

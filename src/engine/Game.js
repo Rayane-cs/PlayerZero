@@ -1,0 +1,1094 @@
+import { Renderer } from "./Renderer.js";
+import { SoundEffects } from "./SoundEffects.js";
+import { TiledMapLoader } from "./TiledMapLoader.js";
+import { applyDamageHazards, isPlayerOnHazard } from "./DamageHazards.js";
+import { createDynamicPlatforms, updateDynamicPlatforms } from "./MatahaSystems.js";
+import {
+  applyEncounterContactDamage,
+  createMatahaEncounters,
+  resolveMatahaAttacks,
+  updateMatahaEncounters,
+} from "./MatahaEncounters.js";
+import { createDefaultCustomization } from "../character-customization.js";
+import { Player } from "../Player.js";
+import { CHARACTERS } from "../characters.js";
+import { readSettings } from "../game-settings.js";
+import {
+  loadDiscoveredQuestTargets,
+  MATAHA_ROOM3_BOSS_ID,
+  saveDiscoveredQuestTargets,
+} from "../quest-progress.js";
+import {
+  applyRoom3BossAttack,
+  createRoom3BossEncounter,
+  resolveRoom3BossPlayerAttack,
+  ROOM3_BOSS_STATE,
+  updateRoom3BossEncounter,
+} from "./Room3BossEncounter.js";
+import { getWorldTheme } from "./SystemThemes.js";
+import { PauseMenu } from "../../ui/pause-menu.js";
+import { WorldLobby } from "../../ui/world-lobby.js";
+import {
+  loadSolvedWorlds,
+  loadUnlockedWorlds,
+  saveSolvedWorlds,
+} from "../world-gates.js";
+import { CameraController, CAMERA_SETTINGS } from "./CameraController.js";
+import {
+  getLegacyDoor,
+  getRoomDoorDestination,
+  resolveSceneMap,
+} from "./RoomNavigation.js";
+import {
+  INITIAL_GAME_SCENE,
+  LOBBY_SCENE,
+  SCENES,
+} from "../scenes/worldScenes.js";
+import "./game.css";
+
+const FADE_DURATION = 0.8;
+const DOOR_INTERACTION_PADDING = 18;
+// true = open the gate; false = keep it locked and show the key hint.
+const WORLD_GATE_UNLOCKED_OVERRIDES = {
+  "world-01-mataha": true,
+  "world-02-rose-city": false,
+  "world-03-dragons-wall": false,
+  "world-04-garden-of-hamma": false,
+  "world-05-palace-of-a-thousand-arches": false,
+  "world-06-marble-kingdom": false,
+  "world-07-forgotten-empire": false,
+};
+// Applied after the gate is open: true enters directly; false opens its puzzle.
+const WORLD_PUZZLE_SOLVED_OVERRIDES = {
+  "world-01-mataha": false,
+"world-02-rose-city": false,
+  "world-03-dragons-wall": false,
+  "world-04-garden-of-hamma": false,
+  "world-05-palace-of-a-thousand-arches": false,
+  "world-06-marble-kingdom": false,
+  "world-07-forgotten-empire": false,
+};
+
+function isPlayerNearDoor(player, door) {
+  return player.overlaps({
+    x: door.x - DOOR_INTERACTION_PADDING,
+    y: door.y - DOOR_INTERACTION_PADDING,
+    width: door.width + DOOR_INTERACTION_PADDING * 2,
+    height: door.height + DOOR_INTERACTION_PADDING * 2,
+  });
+}
+
+export class Game {
+  constructor({
+    canvas,
+    statusElement,
+    healthElement,
+    interactionPromptElement,
+    infoPanelElement,
+    infoPanelCloseButton,
+    gameOverElement,
+    restartButton,
+    exitButton,
+    fadeElement,
+    character = CHARACTERS[0],
+    initialScene = INITIAL_GAME_SCENE,
+  }) {
+    this.renderer = new Renderer(canvas);
+    this.statusElement = statusElement;
+    this.healthElement = healthElement;
+    const settingsState = readSettings(window.localStorage);
+    this.settings = settingsState.values;
+    this.settingsError = settingsState.error;
+    const questProgress = loadDiscoveredQuestTargets(window.localStorage);
+    this.discoveredQuestTargets = new Set(questProgress.ids);
+    this.questProgressError = questProgress.error;
+    const gateProgress = loadUnlockedWorlds(window.localStorage, WORLD_GATE_UNLOCKED_OVERRIDES);
+    this.unlockedWorlds = new Set(gateProgress.ids);
+    this.worldGateError = gateProgress.error;
+    const puzzleProgress = loadSolvedWorlds(
+      window.localStorage,
+      WORLD_PUZZLE_SOLVED_OVERRIDES,
+    );
+    this.solvedWorldPuzzles = new Set(puzzleProgress.ids);
+    this.worldPuzzleProgressError = puzzleProgress.error;
+    this.soundEffects = new SoundEffects((message) => this.showError(message));
+    this.soundEffects.setVolumes(
+      this.settings.master,
+      this.settings.effects,
+      this.settings.music,
+    );
+    this.interactionPromptElement = interactionPromptElement;
+    this.infoPanelElement = infoPanelElement;
+    this.gameOverElement = gameOverElement;
+    this.fadeElement = fadeElement;
+    this.bossNameBannerElement = document.querySelector("#boss-name-banner");
+    this.mapLoader = new TiledMapLoader();
+    this.initialScene = initialScene;
+    this.tiledMap = null;
+    this.currentRoomId = null;
+    this.currentWorldId = undefined;
+    this.player = new Player(0, 0);
+    this.player.name = character.name || "Player";
+    this.player.characterId = character.id;
+    this.player.characterLabel = character.label || "Adventurer";
+    this.player.spriteUrl = character.spriteUrl;
+    this.player.customization = character.customization || createDefaultCustomization();
+    this.customizationError = character.customizationError || "";
+    this.cameraController = new CameraController(CAMERA_SETTINGS);
+    this.camera = this.cameraController.position;
+    this.worldBounds = null;
+    this.ladder = null;
+    this.collisionRects = [];
+    this.climbableRects = [];
+    this.dynamicPlatforms = [];
+    this.enemies = [];
+    this.bossEncounter = null;
+    this.room3BossDefeated = false;
+    this.checkpoint = null;
+    this.lastSafePosition = null;
+    this.respawnAtCheckpointAfterDamage = false;
+    this.respawnToSafePlaceAfterDamage = false;
+    this.activatedCheckpointId = null;
+    this.solvedPuzzles = new Set();
+    this.puzzleProgress = new Map();
+    this.bossDefeated = false;
+    this.pressedKeys = new Set();
+    this.gameScreen = canvas.parentElement;
+    this.doorPrompt = null;
+    this.isLobby = false;
+    this.currentWorldTheme = null;
+    this.lobbyUI = new WorldLobby(this.gameScreen, {
+      getUnlockedWorlds: () => this.unlockedWorlds,
+      getSolvedWorlds: () => this.solvedWorldPuzzles,
+      onWorldSolved: (world) => this.markWorldPuzzleSolved(world),
+      onEnterWorld: (world) =>
+        this.startSceneTransition({ sceneName: world.sceneName, roomId: 1 }),
+    });
+    this.paused = false;
+    this.pauseMenu = new PauseMenu(this.gameScreen, {
+      onResume: () => this.resumeGame(),
+      onGoToLobby: () => this.goToLobby(),
+      onQuitToMenu: () => window.location.assign("./"),
+    });
+    this.transitionDirection = 0;
+    this.transitionTarget = null;
+    this.loadingScene = false;
+    this.fadeAlpha = 0;
+    this.lastFrameTime = 0;
+    this.suppressLandingSound = true;
+    this.footstepTimer = 0;
+    this.running = false;
+    this.gameOver = false;
+    this.updateHealthDisplay();
+    for (const warning of [
+      this.settingsError,
+      this.questProgressError,
+      this.worldGateError,
+      this.worldPuzzleProgressError,
+    ]) {
+      if (warning) console.warn(warning);
+    }
+    this.onKeyDown = this.onKeyDown.bind(this);
+    this.frame = this.frame.bind(this);
+    window.addEventListener("keydown", this.onKeyDown);
+    infoPanelCloseButton.addEventListener("click", () => this.closeInfoPanel());
+    infoPanelElement.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      this.closeInfoPanel();
+    });
+    infoPanelElement.addEventListener("click", (event) => {
+      if (event.target === infoPanelElement) this.closeInfoPanel();
+    });
+    gameOverElement.addEventListener("cancel", (event) => event.preventDefault());
+    restartButton.addEventListener("click", () => window.location.reload());
+    exitButton.addEventListener("click", () => window.location.assign("./"));
+  }
+
+  async start() {
+    try {
+      const roomId = new URLSearchParams(window.location.search).get("room");
+      await Promise.all([
+        this.renderer.loadPlayerSprite(this.player.spriteUrl),
+        this.loadScene(
+          this.initialScene,
+          roomId === null ? {} : { roomId },
+        ),
+      ]);
+    } catch (error) {
+      this.showError(error.message);
+      console.error(error);
+      return;
+    }
+
+    this.running = true;
+    if (this.customizationError) this.showError(this.customizationError);
+    requestAnimationFrame(this.frame);
+  }
+
+  onKeyDown(event) {
+    const key = event.key.toLowerCase();
+    this.soundEffects.unlock();
+    if (key === "f3" && !event.repeat) {
+      event.preventDefault();
+      this.renderer.showCollisionBoxes = !this.renderer.showCollisionBoxes;
+      return;
+    }
+    if (this.infoPanelElement.open && key === "escape") {
+      event.preventDefault();
+      this.closeInfoPanel();
+      return;
+    }
+    if (
+      this.lobbyUI.isPuzzleOpen &&
+      this.lobbyUI.handleKeyDown(event)
+    ) {
+      return;
+    }
+    if (this.pauseMenu.isOpen) {
+      if (this.pauseMenu.handleKeyDown(event)) return;
+      this.clearPlayerInput();
+      return;
+    }
+    if (
+      key === "escape" &&
+      !event.repeat &&
+      !this.gameOver &&
+      !this.infoPanelElement.open &&
+      this.transitionDirection === 0
+    ) {
+      event.preventDefault();
+      this.pauseGame();
+      return;
+    }
+    if (this.isLobby) {
+      if (this.lobbyUI.handleKeyDown(event)) return;
+      this.clearPlayerInput();
+      return;
+    }
+    if (key === "e" || key === "i") event.preventDefault();
+    if (!event.repeat) this.pressedKeys.add(key);
+  }
+
+  pauseGame() {
+    if (this.paused || this.gameOver || this.transitionDirection !== 0) return;
+    this.paused = true;
+    this.clearPlayerInput();
+    this.cameraController.clearShake();
+    this.interactionPromptElement.hidden = true;
+    const allowLobby =
+      !this.isLobby &&
+      !(
+        this.currentScene === "World1Scene" &&
+        this.currentRoomId === 3 &&
+        !this.room3BossDefeated
+      );
+    this.pauseMenu.open({ allowLobby });
+  }
+
+  resumeGame() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.pauseMenu.close();
+    this.clearPlayerInput();
+    this.renderer.canvas.focus();
+  }
+
+  goToLobby() {
+    if (this.isLobby) {
+      this.resumeGame();
+      return;
+    }
+    if (
+      this.currentScene === "World1Scene" &&
+      this.currentRoomId === 3 &&
+      !this.room3BossDefeated
+    ) {
+      return;
+    }
+    this.paused = false;
+    this.pauseMenu.close();
+    this.clearPlayerInput();
+    if (!this.startSceneTransition({ sceneName: LOBBY_SCENE })) {
+      this.paused = true;
+      this.pauseMenu.open();
+    }
+  }
+
+  markWorldPuzzleSolved(world) {
+    this.solvedWorldPuzzles.add(world.id);
+    try {
+      saveSolvedWorlds(window.localStorage, this.solvedWorldPuzzles);
+    } catch (error) {
+      this.showError("World puzzle progress could not be saved.");
+      console.error(error);
+    }
+    this.lobbyUI.updateDoors();
+  }
+
+  clearPlayerInput() {
+    this.player.keys.clear();
+    this.player.clearJumpState();
+    this.player.dashQueued = false;
+    this.player.attackQueued = false;
+    this.pressedKeys.clear();
+  }
+
+  async loadScene(sceneName, destination = {}) {
+    const scene = SCENES[sceneName];
+    if (!scene) throw new Error(`Unknown target scene: ${sceneName || "(empty)"}`);
+    const { mapUrl, roomId } = resolveSceneMap(scene, destination);
+
+    const [tiledMap] = await Promise.all([
+      this.mapLoader.load(mapUrl, {
+        playerSpawnId: destination.playerSpawnId,
+        requirePlayerSpawn: destination.requirePlayerSpawn,
+        expectedRoomId: roomId,
+        worldId: scene.worldId,
+      }),
+      scene.skyUrl ? this.renderer.loadSkyBackground(scene.skyUrl) : Promise.resolve(),
+    ]);
+    if (roomId !== null && tiledMap.roomId !== null && tiledMap.roomId !== roomId) {
+      throw new Error(
+        `Tiled map room property is ${tiledMap.roomId}, but room ${roomId} was requested.`,
+      );
+    }
+    if (sceneName === "World1Scene" && tiledMap.roomId === 1) {
+      await this.renderer.loadGuardNpcSprite();
+      await this.renderer.loadRoom1Assets();
+    }
+    if (
+      sceneName === "World1Scene" &&
+      [1, 2].includes(tiledMap.roomId) &&
+      tiledMap.enemySpawns.some(
+        (spawn) => spawn.properties.enemyType === "Scorpion",
+      )
+    ) {
+      await this.renderer.loadScorpionSprite();
+    }
+    if (sceneName === "World1Scene" && tiledMap.roomId === 3) {
+      await this.renderer.loadRoom3Assets();
+    }
+    await this.renderer.loadQuestTargetSprites(tiledMap.questTargets);
+    this.setMap(tiledMap, sceneName);
+  }
+
+  setMap(tiledMap, sceneName) {
+    const scene = SCENES[sceneName];
+    const spawnOffset =
+      scene.playerSpawnAnchor === "center" ? 0.5 : 0;
+    const playerSpawn = {
+      x: tiledMap.playerSpawn.x - this.player.width * spawnOffset,
+      y: tiledMap.playerSpawn.y - this.player.height * spawnOffset,
+    };
+    this.tiledMap = tiledMap;
+    this.doorPrompt = null;
+    this.currentScene = sceneName;
+    this.currentRoomId = tiledMap.roomId;
+    this.room3BossDefeated = this.discoveredQuestTargets.has(MATAHA_ROOM3_BOSS_ID);
+    this.bossEncounter = null;
+    this.isLobby = sceneName === LOBBY_SCENE;
+    this.currentWorldTheme = getWorldTheme(scene.themeId);
+    this.lobbyUI.setVisible(this.isLobby);
+    this.gameScreen.dataset.scene = sceneName;
+    this.currentWorldId = scene.worldId;
+    this.renderer.canvas.setAttribute("aria-label", SCENES[sceneName].label);
+    const url = new URL(window.location.href);
+    url.searchParams.set("play", "");
+    url.searchParams.set("scene", sceneName);
+    if (this.currentRoomId === null) url.searchParams.delete("room");
+    else url.searchParams.set("room", String(this.currentRoomId));
+    window.history.replaceState(null, "", url);
+    this.player.x = playerSpawn.x;
+    this.player.y = playerSpawn.y;
+    this.player.velocityX = 0;
+    this.player.velocityY = 0;
+    this.player.grounded = false;
+    this.suppressLandingSound = true;
+    this.player.climbing = false;
+    this.player.climbDirection = 0;
+    this.player.dashTime = 0;
+    this.player.dashVelocity = 0;
+    this.player.attackTime = 0;
+    this.player.attackQueued = false;
+    this.player.keys.clear();
+    this.player.clearJumpState();
+    this.solvedPuzzles = new Set(
+      this.discoveredQuestTargets.has("mataha-golden-key")
+        ? ["sanctuary-sequence"]
+        : [],
+    );
+    this.puzzleProgress = new Map();
+    this.dynamicPlatforms = createDynamicPlatforms(tiledMap);
+    this.collisionRects = [
+      ...tiledMap.collisionRects.filter((rect) => {
+        const { properties } = rect;
+        if (
+          properties.requiresTargetId &&
+          this.discoveredQuestTargets.has(properties.requiresTargetId)
+        ) {
+          return false;
+        }
+        return !(properties.puzzleId && this.solvedPuzzles.has(properties.puzzleId));
+      }),
+      ...this.dynamicPlatforms,
+    ];
+    if (this.currentRoomId === 3 && this.room3BossDefeated) {
+      this.removeCollisionByName("room-3-arena-seal");
+      this.removeCollisionByName("room-3-exit-to-lobby");
+    }
+    const defeatedEncounterIds = new Set();
+    if (this.discoveredQuestTargets.has("mataha-hidden-pyramid")) {
+      defeatedEncounterIds.add("buried-guardian");
+    }
+    if (this.room3BossDefeated) defeatedEncounterIds.add(MATAHA_ROOM3_BOSS_ID);
+    const canSpawnScorpions =
+      sceneName === "World1Scene" && [1, 2].includes(tiledMap.roomId);
+    const enemySpawns = tiledMap.enemySpawns.filter(
+      (spawn) =>
+        spawn.properties.enemyType !== "Scorpion" || canSpawnScorpions,
+    );
+    this.enemies = createMatahaEncounters(enemySpawns, defeatedEncounterIds);
+    this.hideBossNameBanner();
+    if (sceneName === "World1Scene" && this.currentRoomId === 3) {
+      const room3Boss = this.enemies.find(
+        (enemy) => enemy.properties.encounterId === MATAHA_ROOM3_BOSS_ID,
+      );
+      if (room3Boss) {
+        this.bossEncounter = createRoom3BossEncounter(room3Boss);
+        this.enemies = this.enemies.map((enemy) =>
+          enemy === room3Boss ? this.bossEncounter : enemy,
+        );
+      }
+      this.showBossNameBanner("Menny");
+    }
+    this.bossDefeated = this.discoveredQuestTargets.has("mataha-hidden-pyramid");
+    this.checkpoint = { ...playerSpawn };
+    this.lastSafePosition = { ...playerSpawn };
+    this.respawnAtCheckpointAfterDamage = false;
+    this.respawnToSafePlaceAfterDamage = false;
+    this.activatedCheckpointId = null;
+    this.worldBounds = {
+      left: tiledMap.worldBounds?.x ?? tiledMap.bounds.left,
+      right:
+        (tiledMap.worldBounds?.x ?? tiledMap.bounds.left) +
+        (tiledMap.worldBounds?.width ??
+          tiledMap.bounds.right - tiledMap.bounds.left),
+      top: tiledMap.worldBounds?.y ?? tiledMap.bounds.top,
+      bottom:
+        (tiledMap.worldBounds?.y ?? tiledMap.bounds.top) +
+        (tiledMap.worldBounds?.height ??
+          tiledMap.bounds.bottom - tiledMap.bounds.top),
+    };
+    this.climbableRects = tiledMap.climbables;
+    this.ladder = this.climbableRects[0] || null;
+    this.cameraController.repositionTo(
+      this.player,
+      {
+        width: this.renderer.logicalWidth,
+        height: this.renderer.logicalHeight,
+      },
+      this.worldBounds,
+    );
+  }
+
+  frame(time) {
+    if (!this.running || this.gameOver) return;
+
+    const deltaTime = this.lastFrameTime ? Math.min((time - this.lastFrameTime) / 1000, 0.1) : 0;
+    this.lastFrameTime = time;
+    if (
+      !this.infoPanelElement.open &&
+      !this.paused &&
+      !this.isLobby &&
+      this.transitionDirection === 0
+    ) {
+      if (this.player.damageTime > 0) {
+        this.player.damageTime = Math.max(0, this.player.damageTime - deltaTime);
+        this.player.animationTime += deltaTime;
+        if (this.player.damageTime <= 1e-6) {
+          this.player.damageTime = 0;
+          if (this.player.health === 0) this.showGameOver();
+          else if (this.respawnAtCheckpointAfterDamage) {
+            this.respawnPlayer();
+          } else if (this.respawnToSafePlaceAfterDamage) {
+            this.respawnPlayer(this.lastSafePosition);
+          }
+        }
+        if (this.bossEncounter && !this.gameOver) {
+          this.updateEncounters(deltaTime, time);
+        }
+      } else {
+        updateDynamicPlatforms(
+          this.dynamicPlatforms,
+          this.collisionRects,
+          this.player,
+          deltaTime * 1000,
+        );
+        const previousDashCooldown = this.player.dashCooldown;
+        const previousAttackCooldown = this.player.attackCooldown;
+        const movementEvents = this.player.update(
+          deltaTime,
+          this.collisionRects,
+          this.renderer.logicalWidth,
+          this.climbableRects,
+          this.worldBounds,
+        );
+        if (movementEvents.jumped) {
+          this.soundEffects.play("jump");
+          this.cameraController.addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
+            x: 0.35,
+            y: 1,
+          });
+        }
+        if (!this.suppressLandingSound && movementEvents.landed) {
+          this.soundEffects.play("land");
+          const impactRatio = Math.max(
+            0,
+            Math.min(1, (movementEvents.landingVelocityY - 120) / 780),
+          );
+          const landTrauma =
+            CAMERA_SETTINGS.landShakeMinTrauma +
+            (CAMERA_SETTINGS.landShakeMaxTrauma -
+              CAMERA_SETTINGS.landShakeMinTrauma) *
+              impactRatio;
+          this.cameraController.addShake(landTrauma, { x: 0.4, y: 1 });
+        }
+        if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("dash");
+        if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("attack");
+        if (this.player.y > this.worldBounds.bottom + this.player.height) {
+          if (this.player.takeDamage(1) > 0) {
+            this.respawnAtCheckpointAfterDamage = true;
+            this.onPlayerDamaged();
+          }
+        } else if (applyDamageHazards(this.player, this.tiledMap.hazards, time) > 0) {
+          // Damage hazards return the player to the last safe grounded spot.
+          this.respawnToSafePlaceAfterDamage = true;
+          this.onPlayerDamaged();
+        } else {
+          this.updateSafePosition();
+        }
+        this.updateFootsteps(deltaTime);
+        this.updateCheckpoints();
+        this.updateEncounters(deltaTime, time);
+        this.updateQuestTargetDiscoveries();
+        this.suppressLandingSound = false;
+      }
+    }
+    this.updateInteractions();
+    const gameplayActive =
+      !this.infoPanelElement.open &&
+      !this.paused &&
+      !this.isLobby &&
+      this.transitionDirection === 0;
+    this.cameraController.update(
+      this.player,
+      {
+        width: this.renderer.logicalWidth,
+        height: this.renderer.logicalHeight,
+      },
+      this.worldBounds,
+      deltaTime,
+      { updateShake: gameplayActive },
+    );
+    this.advanceTransition(deltaTime);
+    this.renderer.render(
+      this.player,
+      this.tiledMap,
+      this.camera,
+      this.worldBounds,
+      this.climbableRects,
+      time,
+      this.discoveredQuestTargets,
+      {
+        collisionRects: this.collisionRects,
+        dynamicPlatforms: this.dynamicPlatforms,
+        enemies: this.enemies,
+        theme: this.currentWorldTheme,
+        solvedPuzzles: this.solvedPuzzles,
+        activatedCheckpointId: this.activatedCheckpointId,
+        bossDefeated: this.bossDefeated,
+        bossEncounter: this.bossEncounter,
+        doorPrompt: this.doorPrompt,
+      },
+    );
+    this.pressedKeys.clear();
+    requestAnimationFrame(this.frame);
+  }
+
+  updateFootsteps(deltaTime) {
+    const player = this.player;
+    const moving =
+      player.grounded &&
+      Math.abs(player.velocityX) > 20 &&
+      (player.animation === "walk" || player.animation === "run");
+    if (!moving) {
+      this.footstepTimer = 0;
+      return;
+    }
+
+    this.footstepTimer -= deltaTime;
+    if (this.footstepTimer > 0) return;
+
+    this.soundEffects.play("footstep");
+    this.footstepTimer = player.animation === "run" ? 0.28 : 0.4;
+  }
+
+  playDamageSound() {
+    this.soundEffects.play(this.player.health === 0 ? "death" : "hurt");
+  }
+
+  onPlayerDamaged() {
+    this.updateHealthDisplay();
+    this.playDamageSound();
+    this.cameraController.addShake(CAMERA_SETTINGS.damageShakeTrauma);
+  }
+
+  respawnPlayer(position = null) {
+    const fallback =
+      this.checkpoint ||
+      (this.tiledMap?.playerSpawn
+        ? {
+            x: this.tiledMap.playerSpawn.x - this.player.width * 0.5,
+            y: this.tiledMap.playerSpawn.y - this.player.height * 0.5,
+          }
+        : { x: this.player.x, y: this.player.y });
+    const { x, y } = position || fallback;
+    this.respawnAtCheckpointAfterDamage = false;
+    this.respawnToSafePlaceAfterDamage = false;
+    this.player.x = x;
+    this.player.y = y;
+    this.player.velocityX = 0;
+    this.player.velocityY = 0;
+    this.player.grounded = false;
+    this.player.climbing = false;
+    this.player.climbDirection = 0;
+    this.player.dashTime = 0;
+    this.player.dashVelocity = 0;
+    this.player.attackTime = 0;
+    this.player.damageTime = 0;
+    this.player.animation = "idle";
+    this.player.animationTime = 0;
+    this.player.keys.clear();
+    this.player.clearJumpState();
+    this.player.dashQueued = false;
+    this.player.attackQueued = false;
+    this.suppressLandingSound = true;
+    this.cameraController.repositionTo(
+      this.player,
+      {
+        width: this.renderer.logicalWidth,
+        height: this.renderer.logicalHeight,
+      },
+      this.worldBounds,
+    );
+  }
+
+  showGameOver(details) {
+    this.gameOver = true;
+    this.respawnAtCheckpointAfterDamage = false;
+    this.hideBossNameBanner();
+    this.cameraController.clearShake();
+    this.soundEffects.fadeBossMusic(0.3);
+    this.player.keys.clear();
+    this.player.clearJumpState();
+    this.interactionPromptElement.hidden = true;
+    if (details) {
+      this.gameOverElement.querySelector("#game-over-title").textContent = details.title;
+      this.gameOverElement.querySelector("#game-over-message").textContent = details.message;
+    }
+    this.gameOverElement.showModal();
+  }
+
+  showBossNameBanner(name) {
+    const banner = this.bossNameBannerElement;
+    if (!banner) return;
+    banner.textContent = name;
+    banner.classList.remove("is-visible");
+    banner.setAttribute("aria-hidden", "false");
+    // Restart the CSS animation when re-entering Room 3.
+    void banner.offsetWidth;
+    banner.classList.add("is-visible");
+  }
+
+  hideBossNameBanner() {
+    const banner = this.bossNameBannerElement;
+    if (!banner) return;
+    banner.classList.remove("is-visible");
+    banner.setAttribute("aria-hidden", "true");
+  }
+
+  updateInteractions() {
+    this.doorPrompt = null;
+    if (
+      this.gameOver ||
+      this.isLobby ||
+      this.paused ||
+      this.transitionDirection !== 0
+    ) {
+      this.interactionPromptElement.hidden = true;
+      return;
+    }
+
+    const overlapping = this.tiledMap.interactables.filter((object) =>
+      object.type === "Door"
+        ? isPlayerNearDoor(this.player, object)
+        : this.player.overlaps(object),
+    );
+    const climbable = this.climbableRects.find((object) => this.player.overlaps(object));
+    const entrance = overlapping.find((object) => object.name === "pyramid_entrance");
+    const door = overlapping.find((object) => object.type === "Door");
+    const transitionDoor = overlapping.find(
+      (object) =>
+        object.type === "Door" &&
+        SCENES[object.properties.targetScene] &&
+        (!object.properties.lockedUntilBossDefeated || this.room3BossDefeated),
+    );
+    const roomTransitionDoor = overlapping.find(
+      (object) =>
+        object.type === "Door" &&
+        getRoomDoorDestination(this.currentScene, object.properties, SCENES),
+    );
+    const lockedRoom3Door = overlapping.find(
+      (object) =>
+        object.type === "Door" &&
+        object.properties.lockedUntilBossDefeated &&
+        !this.room3BossDefeated,
+    );
+    const legacyDoor = getLegacyDoor(door);
+    const switchObject = overlapping.find((object) => object.type === "Switch");
+    const infoPanel = overlapping.find(
+      (object) => object.type === "InfoPanel" || object.name === "info_panel",
+    );
+    const enterKey = String(
+      entrance?.properties.interactionKey ||
+        door?.properties.interactionKey ||
+        legacyDoor?.properties.interactionKey ||
+        "E",
+    ).toLowerCase();
+    const infoKey = String(infoPanel?.properties.interactionKey || "I").toLowerCase();
+
+    if (this.infoPanelElement.open) {
+      this.interactionPromptElement.hidden = true;
+      if (this.pressedKeys.has(infoKey)) this.closeInfoPanel();
+      return;
+    }
+
+    const prompts = [];
+    if (climbable) prompts.push("Use [W]/[↑] to go up or [S]/[↓] to go down");
+    if (entrance) prompts.push(`Press [${enterKey.toUpperCase()}] to enter`);
+    if (lockedRoom3Door) {
+      this.doorPrompt = {
+        x: lockedRoom3Door.x + lockedRoom3Door.width / 2,
+        y: lockedRoom3Door.y - 12,
+        text: "EXIT SEALED",
+      };
+    } else if (transitionDoor || roomTransitionDoor) {
+      this.doorPrompt = {
+        x: door.x + door.width / 2,
+        y: door.y - 12,
+        text: `[${enterKey.toUpperCase()}] TO ENTER`,
+      };
+    } else if (legacyDoor) {
+      const locked =
+        legacyDoor.properties.lockedByTargetId &&
+        !this.discoveredQuestTargets.has(legacyDoor.properties.lockedByTargetId);
+      this.doorPrompt = {
+        x: door.x + door.width / 2,
+        y: door.y - 12,
+        text: locked ? "GATE SEALED" : `[${enterKey.toUpperCase()}] TO OPEN`,
+      };
+    }
+    if (switchObject) {
+      prompts.push(
+        `Press [${String(switchObject.properties.interactionKey || "E").toUpperCase()}] to interact`,
+      );
+    }
+    if (legacyDoor) {
+      const locked =
+        legacyDoor.properties.lockedByTargetId &&
+        !this.discoveredQuestTargets.has(legacyDoor.properties.lockedByTargetId);
+      prompts.push(
+        locked
+          ? `The gate is sealed. Find the ${legacyDoor.properties.lockedByTargetId === "mataha-golden-key" ? "Golden Key" : "required key"}.`
+          : `Press [${enterKey.toUpperCase()}] to open`,
+      );
+    }
+    if (infoPanel) prompts.push(`Press [${infoKey.toUpperCase()}] for informations`);
+    this.interactionPromptElement.textContent = prompts.join("  ·  ");
+    this.interactionPromptElement.hidden = prompts.length === 0 || Boolean(this.doorPrompt);
+
+    if (infoPanel && this.pressedKeys.has(infoKey)) {
+      this.soundEffects.play("info");
+      const message = infoPanel.properties.message;
+      if (message) {
+        document.querySelector("#world-info-title").textContent =
+          infoPanel.name.replace(/[-_]/g, " ");
+        this.infoPanelElement.querySelector("p").textContent = message;
+      }
+      this.infoPanelElement.showModal();
+      this.player.keys.clear();
+      this.player.clearJumpState();
+      this.interactionPromptElement.hidden = true;
+      return;
+    }
+
+    if (switchObject && this.pressedKeys.has(
+      String(switchObject.properties.interactionKey || "E").toLowerCase(),
+    )) {
+      this.activateSwitch(switchObject);
+      return;
+    }
+
+    if (lockedRoom3Door) {
+      return;
+    }
+
+    if (transitionDoor || roomTransitionDoor) {
+      if (this.pressedKeys.has(enterKey)) {
+        const destination = transitionDoor
+          ? { sceneName: transitionDoor.properties.targetScene }
+          : getRoomDoorDestination(this.currentScene, roomTransitionDoor.properties, SCENES);
+        if (this.startSceneTransition(destination)) {
+          this.soundEffects.play("entrance");
+        }
+      }
+      return;
+      return;
+    }
+
+    if (legacyDoor && this.pressedKeys.has(enterKey)) {
+      const requiredTarget = legacyDoor.properties.lockedByTargetId;
+      if (requiredTarget && !this.discoveredQuestTargets.has(requiredTarget)) {
+        return;
+      }
+      const barrierId = legacyDoor.properties.collisionId;
+      if (barrierId) this.removeCollisionByName(barrierId);
+      this.soundEffects.play("entrance");
+      return;
+    }
+
+    if (entrance && this.pressedKeys.has(enterKey)) {
+      if (this.startSceneTransition(entrance.properties.targetScene)) {
+        this.soundEffects.play("entrance");
+      }
+    }
+  }
+
+  activateSwitch(object) {
+    const { puzzleId, sequenceIndex, opensCollisionId } = object.properties;
+    if (puzzleId) {
+      if (this.solvedPuzzles.has(puzzleId)) return;
+      const expected = (this.puzzleProgress.get(puzzleId) || 0) + 1;
+      if (Number(sequenceIndex) !== expected) {
+        this.puzzleProgress.set(puzzleId, 0);
+        return;
+      }
+      const next = expected;
+      this.puzzleProgress.set(puzzleId, next);
+      const sequenceLength = this.tiledMap.interactables.filter(
+        (candidate) =>
+          candidate.type === "Switch" &&
+          candidate.properties.puzzleId === puzzleId,
+      ).length;
+      if (next < sequenceLength) {
+        this.soundEffects.play("info");
+        return;
+      }
+      this.solvedPuzzles.add(puzzleId);
+      for (const rect of this.collisionRects.filter(
+        (candidate) => candidate.properties.puzzleId === puzzleId,
+      )) {
+        this.removeCollisionByName(rect.name);
+      }
+    }
+    if (opensCollisionId) {
+      this.removeCollisionByName(opensCollisionId);
+    }
+    this.soundEffects.play("collect");
+  }
+
+  removeCollisionByName(name) {
+    this.collisionRects = this.collisionRects.filter((rect) => rect.name !== name);
+  }
+
+  updateCheckpoints() {
+    const checkpoint = this.tiledMap.checkpoints.find(
+      (candidate) => this.player.overlaps(candidate),
+    );
+    if (!checkpoint || checkpoint.id === this.activatedCheckpointId) return;
+    this.checkpoint = {
+      x: checkpoint.properties.spawnX,
+      y: checkpoint.properties.spawnY,
+    };
+    this.activatedCheckpointId = checkpoint.id;
+    this.soundEffects.play("collect");
+  }
+
+  updateSafePosition() {
+    // Record the last grounded, hazard-free position as the nearest safe return point.
+    if (!this.player.grounded || this.player.climbing) return;
+    if (isPlayerOnHazard(this.player, this.tiledMap?.hazards || [])) return;
+    this.lastSafePosition = { x: this.player.x, y: this.player.y };
+  }
+
+  updateEncounters(deltaTime, time) {
+    if (this.bossEncounter) {
+      const boss = this.bossEncounter;
+      const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
+      if (events.activationStarted) {
+        this.soundEffects.play("entrance");
+        this.soundEffects.startBossMusic();
+      }
+      if (events.attackStarted) {
+        this.soundEffects.play("attack");
+      }
+      if (events.timedOut) {
+        this.showGameOver({
+          title: "Time has run out",
+          message: "The Guardian outlasted you. Retry the encounter.",
+        });
+        return;
+      }
+
+      const playerHit = resolveRoom3BossPlayerAttack(boss, this.player);
+      if (playerHit.hit) this.soundEffects.play("attack");
+      const damage = applyRoom3BossAttack(boss, this.player);
+      if (damage > 0) this.onPlayerDamaged();
+      if (events.victory) {
+        this.room3BossDefeated = true;
+        this.soundEffects.fadeBossMusic();
+        this.removeCollisionByName("room-3-arena-seal");
+        this.removeCollisionByName("room-3-exit-to-lobby");
+        this.discoverQuestTarget({
+          targetId: MATAHA_ROOM3_BOSS_ID,
+          name: "The Guardian's seal",
+        });
+      }
+      return;
+    }
+
+    updateMatahaEncounters(this.enemies, this.player, deltaTime);
+    const hits = resolveMatahaAttacks(this.player, this.enemies, (enemy) => {
+      if (enemy.enemyType === "Guardian") {
+        this.bossDefeated = true;
+      }
+    });
+    if (hits) this.soundEffects.play("attack");
+    if (applyEncounterContactDamage(this.player, this.enemies, time) > 0) {
+      this.onPlayerDamaged();
+    }
+  }
+
+  updateQuestTargetDiscoveries() {
+    for (const target of this.tiledMap.questTargets) {
+      if (
+        this.discoveredQuestTargets.has(target.targetId) ||
+        (target.properties.requiresBossDefeated && !this.bossDefeated) ||
+        !this.player.overlaps(target)
+      ) {
+        continue;
+      }
+
+      this.discoverQuestTarget(target);
+    }
+  }
+
+  discoverQuestTarget(target) {
+    if (this.discoveredQuestTargets.has(target.targetId)) return;
+    this.discoveredQuestTargets.add(target.targetId);
+    try {
+      saveDiscoveredQuestTargets(window.localStorage, this.discoveredQuestTargets);
+    } catch (error) {
+      this.showError("Quest progress could not be saved.");
+      console.error(error);
+    }
+  }
+
+  startSceneTransition(destination) {
+    const target =
+      typeof destination === "string" ? { sceneName: destination } : destination;
+    if (!target || !SCENES[target.sceneName]) {
+      this.showError(`Unknown target scene: ${target?.sceneName || "(empty)"}`);
+      return false;
+    }
+    try {
+      resolveSceneMap(SCENES[target.sceneName], target);
+    } catch (error) {
+      this.showError(error.message);
+      return false;
+    }
+
+    this.transitionTarget = target;
+    this.transitionDirection = 1;
+    this.cameraController.clearShake();
+    this.statusElement.hidden = true;
+    this.player.keys.clear();
+    this.player.clearJumpState();
+    this.interactionPromptElement.hidden = true;
+    return true;
+  }
+
+  advanceTransition(deltaTime) {
+    if (this.transitionDirection === 1) {
+      this.fadeAlpha = Math.min(1, this.fadeAlpha + deltaTime / FADE_DURATION);
+      if (this.fadeAlpha === 1 && !this.loadingScene) {
+        this.loadingScene = true;
+        this.loadTargetScene();
+      }
+    } else if (this.transitionDirection === -1) {
+      this.fadeAlpha = Math.max(0, this.fadeAlpha - deltaTime / FADE_DURATION);
+      if (this.fadeAlpha === 0) this.transitionDirection = 0;
+    }
+    this.fadeElement.style.opacity = this.fadeAlpha;
+  }
+
+  async loadTargetScene() {
+    const destination = this.transitionTarget;
+    try {
+      await this.loadScene(destination.sceneName, destination);
+      this.statusElement.hidden = true;
+    } catch (error) {
+      this.showError(error.message);
+      console.error(error);
+    } finally {
+      this.transitionTarget = null;
+      this.loadingScene = false;
+      this.transitionDirection = -1;
+    }
+  }
+
+  closeInfoPanel() {
+    if (!this.infoPanelElement.open) return;
+    this.infoPanelElement.close();
+    this.renderer.canvas.focus();
+  }
+
+  showError(message) {
+    this.statusElement.textContent = message;
+    this.statusElement.hidden = false;
+  }
+
+  updateHealthDisplay() {
+    this.healthElement.textContent =
+      `${this.player.name} | Health: ${this.player.health}/${this.player.maxHealth}`;
+  }
+}
+
+export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GAME_SCENE) {
+  const game = new Game({
+    canvas: document.querySelector("#game-canvas"),
+    statusElement: document.querySelector("#game-status"),
+    healthElement: document.querySelector("#player-health"),
+    interactionPromptElement: document.querySelector("#interaction-prompt"),
+    infoPanelElement: document.querySelector("#world-info-panel"),
+    infoPanelCloseButton: document.querySelector("#world-info-close"),
+    gameOverElement: document.querySelector("#game-over-panel"),
+    restartButton: document.querySelector("#game-over-restart"),
+    exitButton: document.querySelector("#game-over-exit"),
+    fadeElement: document.querySelector("#screen-fade"),
+    character,
+    initialScene,
+  });
+  game.start();
+  return game;
+}

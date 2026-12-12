@@ -1,0 +1,91 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "width": 60,
+  "height": 34,
+  "tilewidth": 32,
+  "tileheight": 32,
+  "infinite": false,
+  "nextlayerid": 4,
+  "nextobjectid": 5,
+  "properties": [
+    {
+      "name": "sceneName",
+      "type": "string",
+      "value": "LobbyScene"
+    }
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Collision",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 1,
+          "name": "lobby-ground",
+          "type": "ground",
+          "x": 0,
+          "y": 960,
+          "width": 1920,
+          "height": 128,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "PlayerSpawn",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 2,
+          "name": "player_spawn",
+          "type": "PlayerSpawn",
+          "x": 960,
+          "y": 800,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "point": true,
+          "visible": true,
+          "properties": []
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "WorldBounds",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 3,
+          "name": "world_bounds",
+          "type": "WorldBounds",
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1088,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        }
+      ]
+    }
+  ],
+  "tilesets": []
+}

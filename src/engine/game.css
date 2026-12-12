@@ -1,0 +1,264 @@
+@font-face {
+  font-family: "Mideltank";
+  src: url("/assets/fonts/MIDELTANK_Demo.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #131209;
+  color: #f2e7ca;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  place-items: center;
+}
+
+#game-screen {
+  position: fixed;
+  inset: 0;
+  --system-accent: #d7b66b;
+  --system-secondary: #54c7bd;
+  --system-surface: #19140d;
+}
+
+#game-screen[hidden] {
+  display: none;
+}
+
+#game-canvas {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  background: #131209;
+}
+
+#game-screen > .golden-key-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#game-status {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1;
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: 0.7rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--system-accent), transparent 36%);
+  background: color-mix(in srgb, var(--system-surface), #000 16%);
+  backdrop-filter: blur(8px);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#interaction-prompt {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  z-index: 1;
+  max-width: calc(100vw - 2rem);
+  padding: 0.72rem 1.25rem;
+  transform: translateX(-50%);
+  border: 1px solid color-mix(in srgb, var(--system-accent), transparent 28%);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--system-secondary), transparent 88%), transparent 46%),
+    color-mix(in srgb, var(--system-surface), #000 12%);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-secondary), transparent 76%);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  color: var(--system-secondary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+#interaction-prompt[hidden] {
+  display: none;
+}
+
+#boss-name-banner {
+  position: fixed;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: clamp(1rem, 3vw, 2rem);
+  z-index: 2;
+  color: #fff;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: clamp(1.6rem, 3.2vw, 3rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+#boss-name-banner.is-visible {
+  animation: boss-name-banner 3.2s ease-in-out forwards;
+}
+
+@keyframes boss-name-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+#game-status[hidden] {
+  display: none;
+}
+
+#screen-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#player-health {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--system-accent), transparent 36%);
+  background: color-mix(in srgb, var(--system-surface), #000 18%);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+}
+
+#game-screen[data-lobby="true"] #game-canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#game-screen[data-lobby="true"] #player-health,
+#game-screen[data-lobby="true"] #interaction-prompt,
+#game-screen[data-lobby="true"] #game-status {
+  display: none !important;
+}
+
+#world-info-panel {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--system-accent);
+  border-radius: 0.5rem;
+  background: var(--system-surface);
+  color: #f2e7ca;
+  line-height: 1.6;
+}
+
+#world-info-panel::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+
+#world-info-panel h2 {
+  margin: 0 0 1rem;
+  color: var(--system-accent);
+}
+
+#world-info-close {
+  float: right;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--system-accent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--system-surface), #fff 10%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#world-info-close:hover,
+#world-info-close:focus-visible {
+  border-color: var(--system-secondary);
+  color: var(--system-secondary);
+  outline: none;
+}
+
+#game-over-panel {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 2rem;
+  border: 1px solid var(--system-accent);
+  border-radius: 0.5rem;
+  background: var(--system-surface);
+  color: #f2e7ca;
+  text-align: center;
+}
+
+#game-over-panel::backdrop {
+  background: rgb(0 0 0 / 78%);
+}
+
+#game-over-panel h2 {
+  margin: 0 0 0.75rem;
+  color: var(--system-accent);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  text-wrap: balance;
+}
+
+#game-over-panel p {
+  margin: 0 0 1.5rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.game-over-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.game-over-actions button {
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--system-accent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--system-surface), #fff 10%);
+  color: #f2e7ca;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-over-actions button:hover {
+  border-color: var(--system-secondary);
+  color: var(--system-secondary);
+}
+
+.game-over-actions button:focus-visible {
+  outline: 2px solid var(--system-secondary);
+  outline-offset: 2px;
+}

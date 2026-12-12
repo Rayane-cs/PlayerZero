@@ -1,0 +1,144 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "width": 60,
+  "height": 34,
+  "tilewidth": 32,
+  "tileheight": 32,
+  "infinite": false,
+  "nextlayerid": 4,
+  "nextobjectid": 7,
+  "properties": [
+    {
+      "name": "worldId",
+      "type": "string",
+      "value": "world-2"
+    },
+    {
+      "name": "sceneName",
+      "type": "string",
+      "value": "World2Scene"
+    }
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Collision",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 1,
+          "name": "ground",
+          "type": "ground",
+          "x": 0,
+          "y": 960,
+          "width": 1920,
+          "height": 128,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        },
+                {
+                  "height": 216,
+                  "id": 5,
+                  "name": "door-to-lobby",
+                  "properties": {
+                    "targetScene": "LobbyScene"
+                  },
+                  "propertytypes": {
+                    "targetScene": "string"
+                  },
+                  "rotation": 0,
+                  "type": "Door",
+                  "visible": true,
+                  "width": 140,
+                  "x": 0,
+                  "y": 744
+                },
+                {
+                  "height": 216,
+                  "id": 6,
+                  "name": "door-to-room-2",
+                  "properties": {
+                    "destination_room": 2
+                  },
+                  "propertytypes": {
+                    "destination_room": "int"
+                  },
+                  "rotation": 0,
+                  "type": "Door",
+                  "visible": true,
+                  "width": 140,
+                  "x": 1732,
+                  "y": 744
+                }
+
+      ]
+    },
+    {
+      "id": 2,
+      "name": "PlayerSpawn",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "properties": [
+        {
+          "name": "room",
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "objects": [
+        {
+          "id": 2,
+          "name": "player_spawn",
+          "type": "PlayerSpawn",
+          "x": 160,
+          "y": 800,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "point": true,
+          "visible": true,
+          "properties": [
+            {
+              "name": "ps",
+              "type": "int",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "WorldBounds",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 3,
+          "name": "world_bounds",
+          "type": "WorldBounds",
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1088,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        }
+      ]
+    }
+  ],
+  "tilesets": []
+}
