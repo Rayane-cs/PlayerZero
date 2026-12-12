@@ -38,6 +38,36 @@ const AUDIO_ASSETS = Object.freeze({
     loop: true,
     volume: 0.14,
   }),
+  mennyMainLoop: Object.freeze({
+    url: "/assets/audio/menny_sfx/main_loop.wav",
+    loop: true,
+    volume: 0.08,
+  }),
+  mennyWake: Object.freeze({
+    url: "/assets/audio/menny_sfx/wake.wav",
+    duckMennyLoop: true,
+    volume: 0.4,
+  }),
+  mennyAttack: Object.freeze({
+    url: "/assets/audio/menny_sfx/attack.wav",
+    duckMennyLoop: true,
+    volume: 0.35,
+  }),
+  mennyDamage: Object.freeze({
+    url: "/assets/audio/menny_sfx/damage.wav",
+    duckMennyLoop: true,
+    volume: 0.32,
+  }),
+  mennyDeath: Object.freeze({
+    url: "/assets/audio/menny_sfx/death.wav",
+    duckMennyLoop: true,
+    volume: 0.42,
+  }),
+  mennyManaFieldAttack: Object.freeze({
+    url: "/assets/audio/menny_sfx/mana_field_attack.wav",
+    duckMennyLoop: true,
+    volume: 0.4,
+  }),
 });
 
 const MUSIC_ASSETS = Object.freeze({
@@ -102,6 +132,9 @@ export class SoundEffects {
     this.audioLoadErrors = new Map();
     this.movementSoundName = null;
     this.movementSound = null;
+    this.mennyMainLoopRequested = false;
+    this.mennyMainLoop = null;
+    this.mennyLoopActionEndsAt = 0;
     this.backgroundMusicName = null;
     this.backgroundMusic = null;
 
@@ -134,10 +167,11 @@ export class SoundEffects {
       () => {
         this.resuming = false;
         const pending = this.pendingSounds.splice(0);
-        for (const sound of pending) this.play(sound);
+        for (const sound of pending) this.play(sound.name, sound.options);
         if (this.movementSoundName) {
           this.startMovementSound(this.movementSoundName);
         }
+        if (this.mennyMainLoopRequested) this.startMennyMainLoop();
         if (this.backgroundMusicName) {
           this.startBackgroundMusic(this.backgroundMusicName);
         }
@@ -166,17 +200,23 @@ export class SoundEffects {
       .then((audioBuffer) => {
         this.audioBuffers.set(name, audioBuffer);
         if (this.movementSoundName === name) this.startMovementSound(name);
+        if (name === "mennyMainLoop" && this.mennyMainLoopRequested) {
+          this.startMennyMainLoop();
+        }
         if (this.backgroundMusicName === name) this.startBackgroundMusic(name);
         const pending = this.pendingSounds.splice(0);
         for (const pendingName of pending) {
-          if (pendingName === name) this.play(pendingName);
-          else this.pendingSounds.push(pendingName);
+          if (pendingName.name === name) {
+            this.play(pendingName.name, pendingName.options);
+          } else {
+            this.pendingSounds.push(pendingName);
+          }
         }
       })
       .catch((error) => {
         this.audioLoadErrors.set(name, error);
         this.pendingSounds = this.pendingSounds.filter(
-          (pendingName) => pendingName !== name,
+          (pendingName) => pendingName.name !== name,
         );
         this.onError(`Could not load audio asset: ${error.message}`);
       });
@@ -219,6 +259,100 @@ export class SoundEffects {
     } else if (this.backgroundMusicName) {
       this.startBackgroundMusic(this.backgroundMusicName);
     }
+    if (this.mennyMainLoop && this.context) {
+      const now = this.context.currentTime;
+      const gain = this.mennyMainLoop.gain.gain;
+      const activeUntil = this.mennyLoopActionEndsAt;
+      gain.cancelScheduledValues(now);
+      if (activeUntil > now) {
+        gain.setValueAtTime(0, now);
+        gain.setValueAtTime(0, activeUntil);
+        gain.linearRampToValueAtTime(
+          this.getMennyMainLoopVolume(),
+          activeUntil + 0.15,
+        );
+      } else {
+        gain.setTargetAtTime(this.getMennyMainLoopVolume(), now, 0.05);
+      }
+    } else if (this.mennyMainLoopRequested) {
+      this.startMennyMainLoop();
+    }
+  }
+
+  getMennyMainLoopVolume() {
+    return (
+      AUDIO_ASSETS.mennyMainLoop.volume *
+      this.masterVolume *
+      this.effectsVolume
+    );
+  }
+
+  setMennyMainLoop(active) {
+    this.mennyMainLoopRequested = active;
+    if (active) {
+      this.startMennyMainLoop();
+      if (this.context?.state !== "running") this.unlock();
+    } else {
+      this.stopMennyMainLoop();
+    }
+  }
+
+  startMennyMainLoop() {
+    const buffer = this.audioBuffers.get("mennyMainLoop");
+    if (
+      !this.context ||
+      !this.mennyMainLoopRequested ||
+      !buffer ||
+      this.context.state !== "running" ||
+      this.mennyMainLoop
+    ) {
+      return;
+    }
+
+    const volume = this.getMennyMainLoopVolume();
+    if (volume === 0) return;
+    const now = this.context.currentTime;
+    const resumeAt = Math.max(now, this.mennyLoopActionEndsAt);
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.setValueAtTime(0, resumeAt);
+    gain.gain.linearRampToValueAtTime(volume, resumeAt + 0.15);
+    source.connect(gain);
+    gain.connect(this.context.destination);
+    source.start(now);
+    this.mennyMainLoop = { source, gain };
+  }
+
+  duckMennyMainLoop(until) {
+    this.mennyLoopActionEndsAt = Math.max(this.mennyLoopActionEndsAt, until);
+    if (!this.mennyMainLoop || !this.context) return;
+
+    const now = this.context.currentTime;
+    const gain = this.mennyMainLoop.gain.gain;
+    const resumeAt = Math.max(now + 0.06, this.mennyLoopActionEndsAt);
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(0, now, 0.015);
+    gain.setValueAtTime(0, resumeAt);
+    if (this.mennyMainLoopRequested) {
+      gain.linearRampToValueAtTime(
+        this.getMennyMainLoopVolume(),
+        resumeAt + 0.15,
+      );
+    }
+  }
+
+  stopMennyMainLoop() {
+    if (!this.mennyMainLoop || !this.context) return;
+
+    const { source, gain } = this.mennyMainLoop;
+    this.mennyMainLoop = null;
+    const now = this.context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0, now, 0.06);
+    source.stop(now + 0.3);
   }
 
   setBackgroundMusic(name) {
@@ -392,10 +526,10 @@ export class SoundEffects {
     this.bossMusicOscillators = [];
   }
 
-  play(name) {
+  play(name, options = {}) {
     if (!this.context) return;
     if (this.context.state !== "running") {
-      this.pendingSounds.push(name);
+      this.pendingSounds.push({ name, options });
       return;
     }
 
@@ -403,8 +537,11 @@ export class SoundEffects {
     const asset = AUDIO_ASSETS[name];
     if (!sound && !asset) return;
     if (asset && !this.audioBuffers.has(name)) {
-      if (!this.audioLoadErrors.has(name) && !this.pendingSounds.includes(name)) {
-        this.pendingSounds.push(name);
+      if (
+        !this.audioLoadErrors.has(name) &&
+        !this.pendingSounds.some((pending) => pending.name === name)
+      ) {
+        this.pendingSounds.push({ name, options });
       }
       return;
     }
@@ -418,13 +555,28 @@ export class SoundEffects {
     if (asset) {
       const volume = asset.volume * this.masterVolume * this.effectsVolume;
       if (volume === 0) return;
+      const buffer = this.audioBuffers.get(name);
+      const duration = Number.isFinite(options.duration)
+        ? Math.min(buffer.duration, Math.max(0, options.duration))
+        : buffer.duration;
+      if (duration === 0) return;
+      if (asset.duckMennyLoop) {
+        this.duckMennyMainLoop(now + duration);
+      }
       const source = this.context.createBufferSource();
       const gain = this.context.createGain();
-      source.buffer = this.audioBuffers.get(name);
+      source.buffer = buffer;
+      const fadeOutDuration = Number.isFinite(options.fadeOutDuration)
+        ? Math.min(duration, Math.max(0, options.fadeOutDuration))
+        : 0;
       gain.gain.setValueAtTime(volume, now);
+      if (fadeOutDuration > 0) {
+        gain.gain.setValueAtTime(volume, now + duration - fadeOutDuration);
+        gain.gain.linearRampToValueAtTime(0, now + duration);
+      }
       source.connect(gain);
       gain.connect(this.context.destination);
-      source.start(now);
+      source.start(now, 0, duration);
       return;
     }
 

@@ -162,7 +162,7 @@ const ACTIVATION_DURATION =
 const DAMAGE_DURATION =
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-damage"].frameCount /
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-damage"].fps;
-const DEFEAT_DURATION =
+export const ROOM3_BOSS_DEFEAT_DURATION =
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-death"].frameCount /
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-death"].fps;
 const MELEE_ANIMATION =
@@ -615,7 +615,7 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
   } else if (boss.state === ROOM3_BOSS_STATE.DEFEATED) {
     boss.stateTime += delta;
     boss.environmentTime += delta;
-    if (boss.stateTime >= DEFEAT_DURATION) {
+    if (boss.stateTime >= ROOM3_BOSS_DEFEAT_DURATION) {
       boss.state = ROOM3_BOSS_STATE.VICTORY;
       boss.stateTime = 0;
       events.victory = true;

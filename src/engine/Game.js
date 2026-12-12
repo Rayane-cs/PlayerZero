@@ -22,6 +22,7 @@ import {
   applyRoom3BossAttack,
   createRoom3BossEncounter,
   resolveRoom3BossPlayerAttack,
+  ROOM3_BOSS_DEFEAT_DURATION,
   ROOM3_BOSS_STATE,
   updateRoom3BossEncounter,
 } from "./Room3BossEncounter.js";
@@ -385,6 +386,7 @@ export class Game {
   }
 
   setMap(tiledMap, sceneName) {
+    this.soundEffects.setMennyMainLoop(false);
     const scene = SCENES[sceneName];
     const spawnOffset =
       scene.playerSpawnAnchor === "center" ? 0.5 : 0;
@@ -979,11 +981,14 @@ export class Game {
       const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
       if (events.activationStarted) {
         this.renderer.bossHealthHUD.show(boss.health, boss.maxHealth);
-        this.soundEffects.play("entrance");
+        this.soundEffects.setMennyMainLoop(true);
+        this.soundEffects.play("mennyWake");
         this.soundEffects.startBossMusic();
       }
       if (events.attackStarted) {
-        this.soundEffects.play("attack");
+        this.soundEffects.play(
+          events.attackStarted === 3 ? "mennyManaFieldAttack" : "mennyAttack",
+        );
       }
       if (events.timedOut) {
         this.renderer.bossHealthHUD.hide();
@@ -999,7 +1004,15 @@ export class Game {
         this.renderer.bossHealthHUD.setHealth(boss.health, boss.maxHealth);
         const staminaGained = this.player.restoreStamina();
         if (staminaGained) this.updateHealthDisplay(true);
-        this.soundEffects.play("attack");
+        if (playerHit.defeated) {
+          this.soundEffects.setMennyMainLoop(false);
+          this.soundEffects.play("mennyDeath", {
+            duration: ROOM3_BOSS_DEFEAT_DURATION,
+            fadeOutDuration: 0.35,
+          });
+        } else {
+          this.soundEffects.play("mennyDamage");
+        }
       }
       const damage = applyRoom3BossAttack(boss, this.player);
       if (damage > 0) this.onPlayerDamaged();
