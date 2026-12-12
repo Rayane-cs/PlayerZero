@@ -381,6 +381,13 @@ export class Game {
     ) {
       await this.renderer.loadScorpionSprite();
     }
+    if (
+      tiledMap.enemySpawns.some(
+        (spawn) => spawn.properties.enemyType === "ThornbloomStalker",
+      )
+    ) {
+      await this.renderer.loadThornbloomStalkerSprites();
+    }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await this.renderer.loadRoom3Assets();
     }

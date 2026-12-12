@@ -117,6 +117,62 @@ function getPointBounds(points) {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+function getObjectCollisionShapes(object) {
+  const polygon = getObjectPolygon(object);
+  const polyline = getObjectPolyline(object);
+  const collisionPolygons = polygon
+    ? [polygon]
+    : polyline
+      ? getPolylineCollisionPolygons(polyline)
+      : null;
+  if (collisionPolygons) {
+    if (!collisionPolygons.length) {
+      throw new Error(
+        `Tiled collision shape "${object.name || object.id}" has no usable geometry.`,
+      );
+    }
+    return collisionPolygons.map((points) => ({
+      ...object,
+      ...getPointBounds(points),
+      points,
+      properties: normalizeProperties(object.properties),
+    }));
+  }
+  if (object.width > 0 && object.height > 0) {
+    return [{
+      ...object,
+      x: object.x,
+      y: object.y,
+      width: object.width,
+      height: object.height,
+      properties: normalizeProperties(object.properties),
+    }];
+  }
+  return [];
+}
+
+function isThornbloomStalkerObject(object) {
+  return (
+    normalizeName(object.type) === "thornbloomstalker" ||
+    normalizeName(object.name) === "thornbloomstalker"
+  );
+}
+
+function isThornbloomStalkerFieldObject(object) {
+  return (
+    normalizeName(object.type) === "thornbloomstalkerfield" ||
+    normalizeName(object.name) === "thornbloomstalkerfield"
+  );
+}
+
+function isThornbloomStalkerAttackFieldObject(object) {
+  return ["attackfield", "thornbloomstalkerattackfield"].includes(
+    normalizeName(object.type),
+  ) || ["attackfield", "thornbloomstalkerattackfield"].includes(
+    normalizeName(object.name),
+  );
+}
+
 function isCollisionObject(object) {
   return (
     ((object.width > 0 && object.height > 0) ||
@@ -124,6 +180,9 @@ function isCollisionObject(object) {
       (Array.isArray(object.polygon) && object.polygon.length >= 3) ||
       (Array.isArray(object.polyline) && object.polyline.length >= 2)) &&
     !["enemy", "scorpspawn"].includes(normalizeName(object.type)) &&
+    !isThornbloomStalkerObject(object) &&
+    !isThornbloomStalkerFieldObject(object) &&
+    !isThornbloomStalkerAttackFieldObject(object) &&
     !isClimbableObject(object)
   );
 }
@@ -143,6 +202,7 @@ function isLayerCollisionObject(layer, object) {
 }
 
 function validateMovingObject(object) {
+  if (isThornbloomStalkerObject(object)) return;
   if (!Object.prototype.hasOwnProperty.call(object.properties, "moving")) return;
   if (
     !Number.isInteger(object.properties.moving) ||
@@ -492,7 +552,11 @@ export class TiledMapLoader {
     }
     const movingObjects = layers
       .flatMap((layer) => layer.objects || [])
-      .filter((object) => object.properties.moving === 1);
+      .filter(
+        (object) =>
+          object.properties.moving === 1 &&
+          !isThornbloomStalkerObject(object),
+      );
 
     const imageUrls = new Set(tilesets.map((tileset) => tileset.imageUrl));
     for (const layer of layers) {
@@ -510,6 +574,10 @@ export class TiledMapLoader {
     );
 
     const collisionRects = [];
+    const collisionShapesById = new Map();
+    const fieldShapeIds = new Set();
+    const attackFieldShapeIds = new Set();
+    const linkedStalkerAreaIds = new Set();
     const hasCollisionObjects = layers.some(
       (layer) =>
         isCollisionLayer(layer) &&
@@ -551,42 +619,74 @@ export class TiledMapLoader {
 
       if (isCollisionLayer(layer)) {
         for (const object of layer.objects || []) {
-          if (!isLayerCollisionObject(layer, object)) continue;
-          const polygon = getObjectPolygon(object);
-          const polyline = getObjectPolyline(object);
-          const collisionPolygons = polygon
-            ? [polygon]
-            : polyline
-              ? getPolylineCollisionPolygons(polyline)
-              : null;
-          if (collisionPolygons) {
-            if (!collisionPolygons.length) {
+          if (
+            isThornbloomStalkerObject(object) ||
+            isThornbloomStalkerFieldObject(object) ||
+            isThornbloomStalkerAttackFieldObject(object)
+          ) {
+            const shapes = getObjectCollisionShapes(object);
+            if (!shapes.length) {
               throw new Error(
-                `Tiled collision shape "${object.name || object.id}" has no usable geometry.`,
+                `Tiled Thornbloom Stalker shape "${object.name || object.id}" needs a collision shape.`,
               );
             }
-            for (const points of collisionPolygons) {
-              const shape = {
-                ...object,
-                ...getPointBounds(points),
-                points,
-                properties: normalizeProperties(object.properties),
-              };
-              collisionRects.push(shape);
+            collisionShapesById.set(object.id, shapes);
+            if (isThornbloomStalkerFieldObject(object)) {
+              fieldShapeIds.add(object.id);
+            }
+            if (isThornbloomStalkerAttackFieldObject(object)) {
+              attackFieldShapeIds.add(object.id);
+            }
+            for (const shape of shapes) {
               includeBounds(bounds, shape.x, shape.y, shape.width, shape.height);
             }
             continue;
           }
-          const rect = {
-            ...object,
-            x: object.x,
-            y: object.y,
-            width: object.width,
-            height: object.height,
-            properties: normalizeProperties(object.properties),
-          };
-          collisionRects.push(rect);
-          includeBounds(bounds, rect.x, rect.y, rect.width, rect.height);
+          if (!isLayerCollisionObject(layer, object)) continue;
+          const shapes = getObjectCollisionShapes(object);
+          collisionShapesById.set(object.id, shapes);
+          collisionRects.push(...shapes);
+          for (const shape of shapes) {
+            includeBounds(bounds, shape.x, shape.y, shape.width, shape.height);
+          }
+        }
+      }
+    }
+
+    for (const layer of layers) {
+      if (layer.type !== "objectgroup") continue;
+      for (const object of layer.objects || []) {
+        if (
+          (isThornbloomStalkerFieldObject(object) ||
+            isThornbloomStalkerAttackFieldObject(object)) &&
+          !collisionShapesById.has(object.id)
+        ) {
+          const shapes = getObjectCollisionShapes(object);
+          if (!shapes.length) {
+            throw new Error(
+              `Tiled Thornbloom Stalker field "${object.name || object.id}" needs collision geometry.`,
+            );
+          }
+          collisionShapesById.set(object.id, shapes);
+          if (isThornbloomStalkerFieldObject(object)) {
+            fieldShapeIds.add(object.id);
+          }
+          if (isThornbloomStalkerAttackFieldObject(object)) {
+            attackFieldShapeIds.add(object.id);
+          }
+          for (const shape of shapes) {
+            includeBounds(bounds, shape.x, shape.y, shape.width, shape.height);
+          }
+          continue;
+        }
+        if (
+          isThornbloomStalkerObject(object) &&
+          !collisionShapesById.has(object.id)
+        ) {
+          const shapes = getObjectCollisionShapes(object);
+          if (shapes.length) {
+            collisionShapesById.set(object.id, shapes);
+          }
         }
       }
     }
@@ -761,6 +861,25 @@ export class TiledMapLoader {
       "TemporaryPlatforms",
       (object) => object.type === "TemporaryPlatform",
     );
+    const stalkerSpawnObjects = [
+      ...getLayerObjects(
+        layers,
+        "EnemySpawns",
+        isThornbloomStalkerObject,
+      ),
+      ...getLayerObjects(
+        layers,
+        "Enemy",
+        isThornbloomStalkerObject,
+      ),
+    ];
+    const referencedStalkerShapeIds = new Set(
+      stalkerSpawnObjects.flatMap((spawn) =>
+        [spawn.id, spawn.properties.fieldID, spawn.properties.attackFieldID]
+          .map(Number)
+          .filter(Number.isInteger),
+      ),
+    );
     const enemySpawns = [
       ...getLayerObjects(
         layers,
@@ -798,6 +917,15 @@ export class TiledMapLoader {
           },
         };
       }),
+      ...stalkerSpawnObjects,
+      ...getLayerObjects(
+        layers,
+        "Collision",
+        (object) =>
+          isThornbloomStalkerObject(object) &&
+          Object.keys(normalizeProperties(object.properties)).length > 0 &&
+          !referencedStalkerShapeIds.has(object.id),
+      ),
     ];
     const regions = getLayerObjects(
       layers,
@@ -874,7 +1002,9 @@ export class TiledMapLoader {
           ? "Scorpion"
           : normalizeName(spawn.type) === "enemyspawn"
             ? "Mummy"
-            : null);
+            : isThornbloomStalkerObject(spawn)
+              ? "ThornbloomStalker"
+              : null);
       if (typeof enemyType !== "string" || !enemyType) {
         throw new Error(`Tiled enemy spawn "${spawn.name || spawn.id}" needs an enemyType.`);
       }
@@ -886,6 +1016,76 @@ export class TiledMapLoader {
       }
       spawn.properties.enemyType = enemyType;
       spawn.properties.damage = damage;
+
+      if (enemyType === "ThornbloomStalker") {
+        const { moving, a, b, fieldID, attackFieldID, health } = spawn.properties;
+        if (!Number.isInteger(moving) || ![0, 1].includes(moving)) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" needs moving set to integer 1 or 0.`,
+          );
+        }
+        if (!Number.isInteger(a) || !Number.isInteger(b) || (moving === 1 && a === b)) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" needs integer a/b patrol points that differ when moving is 1.`,
+          );
+        }
+        if (!Number.isInteger(health) || health <= 0) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" needs a positive integer health value.`,
+          );
+        }
+        if (!Number.isInteger(fieldID) || fieldID <= 0) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" needs a positive integer fieldID.`,
+          );
+        }
+        if (!Number.isInteger(attackFieldID) || attackFieldID <= 0) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" needs a positive integer attackFieldID.`,
+          );
+        }
+        if (fieldID === attackFieldID) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" must use separate fieldID and attackFieldID shapes.`,
+          );
+        }
+        const collisionShapes = collisionShapesById.get(spawn.id);
+        if (!collisionShapes?.length) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" main object needs collision geometry.`,
+          );
+        }
+        const fieldShapes = collisionShapesById.get(fieldID);
+        if (!fieldShapeIds.has(fieldID) || !fieldShapes?.length) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" fieldID ${fieldID} must reference a ThornbloomStalkerField shape.`,
+          );
+        }
+        const attackFieldShapes = collisionShapesById.get(attackFieldID);
+        if (!attackFieldShapeIds.has(attackFieldID) || !attackFieldShapes?.length) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" attackFieldID ${attackFieldID} must reference an AttackField shape.`,
+          );
+        }
+        if (
+          [fieldID, attackFieldID].some(
+            (id) =>
+              linkedCollisionIds.has(id) || linkedStalkerAreaIds.has(id),
+          )
+        ) {
+          throw new Error(
+            `Tiled Thornbloom Stalker "${spawn.name || spawn.id}" has a field ID already linked to another object.`,
+          );
+        }
+        spawn.properties.fieldID = fieldID;
+        spawn.properties.attackFieldID = attackFieldID;
+        spawn.collisionShapes = collisionShapes;
+        spawn.fieldShapes = fieldShapes;
+        spawn.attackFieldShapes = attackFieldShapes;
+        linkedStalkerAreaIds.add(fieldID);
+        linkedStalkerAreaIds.add(attackFieldID);
+        includeBounds(bounds, spawn.x, spawn.y, spawn.width, spawn.height);
+      }
 
       if (enemyType === "Mummy" || enemyType === "Scorpion") {
         const platform = collisionRects.find(

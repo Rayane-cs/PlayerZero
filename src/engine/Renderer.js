@@ -16,6 +16,8 @@ import {
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
 } from "./enemies/scorpion.js";
+import { THORNBLOOM_ANIMATIONS } from "./enemies/thornbloom-stalker.js";
+import { renderThornbloomStalker } from "./enemies/thornbloom-stalker-renderer.js";
 import { BossHealthHUD } from "../bosses_hud/menny-health HUD/index.js";
 import {
   ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION,
@@ -112,6 +114,7 @@ export class Renderer {
     this.room3BossAnimationSprites = new Map();
     this.room1BackgroundImage = null;
     this.scorpionWalkSprite = null;
+    this.thornbloomStalkerSprites = new Map();
     this.bossHealthHUD = new BossHealthHUD();
     this.showCollisionBoxes = false;
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -208,6 +211,44 @@ export class Renderer {
       frameWidth: image.naturalWidth / SCORPION_WALK_ANIMATION.columns,
       frameHeight,
     };
+  }
+
+  async loadThornbloomStalkerSprites() {
+    const animationEntries = Object.entries(THORNBLOOM_ANIMATIONS);
+    if (animationEntries.every(([name]) => this.thornbloomStalkerSprites.has(name))) {
+      return;
+    }
+
+    const loadedSprites = await Promise.all(
+      animationEntries.map(async ([name, animation]) => {
+        const image = await this.loadImage(
+          animation.assetUrl,
+          `Thornbloom Stalker ${name} animation`,
+        );
+        await image.decode();
+        if (
+          image.naturalWidth !== animation.imageWidth ||
+          image.naturalHeight !== animation.imageHeight ||
+          animation.frameWidth * animation.columns + animation.trailingPadding !==
+            image.naturalWidth ||
+          animation.frameHeight * animation.rows + animation.trailingPadding !==
+            image.naturalHeight
+        ) {
+          throw new Error(
+            `Thornbloom Stalker ${name} sprite sheet has invalid dimensions.`,
+          );
+        }
+        return [
+          name,
+          {
+            image,
+            frameWidth: animation.frameWidth,
+            frameHeight: animation.frameHeight,
+          },
+        ];
+      }),
+    );
+    this.thornbloomStalkerSprites = new Map(loadedSprites);
   }
 
   async loadRoom3Assets() {
@@ -648,8 +689,17 @@ export class Renderer {
       if (enemy.enemyType === "Guardian") renderGuardianEnemy(context, enemy, sprite);
       else if (enemy.enemyType === "Scorpion") {
         renderScorpionEnemy(context, enemy, this.scorpionWalkSprite);
-      }
-      else renderMummyEnemy(context, enemy, sprite);
+      } else if (enemy.enemyType === "ThornbloomStalker") {
+        renderThornbloomStalker(context, enemy, this.thornbloomStalkerSprites);
+        if (this.showCollisionBoxes) {
+          for (const shape of enemy.collisionShapes) {
+            renderCollisionShape(context, shape, "#ff3b4e");
+          }
+          for (const shape of enemy.fieldShapes) {
+            renderCollisionShape(context, shape, "#69f4ed");
+          }
+        }
+      } else renderMummyEnemy(context, enemy, sprite);
     }
   }
 

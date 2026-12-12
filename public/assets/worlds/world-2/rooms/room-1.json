@@ -632,7 +632,7 @@
                  "y":-96
                 }, 
                 {
-                 "gid":13,
+                 "gid":6,
                  "height":224.78482184174,
                  "id":138,
                  "name":"",
@@ -672,6 +672,68 @@
                  "width":334,
                  "x":1552,
                  "y":864
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "name":"enemy",
+         "objects":[
+                {
+                 "height":190.814371257485,
+                 "id":141,
+                 "name":"ThornbloomStalker",
+                 "properties":
+                    {
+                     "a":882,
+                     "attackFieldID":146,
+                     "b":2963,
+                     "fieldID":145,
+                     "health":3,
+                     "moving":1
+                    },
+                 "propertytypes":
+                    {
+                     "a":"int",
+                     "attackFieldID":"int",
+                     "b":"int",
+                     "fieldID":"int",
+                     "health":"int",
+                     "moving":"int"
+                    },
+                 "rotation":0,
+                 "type":"ThornbloomStalker",
+                 "visible":true,
+                 "width":282,
+                 "x":2361,
+                 "y":11.5928143712575
+                }, 
+                {
+                 "ellipse":true,
+                 "height":664,
+                 "id":145,
+                 "name":"ThornbloomStalkerField",
+                 "rotation":0,
+                 "type":"ThornbloomStalkerField",
+                 "visible":true,
+                 "width":1752,
+                 "x":1614,
+                 "y":-342
+                }, 
+                {
+                 "height":255.77245508982,
+                 "id":146,
+                 "name":"AttackField",
+                 "rotation":0,
+                 "type":"AttackField",
+                 "visible":true,
+                 "width":378,
+                 "x":2313,
+                 "y":-20.8862275449102
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -7882,7 +7944,7 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":141,
+ "nextobjectid":147,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",
@@ -7935,10 +7997,6 @@
         {
          "firstgid":12,
          "source":"tsx\/spike2.tsx"
-        }, 
-        {
-         "firstgid":13,
-         "source":"tsx\/ground2.tsx"
         }],
  "tilewidth":32,
  "type":"map",
