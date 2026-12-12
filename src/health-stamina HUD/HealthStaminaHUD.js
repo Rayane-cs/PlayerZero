@@ -1,7 +1,7 @@
 import "./HealthStaminaHUD.css";
 import { HEALTH_STAMINA_HUD_CONFIG } from "./HealthStaminaConfig.js";
 
-const ROSE_CITY_LAYOUT = Object.freeze({
+const HUD_FRAME_LAYOUT = Object.freeze({
   x: 70,
   y: 195,
   width: 1225,
@@ -22,10 +22,12 @@ const ROSE_CITY_LAYOUT = Object.freeze({
 
 const MATAHA_HUD = Object.freeze({
   className: "health-stamina-hud--mataha",
-  healthFull: new URL("./assets/w1/health-full.png", import.meta.url).href,
-  healthDepleted: new URL("./assets/w1/health-depleted.png", import.meta.url).href,
-  staminaFull: new URL("./assets/w1/stamina-full.png", import.meta.url).href,
-  staminaDepleted: new URL("./assets/w1/stamina-depleted.png", import.meta.url).href,
+  frame: new URL("./assets/w1/mataha-frame.png", import.meta.url).href,
+  healthFull: new URL("./assets/w1/mataha-health-full.png", import.meta.url).href,
+  healthDepleted: new URL("./assets/w1/mataha-health-depleted.png", import.meta.url).href,
+  staminaFull: new URL("./assets/w1/mataha-stamina-full.png", import.meta.url).href,
+  staminaDepleted: new URL("./assets/w1/mataha-stamina-depleted.png", import.meta.url).href,
+  frameLayout: HUD_FRAME_LAYOUT,
 });
 
 const ROSE_CITY_HUD = Object.freeze({
@@ -35,7 +37,7 @@ const ROSE_CITY_HUD = Object.freeze({
   healthDepleted: new URL("./assets/w2/rose-heart-empty.png", import.meta.url).href,
   staminaFull: new URL("./assets/w2/turquoise-crystal-full.png", import.meta.url).href,
   staminaDepleted: new URL("./assets/w2/turquoise-crystal-empty.png", import.meta.url).href,
-  frameLayout: ROSE_CITY_LAYOUT,
+  frameLayout: HUD_FRAME_LAYOUT,
 });
 
 const WORLD_HUDS = Object.freeze({
@@ -70,8 +72,8 @@ export class HealthStaminaHUD {
       throw new RangeError("HUD resource maximums must be integers.");
     }
     if (
-      this.config.maxHealth !== ROSE_CITY_LAYOUT.health.centers.length ||
-      this.config.maxStamina !== ROSE_CITY_LAYOUT.stamina.centers.length
+      this.config.maxHealth !== HUD_FRAME_LAYOUT.health.centers.length ||
+      this.config.maxStamina !== HUD_FRAME_LAYOUT.stamina.centers.length
     ) {
       throw new RangeError("Health HUD requires seven health and five stamina slots.");
     }
@@ -140,10 +142,10 @@ export class HealthStaminaHUD {
       row.symbols.forEach((symbol, index) => {
         const cell = symbol.parentElement;
         if (layout) {
-          cell.style.left = `${((layout.centers[index] - ROSE_CITY_LAYOUT.x) / ROSE_CITY_LAYOUT.width) * 100}%`;
-          cell.style.top = `${((layout.centerY - ROSE_CITY_LAYOUT.y) / ROSE_CITY_LAYOUT.height) * 100}%`;
-          cell.style.width = `${(layout.width / ROSE_CITY_LAYOUT.width) * 100}%`;
-          cell.style.height = `${(layout.height / ROSE_CITY_LAYOUT.height) * 100}%`;
+          cell.style.left = `${((layout.centers[index] - HUD_FRAME_LAYOUT.x) / HUD_FRAME_LAYOUT.width) * 100}%`;
+          cell.style.top = `${((layout.centerY - HUD_FRAME_LAYOUT.y) / HUD_FRAME_LAYOUT.height) * 100}%`;
+          cell.style.width = `${(layout.width / HUD_FRAME_LAYOUT.width) * 100}%`;
+          cell.style.height = `${(layout.height / HUD_FRAME_LAYOUT.height) * 100}%`;
         } else {
           cell.removeAttribute("style");
         }
