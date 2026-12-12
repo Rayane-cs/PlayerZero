@@ -175,7 +175,7 @@ export function createTutorial({
         <section class="tutorial-finish" aria-labelledby="adventure-title">
           <p class="tutorial-eyebrow">YOUR JOURNEY IS READY</p>
           <h2 id="adventure-title">Your story starts now.</h2>
-          <p>Enter World 1, Room 1. More rooms and world content can be added as they are ready.</p>
+          <p>Enter the Hall of Seven to choose a world and begin your journey.</p>
           <button type="button" class="journal-button journal-button-primary start-button" data-action="start">
             START ADVENTURE
           </button>

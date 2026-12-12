@@ -11,7 +11,7 @@
   color: #f3ead7;
   background:
     linear-gradient(180deg, rgb(8 10 16 / 38%) 0%, rgb(10 12 20 / 30%) 44%, rgb(9 8 8 / 62%) 100%),
-    url("../src/scenes/lobby/background.jpg") center / cover no-repeat,
+    url("/assets/worlds/lobby/lobby-background.jpg") center / cover no-repeat,
     #090a09;
   font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
@@ -111,37 +111,10 @@
 .world-lobby-door.has-card-art {
   --card-overlay: linear-gradient(180deg, rgb(10 8 5 / 8%) 0%, rgb(10 8 5 / 18%) 46%, rgb(8 7 5 / 82%) 100%);
   align-content: end;
+  background-image: var(--card-overlay), var(--door-card-image);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-01-mataha"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-1/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-02-rose-city"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-2/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-03-dragons-wall"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-3/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-04-garden-of-hamma"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-4/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-05-palace-of-a-thousand-arches"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-5/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-06-marble-kingdom"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-6/card-lobby.jpg");
-}
-
-.world-lobby-door.has-card-art[data-world-id="world-07-forgotten-empire"] {
-  background-image: var(--card-overlay), url("../src/scenes/worlds/world-7/card-lobby.jpg");
 }
 
 .world-lobby-door.has-card-art .world-lobby-door-frame {

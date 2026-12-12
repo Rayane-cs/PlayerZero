@@ -40,4 +40,9 @@ export const SCENES = Object.fromEntries([
 export const WORLD_ENTRIES = WORLD_THEMES.map((theme, index) => ({
   ...theme,
   sceneName: `World${index + 1}Scene`,
+  cardImage: `/assets/worlds/lobby/cards/world-${String(index + 1).padStart(2, "0")}.jpg`,
+  puzzleImage:
+    index < 2
+      ? `/assets/worlds/lobby/puzzles/world-${String(index + 1).padStart(2, "0")}.jpg`
+      : null,
 }));

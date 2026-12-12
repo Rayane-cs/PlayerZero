@@ -8,7 +8,10 @@ import {
   saveCharacterProfile,
 } from "./src/character-customization.js";
 import { startPlayer } from "./src/engine/Game.js";
-import { INITIAL_GAME_SCENE } from "./src/scenes/worldScenes.js";
+import {
+  INITIAL_GAME_SCENE,
+  LOBBY_SCENE,
+} from "./src/scenes/worldScenes.js";
 
 const gameScreen = document.querySelector("#game-screen");
 const params = new URLSearchParams(window.location.search);
@@ -49,6 +52,7 @@ if (params.has("play")) {
         play: "",
         character: character.id,
         name,
+        scene: LOBBY_SCENE,
       });
       window.location.assign(`./?${query}`);
     },

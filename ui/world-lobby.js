@@ -116,6 +116,7 @@ export class WorldLobby {
       button.type = "button";
       button.dataset.worldId = world.id;
       button.classList.add("has-card-art");
+      button.style.setProperty("--door-card-image", `url("${world.cardImage}")`);
       button.style.setProperty("--door-accent", world.accent);
       button.style.setProperty("--door-secondary", world.secondary);
       button.style.setProperty("--door-surface", world.surface);
@@ -208,7 +209,7 @@ export class WorldLobby {
   }
 
   buildPuzzleBoard(world) {
-    const image = `url("/assets/worlds/lobby/lobby-background.jpg")`;
+    const image = `url("${world.puzzleImage || world.cardImage}")`;
     this.tileButtons = Array.from({ length: PUZZLE_TILE_COUNT }, (_, slot) => {
       const tile = createElement("button", "world-puzzle-tile");
       tile.type = "button";

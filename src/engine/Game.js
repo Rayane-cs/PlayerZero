@@ -48,20 +48,18 @@ import "./game.css";
 
 const FADE_DURATION = 0.8;
 const DOOR_INTERACTION_PADDING = 18;
-// true = open the gate; false = keep it locked and show the key hint.
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-01-mataha": true,
-  "world-02-rose-city": false,
+  "world-02-rose-city": true,
   "world-03-dragons-wall": false,
   "world-04-garden-of-hamma": false,
   "world-05-palace-of-a-thousand-arches": false,
   "world-06-marble-kingdom": false,
   "world-07-forgotten-empire": false,
 };
-// Applied after the gate is open: true enters directly; false opens its puzzle.
 const WORLD_PUZZLE_SOLVED_OVERRIDES = {
   "world-01-mataha": false,
-"world-02-rose-city": false,
+  "world-02-rose-city": false,
   "world-03-dragons-wall": false,
   "world-04-garden-of-hamma": false,
   "world-05-palace-of-a-thousand-arches": false,
