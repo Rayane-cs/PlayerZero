@@ -1,4 +1,5 @@
 import { createMainMenu } from "./ui/main-menu.js";
+import { createPreScene } from "./ui/pre-scene.js";
 import { createCharacterSelect } from "./ui/character-select.js";
 import { createTutorial } from "./ui/tutorial.js";
 import { getCharacter } from "./src/characters.js";
@@ -88,7 +89,10 @@ if (params.has("play")) {
     onReturnToTitle: () => window.location.assign("./"),
   });
 } else {
-  createMainMenu({
-    onStartGame: () => window.location.assign("./?select-character"),
+  createPreScene({
+    onComplete: () =>
+      createMainMenu({
+        onStartGame: () => window.location.assign("./?select-character"),
+      }),
   });
 }
