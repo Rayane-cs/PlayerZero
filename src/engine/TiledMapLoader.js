@@ -333,8 +333,8 @@ function getTileLayerTiles(layer, map, tilesets) {
   return tiles;
 }
 
-async function fetchText(url, description) {
-  const response = await fetch(url);
+async function fetchText(url, description, options) {
+  const response = await fetch(url, options);
   if (!response.ok) {
     throw new Error(`Could not load ${description} (${response.status}): ${url}`);
   }
@@ -415,7 +415,7 @@ export class TiledMapLoader {
     } = {},
   ) {
     const mapUrl = new URL(mapPath, window.location.href);
-    const source = await fetchText(mapUrl, "Tiled map");
+    const source = await fetchText(mapUrl, "Tiled map", { cache: "no-store" });
     let data;
     try {
       data = JSON.parse(source);
