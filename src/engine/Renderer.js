@@ -1019,26 +1019,29 @@ export class Renderer {
       ) {
         continue;
       }
-      const revealing = target.revealSpriteUrl && !target.revealComplete;
-      const spriteUrl = revealing ? target.revealSpriteUrl : target.spriteUrl;
+      const hasRevealSheet = Boolean(target.revealSpriteUrl);
+      const revealing = hasRevealSheet && !target.revealComplete;
+      const spriteUrl = hasRevealSheet ? target.revealSpriteUrl : target.spriteUrl;
       const image = this.questTargetSprites.get(spriteUrl);
       if (!image) continue;
 
-      const frame = revealing
-        ? Math.min(
-            target.revealFrameCount - 1,
-            Math.floor(
-              ((time - target.revealStartedAt) * target.revealFrameRate) / 1000,
-            ),
-          )
+      const frame = hasRevealSheet
+        ? revealing
+          ? Math.min(
+              target.revealFrameCount - 1,
+              Math.floor(
+                ((time - target.revealStartedAt) * target.revealFrameRate) / 1000,
+              ),
+            )
+          : target.revealFrameCount - 1
         : target.frameCount > 1 && target.frameRate > 0
           ? Math.floor((time * target.frameRate) / 1000) % target.frameCount
           : 0;
-      const sourceWidth = revealing ? target.revealFrameWidth : target.frameWidth;
-      const sourceHeight = revealing ? target.revealFrameHeight : target.frameHeight;
-      const columns = revealing ? target.revealFrameColumns : target.frameCount;
+      const sourceWidth = hasRevealSheet ? target.revealFrameWidth : target.frameWidth;
+      const sourceHeight = hasRevealSheet ? target.revealFrameHeight : target.frameHeight;
+      const columns = hasRevealSheet ? target.revealFrameColumns : target.frameCount;
       const sourceX = (frame % columns) * sourceWidth;
-      const sourceY = revealing
+      const sourceY = hasRevealSheet
         ? Math.floor(frame / columns) * sourceHeight
         : 0;
       const scale = target.properties.fitSprite

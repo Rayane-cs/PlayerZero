@@ -157,9 +157,9 @@
                              "fitSprite":true,
                              "float":true,
                              "frameCount":1,
-                             "frameHeight":768,
+                             "frameHeight":192,
                              "frameRate":0,
-                             "frameWidth":1365,
+                             "frameWidth":227,
                              "removeOnDiscovery":true,
                              "requiresBossDefeated":true,
                              "revealFrameColumns":6,
@@ -168,7 +168,7 @@
                              "revealFrameRate":10,
                              "revealFrameWidth":227,
                              "revealSpriteUrl":"/secrets/world1/mataha-secret-reveal.png",
-                             "spriteUrl":"/secrets/world1/mataha-secret.png",
+                             "spriteUrl":"/secrets/world1/mataha-secret-reveal.png",
                              "targetId":"mataha-hidden-pyramid"
                             },
                          "propertytypes":
