@@ -112,6 +112,20 @@ function isCollisionObject(object) {
   );
 }
 
+function isCollisionLayer(layer) {
+  return (
+    layer.type === "objectgroup" &&
+    ["collision", "platforms"].includes(normalizeName(layer.name))
+  );
+}
+
+function isLayerCollisionObject(layer, object) {
+  return (
+    isCollisionObject(object) &&
+    (normalizeName(layer.name) !== "platforms" || !object.gid)
+  );
+}
+
 function getLayerObjects(layers, layerName, predicate = () => true) {
   return layers
     .filter(
@@ -445,9 +459,8 @@ export class TiledMapLoader {
     const collisionRects = [];
     const hasCollisionObjects = layers.some(
       (layer) =>
-        layer.type === "objectgroup" &&
-        normalizeName(layer.name) === "collision" &&
-        (layer.objects || []).some(isCollisionObject),
+        isCollisionLayer(layer) &&
+        (layer.objects || []).some((object) => isLayerCollisionObject(layer, object)),
     );
     const bounds = {
       left: Infinity,
@@ -483,12 +496,9 @@ export class TiledMapLoader {
         }
       }
 
-      if (
-        layer.type === "objectgroup" &&
-        normalizeName(layer.name) === "collision"
-      ) {
+      if (isCollisionLayer(layer)) {
         for (const object of layer.objects || []) {
-          if (!isCollisionObject(object)) continue;
+          if (!isLayerCollisionObject(layer, object)) continue;
           const polygon = getObjectPolygon(object);
           const polyline = getObjectPolyline(object);
           const collisionPolygons = polygon

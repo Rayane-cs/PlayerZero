@@ -33,7 +33,7 @@ import {
 } from "./Room3BossEncounter.js";
 
 const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
-const TILE_CULL_MARGIN_RATIO = 0.3;
+const TILE_CULL_MARGIN_RATIO = 0.5;
 const ROOM1_BACKGROUND_URL =
   "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
 const SCORPION_WALK_SPRITE_URL =
