@@ -540,13 +540,13 @@ export class Renderer {
   renderDoorPrompt(prompt) {
     const context = this.context;
     context.save();
-    context.font = '600 20px "Mideltank", Georgia, serif';
+    context.font = '600 26px "Mideltank", Georgia, serif';
     context.textAlign = "center";
     context.textBaseline = "bottom";
     context.lineWidth = 4;
     context.strokeStyle = "rgba(0, 0, 0, 0.9)";
     context.strokeText(prompt.text, prompt.x, prompt.y);
-    context.fillStyle = "#f0d99b";
+    context.fillStyle = prompt.color ?? "#d8c6ce";
     context.fillText(prompt.text, prompt.x, prompt.y);
     context.restore();
   }

@@ -1143,11 +1143,17 @@
                  "name":"door-to-lobby",
                  "properties":
                     {
-                     "targetScene":"LobbyScene"
+                     "targetScene":"LobbyScene",
+                     "trigerKey":"E",
+                     "message":"to lobby",
+                     "color":"#D9A441"
                     },
                  "propertytypes":
                     {
-                     "targetScene":"string"
+                     "targetScene":"string",
+                     "trigerKey":"string",
+                     "message":"string",
+                     "color":"string"
                     },
                  "rotation":0,
                  "type":"Door",
@@ -1162,11 +1168,17 @@
                  "name":"door-to-room-2",
                  "properties":
                     {
-                     "destination_room":2
+                     "destination_room":2,
+                     "trigerKey":"E",
+                     "message":"to room 2",
+                     "color":"#D9A441"
                     },
                  "propertytypes":
                     {
-                     "destination_room":"int"
+                     "destination_room":"int",
+                     "trigerKey":"string",
+                     "message":"string",
+                     "color":"string"
                     },
                  "rotation":0,
                  "type":"Door",

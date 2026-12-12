@@ -822,7 +822,8 @@ export class Game {
       (object) => object.type === "InfoPanel" || object.name === "info_panel",
     );
     const enterKey = String(
-      entrance?.properties.interactionKey ||
+      door?.properties.trigerKey ||
+        entrance?.properties.interactionKey ||
         door?.properties.interactionKey ||
         legacyDoor?.properties.interactionKey ||
         "E",
@@ -843,12 +844,14 @@ export class Game {
         x: lockedBossDoor.x + lockedBossDoor.width / 2,
         y: lockedBossDoor.y - 12,
         text: "EXIT SEALED",
+        color: lockedBossDoor.properties.color,
       };
     } else if (transitionDoor || roomTransitionDoor) {
       this.doorPrompt = {
         x: door.x + door.width / 2,
         y: door.y - 12,
-        text: `[${enterKey.toUpperCase()}] TO ENTER`,
+        text: door.properties.message || "",
+        color: door.properties.color,
       };
     } else if (legacyDoor) {
       const locked =
@@ -857,7 +860,8 @@ export class Game {
       this.doorPrompt = {
         x: door.x + door.width / 2,
         y: door.y - 12,
-        text: locked ? "GATE SEALED" : `[${enterKey.toUpperCase()}] TO OPEN`,
+        text: locked ? "GATE SEALED" : door.properties.message || "",
+        color: door.properties.color,
       };
     }
     if (switchObject) {

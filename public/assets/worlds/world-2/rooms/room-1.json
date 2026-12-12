@@ -622,7 +622,7 @@
                     {
                      "collision":134,
                      "first_x":3491,
-                     "first_y":27,
+                     "first_y":19,
                      "last_x":3491,
                      "last_y":-703,
                      "moving":1
@@ -7616,11 +7616,17 @@
                  "name":"door-to-lobby",
                  "properties":
                     {
-                     "targetScene":"LobbyScene"
+                     "targetScene":"LobbyScene",
+                     "trigerKey":"E",
+                     "message":"to lobby",
+                     "color":"#d66c79"
                     },
                  "propertytypes":
                     {
-                     "targetScene":"string"
+                     "targetScene":"string",
+                     "trigerKey":"string",
+                     "message":"string",
+                     "color":"string"
                     },
                  "rotation":0,
                  "type":"Door",
@@ -7635,11 +7641,17 @@
                  "name":"door-to-room-2",
                  "properties":
                     {
-                     "destination_room":2
+                     "destination_room":2,
+                     "trigerKey":"E",
+                     "message":"to room 2",
+                     "color":"#d66c79"
                     },
                  "propertytypes":
                     {
-                     "destination_room":"int"
+                     "destination_room":"int",
+                     "trigerKey":"string",
+                     "message":"string",
+                     "color":"string"
                     },
                  "rotation":0,
                  "type":"Door",

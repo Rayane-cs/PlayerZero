@@ -4,6 +4,7 @@ const FLIP_VERTICAL = 0x40000000;
 const FLIP_DIAGONAL = 0x20000000;
 const ELLIPSE_SEGMENTS = 32;
 const POLYLINE_COLLISION_WIDTH = 4;
+const HEX_COLOR_PATTERN = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const MOVING_COORDINATE_PROPERTIES = [
   "first_x",
   "last_x",
@@ -35,6 +36,15 @@ function normalizeName(value = "") {
 
 function isDoorObject(object) {
   return normalizeName(object.type) === "door" || normalizeName(object.name) === "door";
+}
+
+function validateDoorColor(door) {
+  const { color } = door.properties;
+  if (color !== undefined && (typeof color !== "string" || !HEX_COLOR_PATTERN.test(color))) {
+    throw new Error(
+      `Tiled door "${door.name || door.id}" has an invalid color property. Use a hex color such as #d8c6ce.`,
+    );
+  }
 }
 
 function isClimbableObject(object) {
@@ -667,11 +677,18 @@ export class TiledMapLoader {
       bounds.right = worldBounds.x + worldBounds.width;
       bounds.bottom = worldBounds.y + worldBounds.height;
     }
-    const collisionDoors = getLayerObjects(
-      layers,
-      "Collision",
-      (object) => isDoorObject(object) && object.width > 0 && object.height > 0,
-    );
+    const collisionDoors = [
+      ...getLayerObjects(
+        layers,
+        "Collision",
+        (object) => isDoorObject(object) && object.width > 0 && object.height > 0,
+      ),
+      ...getLayerObjects(
+        layers,
+        "DoorsCollision",
+        (object) => isDoorObject(object) && object.width > 0 && object.height > 0,
+      ),
+    ];
     const interactableDoors = getLayerObjects(
       layers,
       "Interactables",
@@ -713,6 +730,9 @@ export class TiledMapLoader {
       ),
       ...collisionDoors.map((object) => ({ ...object, type: "Door" })),
     ];
+    for (const door of interactables) {
+      if (door.type === "Door") validateDoorColor(door);
+    }
     const climbables = [
       ...getLayerObjects(
         layers,

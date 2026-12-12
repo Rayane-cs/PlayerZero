@@ -34,12 +34,18 @@
                  "properties":
                     {
                      "lockedUntilBossDefeated":true,
-                     "targetScene":"LobbyScene"
+                     "targetScene":"LobbyScene",
+                     "trigerKey":"E",
+                     "message":"to lobby",
+                     "color":"#D9A441"
                     },
                  "propertytypes":
                     {
                      "lockedUntilBossDefeated":"bool",
-                     "targetScene":"string"
+                     "targetScene":"string",
+                     "trigerKey":"string",
+                     "message":"string",
+                     "color":"string"
                     },
                  "rotation":0,
                  "type":"Door",
