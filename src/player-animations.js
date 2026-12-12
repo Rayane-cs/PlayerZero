@@ -221,6 +221,27 @@ function animation(frames, fps, loop, sheet = SPRITE_SHEET) {
   return { ...sheet, fps, loop, frames };
 }
 
+function kimiAnimation(
+  fileName,
+  columns,
+  rows,
+  fps,
+  loop,
+  totalFrames = columns * rows,
+) {
+  const sheet = {
+    assetUrl: `/assets/sprites/kimi/${fileName}`,
+    imageWidth: 2720,
+    imageHeight: 1530,
+    columns,
+    rows,
+    frameWidth: Math.floor(2720 / columns),
+    frameHeight: Math.floor(1530 / rows),
+    frameLayout: "grid",
+  };
+  return animation(gridFrames(sheet).slice(0, totalFrames), fps, loop, sheet);
+}
+
 const idle = gridFrames(IDLE_SPRITE_SHEET);
 const walk = gridFrames(WALK_SPRITE_SHEET);
 const attack = gridFrames(ATTACK_SPRITE_SHEET); // 6x4, 24 frames, row-major
@@ -245,6 +266,25 @@ const lookDown = gridFrames(LOOK_DOWN_SPRITE_SHEET);
 const DASH_ANIMATION_FPS = 75;
 const HEAL_ANIMATION_FPS = 12;
 
+const kimiIdle = kimiAnimation("kimi-idle-6x4.png", 6, 4, 8, true);
+const kimiWalk = kimiAnimation("kimi-walk-6x2.png", 6, 2, 12, true);
+const kimiRun = kimiAnimation("kimi-run-6x2.png", 6, 2, 15, true);
+// The dash sheet contains 24 frames in four rows despite the "6x2" filename.
+const kimiDash = kimiAnimation("kimi-dash-6x2.png", 6, 4, DASH_ANIMATION_FPS, false);
+const kimiAirdash = kimiAnimation("kimi-airdash-6x2.png", 6, 2, 75, false);
+const kimiJump = kimiAnimation("kimi-jump-4x4.png", 4, 4, 20, false);
+const kimiJumpAscent = kimiAnimation("kimi-jump-ascent-5x2.png", 5, 2, 12, true);
+const kimiMidair = kimiAnimation("kimi-midair-5x2.png", 5, 2, 12, true);
+const kimiFall = kimiAnimation("kimi-fall-5x2.png", 5, 2, 12, true);
+const kimiLand = kimiAnimation("kimi-land-4x2.png", 4, 2, 20, false);
+const kimiAttack = kimiAnimation("kimi-vertical-slash-6x4.png", 6, 4, 75, false);
+const kimiHeal = kimiAnimation("kim-healing-6x5.png", 6, 5, HEAL_ANIMATION_FPS, false);
+const kimiDownAttack = kimiAnimation("kimi-downattack-5x2.png", 5, 2, 20, false);
+const kimiDamage = kimiAnimation("kimi-damage-4x2.png", 4, 2, 13, false);
+const kimiDeath = kimiAnimation("kimi-death-4x4.png", 4, 4, 25, false);
+const kimiLookUp = kimiAnimation("kimi_looking_upward_4x2.png", 4, 2, 8, true);
+const kimiLookDown = kimiAnimation("kimi_looking_downward_4x2.png", 4, 2, 8, true);
+
 export const PLAYER_ANIMATIONS = {
   "character-one": {
     idle: animation(idle, 8, true, IDLE_SPRITE_SHEET),
@@ -267,6 +307,27 @@ export const PLAYER_ANIMATIONS = {
     death: animation(death, 25, false, DEATH_SPRITE_SHEET),
     lookUp: animation(lookUp, 8, true, LOOK_UP_SPRITE_SHEET),
     lookDown: animation(lookDown, 8, true, LOOK_DOWN_SPRITE_SHEET),
+  },
+  "character-two": {
+    idle: kimiIdle,
+    walk: kimiWalk,
+    run: kimiRun,
+    dash: kimiDash,
+    airdash: kimiAirdash,
+    jump: kimiJump,
+    jumpAscent: kimiJumpAscent,
+    midair: kimiMidair,
+    fall: kimiFall,
+    land: kimiLand,
+    attack: kimiAttack,
+    niro_vertical_slash: kimiAttack,
+    heal: kimiHeal,
+    downAttack: kimiDownAttack,
+    climb: animation(kimiIdle.frames.slice(0, 6), 8, true, kimiIdle),
+    damage: kimiDamage,
+    death: kimiDeath,
+    lookUp: kimiLookUp,
+    lookDown: kimiLookDown,
   },
 };
 

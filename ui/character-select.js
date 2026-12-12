@@ -217,7 +217,7 @@ export function createCharacterSelect({
     spriteLoaded = false;
     startButton.disabled = true;
     renderer
-      .loadPlayerSprite(character.spriteUrl)
+      .loadPlayerSprite(character.spriteUrl, character.id)
       .then(() => {
         if (request !== spriteRequest) return;
         spriteLoaded = true;

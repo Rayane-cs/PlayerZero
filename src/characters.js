@@ -4,11 +4,15 @@ export const CHARACTERS = [
     label: "Niro",
     spriteUrl: "/assets/sprites/niro-idle-6x4.png",
   },
+  {
+    id: "character-two",
+    label: "Kimi",
+    spriteUrl: "/assets/sprites/kimi/kimi-idle-6x4.png",
+  },
 ];
 
 export const CHARACTER_SLOTS = [
-  CHARACTERS[0],
-  { label: "Coming soon", locked: true },
+  ...CHARACTERS,
   { label: "Coming soon", locked: true },
   { label: "Coming soon", locked: true },
 ];

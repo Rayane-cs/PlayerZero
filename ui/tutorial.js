@@ -218,7 +218,7 @@ export function createTutorial({
   let previewStopped = false;
 
   previewRenderer
-    .loadPlayerSprite(character.spriteUrl)
+    .loadPlayerSprite(character.spriteUrl, character.id)
     .then(() => {
       spriteLoaded = true;
       previewStatus.textContent = "";

@@ -114,13 +114,24 @@ export class Renderer {
     this.resize();
   }
 
-  loadPlayerSprite(url = PLAYER_SPRITE_URL) {
+  loadPlayerSprite(
+    url = PLAYER_SPRITE_URL,
+    characterId = "character-one",
+    includeBossAnimations = false,
+  ) {
     const request = (this.playerSpriteRequest || 0) + 1;
     this.playerSpriteRequest = request;
+    const characterAnimations = PLAYER_ANIMATIONS[characterId];
+    if (!characterAnimations) {
+      throw new Error(`Player animation set is not defined for ${characterId}.`);
+    }
+    const animationSets = includeBossAnimations
+      ? [characterAnimations, PLAYER_ANIMATIONS["character-one"]]
+      : [characterAnimations];
     const urls = [
       ...new Set([
         url,
-        ...Object.values(PLAYER_ANIMATIONS)
+        ...animationSets
           .flatMap((animations) => Object.values(animations))
           .map((animation) => animation.assetUrl)
           .filter(Boolean),
