@@ -1,18 +1,78 @@
 {
   "assets": [
     {
-      "file": "health-stamina-atlas.png",
+      "file": "w1/mataha-health-stamina-source.png",
       "size": "1365x768",
       "source": {
         "kind": "user-provided-attachment",
-        "reference": "HUD request attachment",
+        "reference": "Player-supplied World 1 HUD image",
         "license": "Not specified"
       },
-      "approval": "Provided by user; rights verification pending",
+      "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true
     },
     {
-      "file": "../../../public/assets/sprites/niro-healing-6x5.png",
+      "file": "w1/mataha-frame.png",
+      "size": "1225x371",
+      "derivedFrom": "w1/mataha-health-stamina-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "World 1 frame with dynamic icon cells removed",
+        "license": "Inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w1/mataha-health-full.png",
+      "size": "150x140",
+      "derivedFrom": "w1/mataha-health-stamina-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped full-health scarab state",
+        "license": "Inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w1/mataha-health-depleted.png",
+      "size": "150x140",
+      "derivedFrom": "w1/mataha-health-stamina-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped depleted-health scarab state",
+        "license": "Inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w1/mataha-stamina-full.png",
+      "size": "140x180",
+      "derivedFrom": "w1/mataha-health-stamina-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped full-stamina crystal state",
+        "license": "Inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w1/mataha-stamina-depleted.png",
+      "size": "140x180",
+      "derivedFrom": "w1/mataha-health-stamina-source.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped depleted-stamina crystal state",
+        "license": "Inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w2/health-stamina-atlas.png",
       "size": "2720x1530",
       "source": {
         "kind": "user-provided-attachment",
@@ -23,61 +83,83 @@
       "technical_checks_passed": true
     },
     {
-      "file": "health-full.png",
-      "size": "138x224",
-      "derivedFrom": "health-stamina-atlas.png",
+      "file": "w2/rose-city-hud-source.png",
+      "size": "1365x768",
+      "source": {
+        "kind": "user-provided-attachment",
+        "reference": "HUD request attachment",
+        "license": "Not specified"
+      },
+      "approval": "Provided by user; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "w2/rose-city-frame.png",
+      "size": "1225x371",
+      "derivedFrom": "w2/rose-city-hud-source.png",
       "source": {
         "kind": "derived",
-        "reference": "Cropped from health-stamina-atlas.png",
+        "reference": "Cropped frame with the symbol slots separated",
         "license": "Not specified; inherited from source attachment"
       },
       "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true
     },
     {
-      "file": "health-depleted.png",
-      "size": "135x224",
-      "derivedFrom": "health-stamina-atlas.png",
+      "file": "w2/rose-heart-full.png",
+      "size": "150x140",
+      "derivedFrom": "w2/rose-city-hud-source.png",
       "source": {
         "kind": "derived",
-        "reference": "Cropped from health-stamina-atlas.png",
+        "reference": "Cropped filled rose symbol",
         "license": "Not specified; inherited from source attachment"
       },
       "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true
     },
     {
-      "file": "stamina-full.png",
-      "size": "138x198",
-      "derivedFrom": "health-stamina-atlas.png",
+      "file": "w2/rose-heart-empty.png",
+      "size": "150x140",
+      "derivedFrom": "w2/rose-city-hud-source.png",
       "source": {
         "kind": "derived",
-        "reference": "Cropped from health-stamina-atlas.png",
+        "reference": "Cropped depleted rose symbol",
         "license": "Not specified; inherited from source attachment"
       },
       "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true
     },
     {
-      "file": "stamina-depleted.png",
-      "size": "123x198",
-      "derivedFrom": "health-stamina-atlas.png",
+      "file": "w2/turquoise-crystal-full.png",
+      "size": "140x180",
+      "derivedFrom": "w2/rose-city-hud-source.png",
       "source": {
         "kind": "derived",
-        "reference": "Cropped from health-stamina-atlas.png",
+        "reference": "Cropped filled turquoise crystal",
         "license": "Not specified; inherited from source attachment"
       },
       "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true
     },
     {
-      "file": "healing-effect.png",
-      "size": "350x250",
-      "derivedFrom": "health-stamina-atlas.png",
+      "file": "w2/turquoise-crystal-empty.png",
+      "size": "140x180",
+      "derivedFrom": "w2/rose-city-hud-source.png",
       "source": {
         "kind": "derived",
-        "reference": "Cropped from health-stamina-atlas.png",
+        "reference": "Cropped depleted turquoise crystal",
         "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../../public/assets/sprites/niro-healing-6x5.png",
+      "size": "2720x1530",
+      "source": {
+        "kind": "user-provided-attachment",
+        "reference": "Player request attachment",
+        "license": "Not specified"
       },
       "approval": "Integrated; rights verification pending",
       "technical_checks_passed": true

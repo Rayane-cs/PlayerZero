@@ -1,0 +1,395 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  applyEncounterContactDamage,
+  createMatahaEncounters,
+  resolveMatahaAttacks,
+  updateMatahaEncounters,
+} from "../src/engine/MatahaEncounters.js";
+import { getPlayerSwordCollisionShape } from "../src/engine/CombatHitboxes.js";
+import { TiledMapLoader } from "../src/engine/TiledMapLoader.js";
+import {
+  createRosethornMatriarch,
+  updateRosethornMatriarch,
+} from "../src/engine/enemies/rosethorn-matriarch.js";
+
+function createSpawn(overrides = {}) {
+  return {
+    id: 1,
+    name: "ThornbloomStalker",
+    type: "ThornbloomStalker",
+    x: 100,
+    y: 100,
+    width: 80,
+    height: 60,
+    properties: {
+      enemyType: "ThornbloomStalker",
+      health: 2,
+      damage: 1,
+      moving: 1,
+      a: 100,
+      b: 200,
+      fieldID: 3,
+      attackFieldID: 4,
+    },
+    collisionShapes: [{ id: 1, x: 100, y: 100, width: 80, height: 60 }],
+    fieldShapes: [{ id: 3, x: 80, y: 80, width: 240, height: 100 }],
+    attackFieldShapes: [{ id: 4, x: 120, y: 80, width: 120, height: 100 }],
+    ...overrides,
+  };
+}
+
+test("patrol movement carries linked collision and field shapes", () => {
+  const [enemy] = createMatahaEncounters([createSpawn()]);
+  const player = { x: 800, y: 100, width: 40, height: 60 };
+
+  updateMatahaEncounters([enemy], player, 0.5);
+
+  assert.equal(enemy.state, "patrol");
+  assert.equal(enemy.x, 136);
+  assert.equal(enemy.collisionShapes[0].x, 136);
+  assert.equal(enemy.fieldShapes[0].x, 116);
+  assert.equal(enemy.attackFieldShapes[0].x, 156);
+});
+
+test("field detection starts an attack that damages the player once", () => {
+  const [enemy] = createMatahaEncounters([
+    createSpawn({
+      properties: { ...createSpawn().properties, moving: 0 },
+    }),
+  ]);
+  const player = {
+    x: 135,
+    y: 100,
+    width: 40,
+    height: 60,
+    damageTime: 0,
+    takeDamage(damage) {
+      this.damageTime = 0.5;
+      this.health = (this.health || 7) - damage;
+      return damage;
+    },
+  };
+
+  updateMatahaEncounters([enemy], player, 0.01);
+  assert.equal(enemy.state, "attack");
+  updateMatahaEncounters([enemy], player, 0.6);
+  assert.equal(enemy.attackHitPending, true);
+
+  assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
+  assert.equal(player.health, 6);
+  assert.equal(enemy.attackHitPending, false);
+  assert.equal(applyEncounterContactDamage(player, [enemy], 1100), 0);
+  assert.equal(player.health, 6);
+});
+
+test("the attack field starts attacks and defines their damage area", () => {
+  const [enemy] = createMatahaEncounters([
+    createSpawn({
+      properties: { ...createSpawn().properties, moving: 0 },
+      fieldShapes: [{ id: 3, x: 80, y: 80, width: 400, height: 100 }],
+      attackFieldShapes: [{ id: 4, x: 280, y: 80, width: 100, height: 100 }],
+    }),
+  ]);
+  const player = {
+    x: 300,
+    y: 100,
+    width: 40,
+    height: 60,
+    damageTime: 0,
+    takeDamage(damage) {
+      return damage;
+    },
+  };
+
+  updateMatahaEncounters([enemy], player, 0.01);
+  assert.equal(enemy.state, "attack");
+  updateMatahaEncounters([enemy], player, 0.6);
+  assert.equal(enemy.attackHitPending, true);
+  assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
+  assert.equal(enemy.attackHitPending, false);
+
+  player.x = 100;
+  enemy.attackHitPending = true;
+  assert.equal(applyEncounterContactDamage(player, [enemy], 2000), 0);
+});
+
+test("aggro field alone makes the stalker chase without attacking", () => {
+  const [enemy] = createMatahaEncounters([
+    createSpawn({
+      properties: { ...createSpawn().properties, moving: 0 },
+      fieldShapes: [{ id: 3, x: 80, y: 80, width: 500, height: 100 }],
+      attackFieldShapes: [{ id: 4, x: 400, y: 80, width: 100, height: 100 }],
+    }),
+  ]);
+  const player = { x: 150, y: 100, width: 40, height: 60 };
+
+  updateMatahaEncounters([enemy], player, 0.1);
+
+  assert.equal(enemy.state, "chase");
+  assert.equal(enemy.attackHitPending, false);
+});
+
+test("Rosethorn Matriarch alternates melee and throw attacks", () => {
+  const enemy = createRosethornMatriarch({
+    id: 148,
+    enemyType: "RosethornMatriarch",
+    active: true,
+    x: 4970,
+    y: 1399,
+    width: 156,
+    height: 230,
+    properties: { moving: 1, a: 5768, b: 4970, health: 4 },
+    collisionShapes: [{ id: 148, x: 4970, y: 1399, width: 156, height: 230 }],
+    fieldShapes: [{ id: 149, x: 4194, y: 1040, width: 1752, height: 664 }],
+    attackFieldShapes: [{ id: 150, x: 4880, y: 1370, width: 378, height: 255 }],
+  });
+  const player = { x: 4920, y: 1399, width: 40, height: 100 };
+
+  updateRosethornMatriarch(enemy, player, 0.01);
+  assert.equal(enemy.state, "vineSlash");
+
+  enemy.attackCooldown = 0;
+  enemy.state = "chase";
+  enemy.stateTime = 0;
+  player.x = 4500;
+  updateRosethornMatriarch(enemy, player, 0.01);
+  assert.equal(enemy.state, "throwAttack");
+});
+
+test("player attacks reduce configured hit health and play the death animation", () => {
+  const player = {
+    x: 100,
+    y: 100,
+    width: 60,
+    height: 100,
+    facing: 1,
+    characterId: "character-one",
+    animation: "attack",
+    animationTime: 0.1,
+    attackTime: 0.2,
+    attackId: 1,
+  };
+  const collisionShape = getPlayerSwordCollisionShape(player);
+  assert.ok(collisionShape);
+
+  const [enemy] = createMatahaEncounters([
+    createSpawn({
+      properties: { ...createSpawn().properties, moving: 0, health: 2 },
+      collisionShapes: [collisionShape],
+      fieldShapes: [{ id: 3, x: 1000, y: 1000, width: 100, height: 100 }],
+      attackFieldShapes: [{ id: 4, x: 1000, y: 1000, width: 100, height: 100 }],
+    }),
+  ]);
+
+  assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
+  assert.equal(enemy.health, 1);
+  assert.equal(enemy.state, "damage");
+  assert.equal(resolveMatahaAttacks(player, [enemy]), 0);
+
+  player.attackId = 2;
+  assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
+  assert.equal(enemy.health, 0);
+  assert.equal(enemy.state, "death");
+  assert.equal(enemy.dying, true);
+
+  updateMatahaEncounters([enemy], player, 1);
+  assert.equal(enemy.active, false);
+});
+
+test("Tiled Matriarch fields need no custom properties", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 20,
+    height: 20,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    properties: { worldId: "world-02-rose-city" },
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        properties: { room: 1 },
+        objects: [
+          { id: 1, name: "PlayerSpawn", type: "PlayerSpawn", x: 10, y: 20 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "enemy",
+        objects: [
+          {
+            id: 148,
+            name: "RosethornMatriarch",
+            type: "RosethornMatriarch",
+            x: 4970,
+            y: 1399,
+            width: 156,
+            height: 230,
+            properties: {
+              moving: 1,
+              a: 5768,
+              b: 4970,
+              health: 4,
+              fieldID: 149,
+              attackFieldID: 150,
+            },
+          },
+          {
+            id: 149,
+            name: "RosethornMatriarchField",
+            type: "RosethornMatriarchField",
+            ellipse: true,
+            x: 4194,
+            y: 1040,
+            width: 1752,
+            height: 664,
+          },
+          {
+            id: 150,
+            name: "AttackField",
+            type: "RosethornMatriarchAttackField",
+            x: 4880,
+            y: 1370,
+            width: 378,
+            height: 255,
+          },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const tiledMap = await new TiledMapLoader().load("/room-1.json");
+    assert.equal(tiledMap.enemySpawns.length, 1);
+    assert.equal(tiledMap.enemySpawns[0].properties.enemyType, "RosethornMatriarch");
+    assert.equal(tiledMap.enemySpawns[0].fieldShapes[0].id, 149);
+    assert.equal(tiledMap.enemySpawns[0].attackFieldShapes[0].id, 150);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("Tiled links stalker shapes without making its moving flag a platform", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 20,
+    height: 20,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    properties: { worldId: "world-02-rose-city" },
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        properties: { room: 1 },
+        objects: [
+          { id: 1, name: "PlayerSpawn", type: "PlayerSpawn", x: 10, y: 20 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "enemy",
+        objects: [
+          {
+            id: 4,
+            name: "ThornbloomStalker",
+            type: "ThornbloomStalker",
+            x: 100,
+            y: 100,
+            width: 80,
+            height: 60,
+            properties: {
+              moving: 1,
+              a: 100,
+              b: 200,
+              fieldID: 3,
+              attackFieldID: 5,
+              health: 3,
+            },
+          },
+          {
+            id: 3,
+            name: "ThornbloomStalkerField",
+            type: "ThornbloomStalkerField",
+            ellipse: true,
+            x: 50,
+            y: 50,
+            width: 200,
+            height: 100,
+          },
+          {
+            id: 5,
+            name: "AttackField",
+            type: "ThornbloomStalkerAttackField",
+            x: 100,
+            y: 100,
+            width: 100,
+            height: 100,
+          },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "Collision",
+        objects: [
+          { id: 10, name: "ground", type: "ground", x: 0, y: 200, width: 500, height: 40 },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const tiledMap = await new TiledMapLoader().load("/room-1.json");
+
+    assert.equal(tiledMap.enemySpawns.length, 1);
+    assert.equal(tiledMap.enemySpawns[0].properties.enemyType, "ThornbloomStalker");
+    assert.equal(tiledMap.enemySpawns[0].collisionShapes[0].id, 4);
+    assert.equal(tiledMap.enemySpawns[0].fieldShapes[0].id, 3);
+    assert.equal(tiledMap.enemySpawns[0].fieldShapes[0].points.length, 32);
+    assert.equal(tiledMap.enemySpawns[0].attackFieldShapes[0].id, 5);
+    assert.deepEqual(tiledMap.collisionRects.map(({ id }) => id), [10]);
+    assert.equal(tiledMap.movingObjects.length, 0);
+
+    mapData.layers[1].objects[0].properties.fieldID = 10;
+    await assert.rejects(
+      new TiledMapLoader().load("/room-1.json"),
+      /fieldID 10 must reference a ThornbloomStalkerField shape/,
+    );
+    mapData.layers[1].objects[0].properties.fieldID = 3;
+    mapData.layers[1].objects[0].properties.attackFieldID = 3;
+    await assert.rejects(
+      new TiledMapLoader().load("/room-1.json"),
+      /separate fieldID and attackFieldID shapes/,
+    );
+    mapData.layers[1].objects[0].properties.attackFieldID = 10;
+    await assert.rejects(
+      new TiledMapLoader().load("/room-1.json"),
+      /attackFieldID 10 must reference an AttackField shape/,
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});

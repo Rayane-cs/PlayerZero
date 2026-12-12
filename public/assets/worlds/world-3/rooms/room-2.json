@@ -49,10 +49,16 @@
                   "id": 5,
                   "name": "door-to-room-1",
                   "properties": {
-                    "destination_room": 1
+                    "destination_room": 1,
+                    "trigerKey": "E",
+                    "message": "to room 1",
+                    "color": "#82aeca"
                   },
                   "propertytypes": {
-                    "destination_room": "int"
+                    "destination_room": "int",
+                    "trigerKey": "string",
+                    "message": "string",
+                    "color": "string"
                   },
                   "rotation": 0,
                   "type": "Door",
@@ -66,10 +72,16 @@
                   "id": 6,
                   "name": "door-to-lobby",
                   "properties": {
-                    "targetScene": "LobbyScene"
+                    "targetScene": "LobbyScene",
+                    "trigerKey": "E",
+                    "message": "to lobby",
+                    "color": "#82aeca"
                   },
                   "propertytypes": {
-                    "targetScene": "string"
+                    "targetScene": "string",
+                    "trigerKey": "string",
+                    "message": "string",
+                    "color": "string"
                   },
                   "rotation": 0,
                   "type": "Door",

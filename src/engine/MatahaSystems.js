@@ -1,3 +1,6 @@
+// shortcut: shared speed; add per-object speed when routes need tuning.
+const DEFAULT_MOVING_PLATFORM_SPEED = 100;
+
 function isStandingOn(player, platform) {
   return (
     player.grounded &&
@@ -6,19 +9,83 @@ function isStandingOn(player, platform) {
   );
 }
 
+function createPropertyMovingPlatforms(tiledMap) {
+  const tilesByObjectId = new Map();
+  for (const layer of tiledMap.layers) {
+    for (const tile of layer.tileObjects || []) {
+      tilesByObjectId.set(tile.objectId, tile);
+    }
+  }
+  const collisionShapesById = new Map();
+  for (const shape of tiledMap.collisionRects) {
+    if (!collisionShapesById.has(shape.id)) {
+      collisionShapesById.set(shape.id, []);
+    }
+    collisionShapesById.get(shape.id).push(shape);
+  }
+  return tiledMap.movingObjects.map((object) => {
+    const properties = object.properties;
+    const asset = tilesByObjectId.get(object.id) || object;
+    const collisionShapes =
+      collisionShapesById.get(properties.collision) || [];
+    const firstX = properties.first_x;
+    const firstY = properties.first_y;
+    const lastX = properties.last_x;
+    const lastY = properties.last_y;
+    const pathLength = Math.hypot(lastX - firstX, lastY - firstY);
+    const anchor = asset.objectOrigin || asset;
+    const distanceToFirst = Math.hypot(anchor.x - firstX, anchor.y - firstY);
+    const distanceToLast = Math.hypot(anchor.x - lastX, anchor.y - lastY);
+    const startsAtLast = distanceToLast < distanceToFirst;
+
+    return {
+      kind: "property-moving",
+      firstX,
+      firstY,
+      lastX,
+      lastY,
+      positionX: startsAtLast ? lastX : firstX,
+      positionY: startsAtLast ? lastY : firstY,
+      distance: startsAtLast ? pathLength : 0,
+      speed: DEFAULT_MOVING_PLATFORM_SPEED,
+      representations: [asset, ...collisionShapes],
+      collisionShapes,
+      active: true,
+    };
+  });
+}
+
+function translateRepresentation(object, moveX, moveY) {
+  object.x += moveX;
+  object.y += moveY;
+  if (object.objectOrigin) {
+    object.objectOrigin.x += moveX;
+    object.objectOrigin.y += moveY;
+  }
+  if (object.points) {
+    for (const point of object.points) {
+      point.x += moveX;
+      point.y += moveY;
+    }
+  }
+}
+
 export function createDynamicPlatforms(tiledMap) {
   return [
-    ...tiledMap.movingPlatforms.map((object) => ({
-      ...object,
-      properties: object.properties,
-      kind: "moving",
-      startX: object.x,
-      startY: object.y,
-      targetX: object.properties.endX,
-      targetY: object.properties.endY,
-      speed: object.properties.speed,
-      active: true,
-    })),
+    ...createPropertyMovingPlatforms(tiledMap),
+    ...tiledMap.movingPlatforms
+      .filter((object) => object.properties.moving !== 1)
+      .map((object) => ({
+        ...object,
+        properties: object.properties,
+        kind: "moving",
+        startX: object.x,
+        startY: object.y,
+        targetX: object.properties.endX,
+        targetY: object.properties.endY,
+        speed: object.properties.speed,
+        active: true,
+      })),
     ...tiledMap.temporaryPlatforms.map((object) => ({
       ...object,
       properties: object.properties,
@@ -38,7 +105,38 @@ export function updateDynamicPlatforms(platforms, collisionRects, player, deltaM
   const deltaSeconds = deltaMilliseconds / 1000;
 
   for (const platform of platforms) {
-    const standing = platform.active && isStandingOn(player, platform);
+    const standing =
+      platform.active &&
+      (platform.kind === "property-moving"
+        ? platform.collisionShapes.some((shape) => isStandingOn(player, shape))
+        : isStandingOn(player, platform));
+    if (platform.kind === "property-moving") {
+      const pathX = platform.lastX - platform.firstX;
+      const pathY = platform.lastY - platform.firstY;
+      const pathLength = Math.hypot(pathX, pathY);
+      if (pathLength === 0) continue;
+
+      platform.distance =
+        (platform.distance + platform.speed * deltaSeconds) % (pathLength * 2);
+      const distanceFromStart =
+        platform.distance <= pathLength
+          ? platform.distance
+          : pathLength * 2 - platform.distance;
+      const nextX = platform.firstX + (pathX / pathLength) * distanceFromStart;
+      const nextY = platform.firstY + (pathY / pathLength) * distanceFromStart;
+      const moveX = nextX - platform.positionX;
+      const moveY = nextY - platform.positionY;
+      for (const object of platform.representations) {
+        translateRepresentation(object, moveX, moveY);
+      }
+      platform.positionX = nextX;
+      platform.positionY = nextY;
+      if (standing) {
+        player.x += moveX;
+        player.y += moveY;
+      }
+      continue;
+    }
     if (platform.kind === "temporary") {
       if (standing && platform.state === "ready") {
         platform.state = "countdown";

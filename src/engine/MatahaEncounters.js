@@ -3,6 +3,18 @@ import {
   createScorpionEnemy,
   updateScorpionEnemy,
 } from "./enemies/scorpion.js";
+import {
+  createThornbloomStalker,
+  startThornbloomStalkerDamage,
+  startThornbloomStalkerDeath,
+  updateThornbloomStalker,
+} from "./enemies/thornbloom-stalker.js";
+import {
+  createRosethornMatriarch,
+  startRosethornMatriarchDamage,
+  startRosethornMatriarchDeath,
+  updateRosethornMatriarch,
+} from "./enemies/rosethorn-matriarch.js";
 
 function numberProperty(object, name, fallback) {
   const value = Number(object.properties[name]);
@@ -33,13 +45,29 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
         lastHitAttackId: -1,
         active: true,
       };
-      return enemy.enemyType === "Scorpion" ? createScorpionEnemy(enemy) : enemy;
+      if (enemy.enemyType === "Scorpion") return createScorpionEnemy(enemy);
+      if (enemy.enemyType === "ThornbloomStalker") {
+        return createThornbloomStalker(enemy);
+      }
+      if (enemy.enemyType === "RosethornMatriarch") {
+        return createRosethornMatriarch(enemy);
+      }
+      return enemy;
     });
 }
 
 export function updateMatahaEncounters(enemies, player, deltaSeconds) {
   for (const enemy of enemies) {
     if (!enemy.active) continue;
+
+    if (enemy.enemyType === "ThornbloomStalker") {
+      updateThornbloomStalker(enemy, player, deltaSeconds);
+      continue;
+    }
+    if (enemy.enemyType === "RosethornMatriarch") {
+      updateRosethornMatriarch(enemy, player, deltaSeconds);
+      continue;
+    }
 
     if (enemy.dying) {
       enemy.fadeTime = Math.max(0, enemy.fadeTime - deltaSeconds);
@@ -100,20 +128,35 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
   for (const enemy of enemies) {
     if (
       !enemy.active ||
+      enemy.dying ||
       enemy.lastHitAttackId === player.attackId ||
       (enemy.enemyType === "Guardian" && enemy.state !== "recover") ||
-      !hitboxesOverlap(attack, enemy)
+      !(enemy.enemyType === "ThornbloomStalker" || enemy.enemyType === "RosethornMatriarch"
+        ? enemy.collisionShapes.some((shape) => hitboxesOverlap(attack, shape))
+        : hitboxesOverlap(attack, enemy))
     ) {
       continue;
     }
 
     enemy.lastHitAttackId = player.attackId;
     enemy.health = Math.max(0, enemy.health - 1);
-    enemy.damageTime = 0.15; // white flash duration
+    if (enemy.enemyType === "ThornbloomStalker") {
+      startThornbloomStalkerDamage(enemy);
+    } else if (enemy.enemyType === "RosethornMatriarch") {
+      startRosethornMatriarchDamage(enemy);
+    } else {
+      enemy.damageTime = 0.15; // white flash duration
+    }
     hits += 1;
     if (enemy.health === 0) {
-      enemy.dying = true;
-      enemy.fadeTime = ENEMY_FADE_DURATION;
+      if (enemy.enemyType === "ThornbloomStalker") {
+        startThornbloomStalkerDeath(enemy);
+      } else if (enemy.enemyType === "RosethornMatriarch") {
+        startRosethornMatriarchDeath(enemy);
+      } else {
+        enemy.dying = true;
+        enemy.fadeTime = ENEMY_FADE_DURATION;
+      }
     }
   }
 
@@ -121,11 +164,32 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
 }
 
 export function applyEncounterContactDamage(player, enemies, time) {
-  if (player.damageTime > 0) return 0;
-
   for (const enemy of enemies) {
+    if (!enemy.active) continue;
+
     if (
-      !enemy.active ||
+      enemy.enemyType === "ThornbloomStalker" ||
+      enemy.enemyType === "RosethornMatriarch"
+    ) {
+      if (!enemy.attackHitPending) continue;
+      enemy.attackHitPending = false;
+      if (
+        player.damageTime > 0 ||
+        time < enemy.nextDamageTime ||
+        !(enemy.enemyType === "RosethornMatriarch" && enemy.state === "throwAttack"
+          ? enemy.fieldShapes.some((shape) => hitboxesOverlap(player, shape))
+          : enemy.attackFieldShapes.some((shape) => hitboxesOverlap(player, shape)))
+      ) {
+        continue;
+      }
+      enemy.nextDamageTime = time + 900;
+      const knockbackX =
+        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+      return player.takeDamage(enemy.damage, knockbackX, -200);
+    }
+
+    if (player.damageTime > 0) continue;
+    if (
       (enemy.enemyType === "Guardian" && enemy.state !== "charge") ||
       time < enemy.nextDamageTime ||
       !player.overlaps(enemy)

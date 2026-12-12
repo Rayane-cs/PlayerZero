@@ -160,6 +160,7 @@ export class Game {
     this.healthStaminaHUD = new HealthStaminaHUD(this.gameScreen, {
       maxHealth: this.player.maxHealth,
       maxStamina: this.player.maxStamina,
+      worldId: SCENES[initialScene] ? SCENES[initialScene].worldId : undefined,
     });
     this.doorPrompt = null;
     this.isLobby = false;
@@ -361,13 +362,16 @@ export class Game {
       );
     }
     if (
-      sceneName === "World1Scene" &&
-      tiledMap.roomId === 1
+      tiledMap.roomId === 1 &&
+      (sceneName === "World1Scene" || sceneName === "World2Scene")
     ) {
-      if (tiledMap.interactables.some((object) => object.type === "Guard")) {
+      if (
+        sceneName === "World1Scene" &&
+        tiledMap.interactables.some((object) => object.type === "Guard")
+      ) {
         await this.renderer.loadGuardNpcSprite();
       }
-      await this.renderer.loadRoom1Assets();
+      await this.renderer.loadRoom1Assets(scene.worldId);
     }
     if (
       sceneName === "World1Scene" &&
@@ -377,6 +381,20 @@ export class Game {
       )
     ) {
       await this.renderer.loadScorpionSprite();
+    }
+    if (
+      tiledMap.enemySpawns.some(
+        (spawn) => spawn.properties.enemyType === "ThornbloomStalker",
+      )
+    ) {
+      await this.renderer.loadThornbloomStalkerSprites();
+    }
+    if (
+      tiledMap.enemySpawns.some(
+        (spawn) => spawn.properties.enemyType === "RosethornMatriarch",
+      )
+    ) {
+      await this.renderer.loadRosethornMatriarchSprites();
     }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await this.renderer.loadRoom3Assets();
@@ -405,6 +423,7 @@ export class Game {
     this.lobbyUI.setVisible(this.isLobby);
     this.gameScreen.dataset.scene = sceneName;
     this.currentWorldId = scene.worldId;
+    this.healthStaminaHUD.setWorld(scene.worldId);
     this.soundEffects.setBackgroundMusic(
       scene.worldId === "world-01-mataha" ? "world1" : null,
     );
@@ -436,19 +455,34 @@ export class Game {
     );
     this.puzzleProgress = new Map();
     this.dynamicPlatforms = createDynamicPlatforms(tiledMap);
-    this.collisionRects = [
-      ...tiledMap.collisionRects.filter((rect) => {
-        const { properties } = rect;
-        if (
-          properties.requiresTargetId &&
-          this.discoveredQuestTargets.has(properties.requiresTargetId)
-        ) {
-          return false;
+    this.collisionRects = tiledMap.collisionRects.filter((rect) => {
+      const { properties } = rect;
+      if (
+        properties.requiresTargetId &&
+        this.discoveredQuestTargets.has(properties.requiresTargetId)
+      ) {
+        return false;
+      }
+      return !(properties.puzzleId && this.solvedPuzzles.has(properties.puzzleId));
+    });
+    const activeCollisionRects = new Set(this.collisionRects);
+    for (const platform of this.dynamicPlatforms) {
+      if (platform.kind === "property-moving") {
+        platform.collisionShapes = platform.collisionShapes.filter(
+          (shape) =>
+            !tiledMap.collisionRects.includes(shape) ||
+            activeCollisionRects.has(shape),
+        );
+        for (const shape of platform.collisionShapes) {
+          if (activeCollisionRects.has(shape)) continue;
+          this.collisionRects.push(shape);
+          activeCollisionRects.add(shape);
         }
-        return !(properties.puzzleId && this.solvedPuzzles.has(properties.puzzleId));
-      }),
-      ...this.dynamicPlatforms,
-    ];
+      } else if (!activeCollisionRects.has(platform)) {
+        this.collisionRects.push(platform);
+        activeCollisionRects.add(platform);
+      }
+    }
     if (this.currentRoomId === 2 && this.room3BossDefeated) {
       this.removeCollisionByName("room-2-arena-seal");
       this.removeCollisionByName("room-2-exit-to-lobby");
@@ -804,7 +838,8 @@ export class Game {
       (object) => object.type === "InfoPanel" || object.name === "info_panel",
     );
     const enterKey = String(
-      entrance?.properties.interactionKey ||
+      door?.properties.trigerKey ||
+        entrance?.properties.interactionKey ||
         door?.properties.interactionKey ||
         legacyDoor?.properties.interactionKey ||
         "E",
@@ -825,12 +860,14 @@ export class Game {
         x: lockedBossDoor.x + lockedBossDoor.width / 2,
         y: lockedBossDoor.y - 12,
         text: "EXIT SEALED",
+        color: lockedBossDoor.properties.color,
       };
     } else if (transitionDoor || roomTransitionDoor) {
       this.doorPrompt = {
         x: door.x + door.width / 2,
         y: door.y - 12,
-        text: `[${enterKey.toUpperCase()}] TO ENTER`,
+        text: door.properties.message || "",
+        color: door.properties.color,
       };
     } else if (legacyDoor) {
       const locked =
@@ -839,7 +876,8 @@ export class Game {
       this.doorPrompt = {
         x: door.x + door.width / 2,
         y: door.y - 12,
-        text: locked ? "GATE SEALED" : `[${enterKey.toUpperCase()}] TO OPEN`,
+        text: locked ? "GATE SEALED" : door.properties.message || "",
+        color: door.properties.color,
       };
     }
     if (switchObject) {

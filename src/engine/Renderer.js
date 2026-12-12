@@ -16,6 +16,10 @@ import {
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
 } from "./enemies/scorpion.js";
+import { THORNBLOOM_ANIMATIONS } from "./enemies/thornbloom-stalker.js";
+import { renderThornbloomStalker } from "./enemies/thornbloom-stalker-renderer.js";
+import { ROSETHORN_ANIMATIONS } from "./enemies/rosethorn-matriarch.js";
+import { renderRosethornMatriarch } from "./enemies/rosethorn-matriarch-renderer.js";
 import { BossHealthHUD } from "../bosses_hud/menny-health HUD/index.js";
 import {
   ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION,
@@ -33,11 +37,16 @@ import {
 } from "./Room3BossEncounter.js";
 
 const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
-const TILE_CULL_MARGIN_RATIO = 0.3;
+const TILE_CULL_MARGIN_RATIO = 0.5;
 const ROOM1_BACKGROUND_URL =
   "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
 const SCORPION_WALK_SPRITE_URL =
   "/assets/worlds/world-1/enemies/SCORPION/walk.png";
+const ROOM2_BACKGROUND_URL = "/assets/worlds/world-2/assets/room-background.jpg";
+const ROOM1_BACKGROUND_URLS = Object.freeze({
+  "world-01-mataha": ROOM1_BACKGROUND_URL,
+  "world-02-rose-city": ROOM2_BACKGROUND_URL,
+});
 const ROOM3_BACKGROUND_URL = ROOM1_BACKGROUND_URL;
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
   "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
@@ -107,6 +116,8 @@ export class Renderer {
     this.room3BossAnimationSprites = new Map();
     this.room1BackgroundImage = null;
     this.scorpionWalkSprite = null;
+    this.thornbloomStalkerSprites = new Map();
+    this.rosethornMatriarchSprites = new Map();
     this.bossHealthHUD = new BossHealthHUD();
     this.showCollisionBoxes = false;
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -205,6 +216,65 @@ export class Renderer {
     };
   }
 
+  async loadThornbloomStalkerSprites() {
+    const animationEntries = Object.entries(THORNBLOOM_ANIMATIONS);
+    if (animationEntries.every(([name]) => this.thornbloomStalkerSprites.has(name))) {
+      return;
+    }
+
+    const loadedSprites = await Promise.all(
+      animationEntries.map(async ([name, animation]) => {
+        const image = await this.loadImage(
+          animation.assetUrl,
+          `Thornbloom Stalker ${name} animation`,
+        );
+        await image.decode();
+        if (
+          image.naturalWidth !== animation.imageWidth ||
+          image.naturalHeight !== animation.imageHeight ||
+          animation.frameWidth * animation.columns + animation.trailingPadding !==
+            image.naturalWidth ||
+          animation.frameHeight * animation.rows + animation.trailingPadding !==
+            image.naturalHeight
+        ) {
+          throw new Error(
+            `Thornbloom Stalker ${name} sprite sheet has invalid dimensions.`,
+          );
+        }
+        return [
+          name,
+          {
+            image,
+            frameWidth: animation.frameWidth,
+            frameHeight: animation.frameHeight,
+          },
+        ];
+      }),
+    );
+    this.thornbloomStalkerSprites = new Map(loadedSprites);
+  }
+
+  async loadRosethornMatriarchSprites() {
+    const animationEntries = Object.entries(ROSETHORN_ANIMATIONS);
+    if (animationEntries.every(([name]) => this.rosethornMatriarchSprites.has(name))) return;
+    const loadedSprites = await Promise.all(
+      animationEntries.map(async ([name, animation]) => {
+        const image = await this.loadImage(animation.assetUrl, `Rosethorn Matriarch ${name} animation`);
+        await image.decode();
+        if (
+          image.naturalWidth !== animation.imageWidth ||
+          image.naturalHeight !== animation.imageHeight ||
+          animation.frameWidth * animation.columns + animation.trailingPadding !== image.naturalWidth ||
+          animation.frameHeight * animation.rows + animation.trailingPadding !== image.naturalHeight
+        ) {
+          throw new Error(`Rosethorn Matriarch ${name} sprite sheet has invalid dimensions.`);
+        }
+        return [name, { image, frameWidth: animation.frameWidth, frameHeight: animation.frameHeight }];
+      }),
+    );
+    this.rosethornMatriarchSprites = new Map(loadedSprites);
+  }
+
   async loadRoom3Assets() {
     const animationNames = Object.keys(ROOM3_BOSS_SPRITE_ANIMATIONS);
     const [room3Assets] = await Promise.all([
@@ -248,9 +318,13 @@ export class Renderer {
     );
   }
 
-  async loadRoom1Assets() {
+  async loadRoom1Assets(worldId = "world-01-mataha") {
+    const url = ROOM1_BACKGROUND_URLS[worldId];
+    if (!url) {
+      throw new Error(`Room 01 background is not configured for ${worldId}.`);
+    }
     this.room1BackgroundImage = await this.loadImage(
-      ROOM1_BACKGROUND_URL,
+      url,
       "Room 01 background",
     );
     await this.room1BackgroundImage.decode();
@@ -321,10 +395,7 @@ export class Renderer {
     context.clip();
     if (tiledMap.roomId === 2 && tiledMap.worldId === "world-01-mataha") {
       this.renderRoom3Background(worldBounds);
-    } else if (
-      tiledMap.roomId === 1 &&
-      tiledMap.worldId === "world-01-mataha"
-    ) {
+    } else if (tiledMap.roomId === 1 && ROOM1_BACKGROUND_URLS[tiledMap.worldId]) {
       this.renderRoom1Background(worldBounds, camera);
     }
     this.renderMatahaBackdrops(tiledMap);
@@ -534,13 +605,13 @@ export class Renderer {
   renderDoorPrompt(prompt) {
     const context = this.context;
     context.save();
-    context.font = '600 20px "Mideltank", Georgia, serif';
+    context.font = '600 26px "Mideltank", Georgia, serif';
     context.textAlign = "center";
     context.textBaseline = "bottom";
     context.lineWidth = 4;
     context.strokeStyle = "rgba(0, 0, 0, 0.9)";
     context.strokeText(prompt.text, prompt.x, prompt.y);
-    context.fillStyle = "#f0d99b";
+    context.fillStyle = prompt.color ?? "#d8c6ce";
     context.fillText(prompt.text, prompt.x, prompt.y);
     context.restore();
   }
@@ -642,8 +713,30 @@ export class Renderer {
       if (enemy.enemyType === "Guardian") renderGuardianEnemy(context, enemy, sprite);
       else if (enemy.enemyType === "Scorpion") {
         renderScorpionEnemy(context, enemy, this.scorpionWalkSprite);
-      }
-      else renderMummyEnemy(context, enemy, sprite);
+      } else if (enemy.enemyType === "ThornbloomStalker") {
+        renderThornbloomStalker(context, enemy, this.thornbloomStalkerSprites);
+        if (this.showCollisionBoxes) {
+          for (const shape of enemy.collisionShapes) {
+            renderCollisionShape(context, shape, "#ff3b4e");
+          }
+          for (const shape of enemy.fieldShapes) {
+            renderCollisionShape(context, shape, "#69f4ed");
+          }
+        }
+      } else if (enemy.enemyType === "RosethornMatriarch") {
+        renderRosethornMatriarch(context, enemy, this.rosethornMatriarchSprites);
+        if (this.showCollisionBoxes) {
+          for (const shape of enemy.collisionShapes) {
+            renderCollisionShape(context, shape, "#ff3b4e");
+          }
+          for (const shape of enemy.fieldShapes) {
+            renderCollisionShape(context, shape, "#69f4ed");
+          }
+          for (const shape of enemy.attackFieldShapes) {
+            renderCollisionShape(context, shape, "#ff9a3b");
+          }
+        }
+      } else renderMummyEnemy(context, enemy, sprite);
     }
   }
 
