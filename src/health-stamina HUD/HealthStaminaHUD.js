@@ -2,11 +2,11 @@ import "./HealthStaminaHUD.css";
 import { HEALTH_STAMINA_HUD_CONFIG } from "./HealthStaminaConfig.js";
 
 const SPRITES = Object.freeze({
-  frame: new URL("./assets/rose-city-frame.png", import.meta.url).href,
-  healthFull: new URL("./assets/rose-heart-full.png", import.meta.url).href,
-  healthDepleted: new URL("./assets/rose-heart-empty.png", import.meta.url).href,
-  staminaFull: new URL("./assets/turquoise-crystal-full.png", import.meta.url).href,
-  staminaDepleted: new URL("./assets/turquoise-crystal-empty.png", import.meta.url).href,
+  frame: new URL("./assets/w1/rose-city-frame.png", import.meta.url).href,
+  healthFull: new URL("./assets/w1/rose-heart-full.png", import.meta.url).href,
+  healthDepleted: new URL("./assets/w1/rose-heart-empty.png", import.meta.url).href,
+  staminaFull: new URL("./assets/w1/turquoise-crystal-full.png", import.meta.url).href,
+  staminaDepleted: new URL("./assets/w1/turquoise-crystal-empty.png", import.meta.url).href,
 });
 
 const FRAME_LAYOUT = Object.freeze({
