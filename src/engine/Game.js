@@ -287,7 +287,7 @@ export class Game {
       !this.isLobby &&
       !(
         this.currentScene === "World1Scene" &&
-        this.currentRoomId === 3 &&
+        this.currentRoomId === 2 &&
         !this.room3BossDefeated
       );
     this.pauseMenu.open({ allowLobby });
@@ -308,7 +308,7 @@ export class Game {
     }
     if (
       this.currentScene === "World1Scene" &&
-      this.currentRoomId === 3 &&
+      this.currentRoomId === 2 &&
       !this.room3BossDefeated
     ) {
       return;
@@ -362,7 +362,7 @@ export class Game {
     }
     if (
       sceneName === "World1Scene" &&
-      [1, 2].includes(tiledMap.roomId)
+      tiledMap.roomId === 1
     ) {
       if (tiledMap.interactables.some((object) => object.type === "Guard")) {
         await this.renderer.loadGuardNpcSprite();
@@ -371,14 +371,14 @@ export class Game {
     }
     if (
       sceneName === "World1Scene" &&
-      [1, 2].includes(tiledMap.roomId) &&
+      tiledMap.roomId === 1 &&
       tiledMap.enemySpawns.some(
         (spawn) => spawn.properties.enemyType === "Scorpion",
       )
     ) {
       await this.renderer.loadScorpionSprite();
     }
-    if (sceneName === "World1Scene" && tiledMap.roomId === 3) {
+    if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await this.renderer.loadRoom3Assets();
     }
     await this.renderer.loadQuestTargetSprites(tiledMap.questTargets);
@@ -449,9 +449,9 @@ export class Game {
       }),
       ...this.dynamicPlatforms,
     ];
-    if (this.currentRoomId === 3 && this.room3BossDefeated) {
-      this.removeCollisionByName("room-3-arena-seal");
-      this.removeCollisionByName("room-3-exit-to-lobby");
+    if (this.currentRoomId === 2 && this.room3BossDefeated) {
+      this.removeCollisionByName("room-2-arena-seal");
+      this.removeCollisionByName("room-2-exit-to-lobby");
     }
     const defeatedEncounterIds = new Set();
     if (this.discoveredQuestTargets.has("mataha-hidden-pyramid")) {
@@ -459,7 +459,7 @@ export class Game {
     }
     if (this.room3BossDefeated) defeatedEncounterIds.add(MATAHA_ROOM3_BOSS_ID);
     const canSpawnScorpions =
-      sceneName === "World1Scene" && [1, 2].includes(tiledMap.roomId);
+      sceneName === "World1Scene" && tiledMap.roomId === 1;
     const enemySpawns = tiledMap.enemySpawns.filter(
       (spawn) =>
         spawn.properties.enemyType !== "Scorpion" || canSpawnScorpions,
@@ -467,7 +467,7 @@ export class Game {
     this.enemies = createMatahaEncounters(enemySpawns, defeatedEncounterIds);
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
-    if (sceneName === "World1Scene" && this.currentRoomId === 3) {
+    if (sceneName === "World1Scene" && this.currentRoomId === 2) {
       const room3Boss = this.enemies.find(
         (enemy) => enemy.properties.encounterId === MATAHA_ROOM3_BOSS_ID,
       );
@@ -749,7 +749,7 @@ export class Game {
     banner.textContent = name;
     banner.classList.remove("is-visible");
     banner.setAttribute("aria-hidden", "false");
-    // Restart the CSS animation when re-entering Room 3.
+    // Restart the CSS animation when entering the boss room.
     void banner.offsetWidth;
     banner.classList.add("is-visible");
   }
@@ -792,7 +792,7 @@ export class Game {
         object.type === "Door" &&
         getRoomDoorDestination(this.currentScene, object.properties, SCENES),
     );
-    const lockedRoom3Door = overlapping.find(
+    const lockedBossDoor = overlapping.find(
       (object) =>
         object.type === "Door" &&
         object.properties.lockedUntilBossDefeated &&
@@ -820,10 +820,10 @@ export class Game {
     const prompts = [];
     if (climbable) prompts.push("Use [W]/[↑] to go up or [S]/[↓] to go down");
     if (entrance) prompts.push(`Press [${enterKey.toUpperCase()}] to enter`);
-    if (lockedRoom3Door) {
+    if (lockedBossDoor) {
       this.doorPrompt = {
-        x: lockedRoom3Door.x + lockedRoom3Door.width / 2,
-        y: lockedRoom3Door.y - 12,
+        x: lockedBossDoor.x + lockedBossDoor.width / 2,
+        y: lockedBossDoor.y - 12,
         text: "EXIT SEALED",
       };
     } else if (transitionDoor || roomTransitionDoor) {
@@ -883,7 +883,7 @@ export class Game {
       return;
     }
 
-    if (lockedRoom3Door) {
+    if (lockedBossDoor) {
       return;
     }
 
@@ -1020,8 +1020,8 @@ export class Game {
         this.renderer.bossHealthHUD.hide();
         this.room3BossDefeated = true;
         this.soundEffects.fadeBossMusic();
-        this.removeCollisionByName("room-3-arena-seal");
-        this.removeCollisionByName("room-3-exit-to-lobby");
+        this.removeCollisionByName("room-2-arena-seal");
+        this.removeCollisionByName("room-2-exit-to-lobby");
         this.discoverQuestTarget({
           targetId: MATAHA_ROOM3_BOSS_ID,
           name: "The Guardian's seal",

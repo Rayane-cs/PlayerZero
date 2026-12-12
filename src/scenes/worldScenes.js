@@ -30,7 +30,6 @@ export const SCENES = Object.fromEntries([
         rooms: {
           1: `/assets/worlds/world-${worldNumber}/rooms/room-1.json`,
           2: `/assets/worlds/world-${worldNumber}/rooms/room-2.json`,
-          3: `/assets/worlds/world-${worldNumber}/rooms/room-3.json`,
         },
       },
     ];

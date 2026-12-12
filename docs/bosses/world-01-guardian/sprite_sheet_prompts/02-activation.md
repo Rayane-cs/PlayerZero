@@ -4,7 +4,7 @@
 |---|---|
 | **Boss / State** | World 01 Guardian (`activation` — triggered when player enters `activationDistance = 520`) |
 | **Frames / Layout** | `13` frames (`13 columns × 1 row` horizontal strip) |
-| **Playback** | `8 fps` (`1.625 s` syncs with Room 3 backdrop awakening), Loop: `No` |
+| **Playback** | `8 fps` (`1.625 s` syncs with Room 2 backdrop awakening), Loop: `No` |
 | **Primary Reference** | [character_sheet.jpg](../../../../src/scenes/worlds/world-1/boss/character_sheet.jpg) |
 
 ## Motion & VFX Direction

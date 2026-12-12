@@ -308,10 +308,10 @@ export class Renderer {
       worldBounds.bottom - worldBounds.top,
     );
     context.clip();
-    if (tiledMap.roomId === 3 && tiledMap.worldId === "world-01-mataha") {
+    if (tiledMap.roomId === 2 && tiledMap.worldId === "world-01-mataha") {
       this.renderRoom3Background(worldBounds);
     } else if (
-      [1, 2].includes(tiledMap.roomId) &&
+      tiledMap.roomId === 1 &&
       tiledMap.worldId === "world-01-mataha"
     ) {
       this.renderRoom1Background(worldBounds, camera);

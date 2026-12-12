@@ -1,6 +1,6 @@
-# World 01 Boss — The Guardian (`Mataha / Room 3`) Sprite Sheet Prompts
+# World 01 Boss — The Guardian (`Mataha / Room 2`) Sprite Sheet Prompts
 
-Directory of self-contained sprite sheet prompts and frame breakdowns for **The Guardian**, the World 01 (*Mataha*) Room 3 boss encounter configured in [Room3BossEncounter.js](../../../../src/engine/Room3BossEncounter.js) and [Renderer.js](../../../../src/engine/Renderer.js).
+Directory of self-contained sprite sheet prompts and frame breakdowns for **The Guardian**, the World 01 (*Mataha*) Room 2 boss encounter configured in [Room3BossEncounter.js](../../../../src/engine/Room3BossEncounter.js) and [Renderer.js](../../../../src/engine/Renderer.js).
 
 ---
 
