@@ -397,7 +397,10 @@ export class Game {
       await this.renderer.loadRosethornMatriarchSprites();
     }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
-      await this.renderer.loadRoom3Assets();
+      await Promise.all([
+        this.renderer.loadRoom3Assets(),
+        this.renderer.loadMatahaRoom2Atmosphere(),
+      ]);
     }
     await this.renderer.loadQuestTargetSprites(tiledMap.questTargets);
     this.setMap(tiledMap, sceneName);

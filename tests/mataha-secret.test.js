@@ -11,20 +11,29 @@ test("Room 2 secret loads its reveal grid and collectible collision shape", asyn
   );
   const originalWindow = globalThis.window;
   const originalFetch = globalThis.fetch;
+  const originalImage = globalThis.Image;
   globalThis.window = { location: { href: "http://localhost:5173/" } };
   globalThis.fetch = async () => ({
     ok: true,
     text: async () => mapData,
   });
+  globalThis.Image = class {
+    set src(_) {
+      queueMicrotask(() => this.onload?.());
+    }
+  };
 
   try {
     const map = await new TiledMapLoader().load(mapPath, { expectedRoomId: 2 });
     const [target] = map.questTargets;
+    const sourceTarget = JSON.parse(mapData).layers
+      .find((layer) => layer.name === "QuestTargets")
+      .objects.find((object) => object.properties.targetId === target.targetId);
 
     assert.equal(target.targetId, "mataha-hidden-pyramid");
     assert.deepEqual(
       [target.x, target.y, target.width, target.height],
-      [830, 780, 260, 180],
+      [sourceTarget.x, sourceTarget.y, sourceTarget.width, sourceTarget.height],
     );
     assert.equal(
       target.revealSpriteUrl,
@@ -59,5 +68,7 @@ test("Room 2 secret loads its reveal grid and collectible collision shape", asyn
     globalThis.fetch = originalFetch;
     if (originalWindow === undefined) delete globalThis.window;
     else globalThis.window = originalWindow;
+    if (originalImage === undefined) delete globalThis.Image;
+    else globalThis.Image = originalImage;
   }
 });

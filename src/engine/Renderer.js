@@ -48,6 +48,44 @@ const ROOM1_BACKGROUND_URLS = Object.freeze({
   "world-02-rose-city": ROOM2_BACKGROUND_URL,
 });
 const ROOM3_BACKGROUND_URL = ROOM1_BACKGROUND_URL;
+const MATAHA_ROOM2_ATMOSPHERE = Object.freeze({
+  lightRays: Object.freeze({
+    columns: 4,
+    frameCount: 16,
+    frameHeight: 192,
+    frameRate: 8,
+    frameWidth: 341,
+    opacity: 0.2,
+    rows: 4,
+    trailingRight: 1,
+    trailingBottom: 0,
+    instances: Object.freeze([
+      Object.freeze({ x: 700, y: 650, width: 650, height: 365, frameOffset: 0 }),
+      Object.freeze({ x: 1500, y: 650, width: 650, height: 365, frameOffset: 7 }),
+    ]),
+  }),
+  hieroglyphs: Object.freeze({
+    columns: 6,
+    frameCount: 24,
+    frameHeight: 382,
+    frameRate: 10,
+    frameWidth: 453,
+    opacity: 0.28,
+    rows: 4,
+    trailingRight: 2,
+    trailingBottom: 2,
+    instances: Object.freeze([
+      Object.freeze({ x: 780, y: 680, width: 250, height: 211, frameOffset: 0 }),
+      Object.freeze({ x: 1430, y: 680, width: 250, height: 211, frameOffset: 6 }),
+      Object.freeze({ x: 2050, y: 680, width: 250, height: 211, frameOffset: 12 }),
+      Object.freeze({ x: 2420, y: 680, width: 250, height: 211, frameOffset: 18 }),
+    ]),
+  }),
+});
+const MATAHA_ROOM2_VFX_URLS = Object.freeze({
+  lightRays: "/assets/worlds/world-1/assets/mataha-room02-light-rays.png",
+  hieroglyphs: "/assets/worlds/world-1/assets/mataha-room02-hieroglyph-glow.png",
+});
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
   "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
   "mataha-guardian-walk": "/assets/worlds/world-1/boss/walk.png",
@@ -115,6 +153,7 @@ export class Renderer {
     this.room3BackgroundImage = null;
     this.room3BossAnimationSprites = new Map();
     this.room1BackgroundImage = null;
+    this.matahaRoom2Atmosphere = null;
     this.scorpionWalkSprite = null;
     this.thornbloomStalkerSprites = new Map();
     this.rosethornMatriarchSprites = new Map();
@@ -342,6 +381,36 @@ export class Renderer {
         ];
       }),
     );
+  }
+
+  async loadMatahaRoom2Atmosphere() {
+    if (this.matahaRoom2Atmosphere) return;
+
+    const [lightRays, hieroglyphs] = await Promise.all([
+      this.loadImage(MATAHA_ROOM2_VFX_URLS.lightRays, "Mataha Room 02 light rays"),
+      this.loadImage(
+        MATAHA_ROOM2_VFX_URLS.hieroglyphs,
+        "Mataha Room 02 hieroglyph glow",
+      ),
+    ]);
+    await Promise.all([lightRays.decode(), hieroglyphs.decode()]);
+
+    for (const [image, name, animation] of [
+      [lightRays, "light rays", MATAHA_ROOM2_ATMOSPHERE.lightRays],
+      [hieroglyphs, "hieroglyph glow", MATAHA_ROOM2_ATMOSPHERE.hieroglyphs],
+    ]) {
+      if (
+        animation.frameCount !== animation.columns * animation.rows ||
+        animation.frameWidth * animation.columns + animation.trailingRight !==
+          image.naturalWidth ||
+        animation.frameHeight * animation.rows + animation.trailingBottom !==
+          image.naturalHeight
+      ) {
+        throw new Error(`Mataha Room 02 ${name} sprite sheet has invalid dimensions.`);
+      }
+    }
+
+    this.matahaRoom2Atmosphere = { lightRays, hieroglyphs };
   }
 
   async loadRoom1Assets(worldId = "world-01-mataha") {
@@ -1012,8 +1081,60 @@ export class Renderer {
           );
         }
       }
+      if (
+        !foreground &&
+        tiledMap.roomId === 2 &&
+        tiledMap.worldId === "world-01-mataha" &&
+        layer.type === "imagelayer" &&
+        layer.name.toLowerCase() === "bg"
+      ) {
+        this.renderMatahaRoom2Atmosphere(time);
+      }
       context.restore();
     }
+  }
+
+  renderMatahaRoom2Atmosphere(time) {
+    const images = this.matahaRoom2Atmosphere;
+    if (!images) return;
+
+    this.renderMatahaRoom2AtmosphereSheet(
+      images.lightRays,
+      MATAHA_ROOM2_ATMOSPHERE.lightRays,
+      time,
+    );
+    this.renderMatahaRoom2AtmosphereSheet(
+      images.hieroglyphs,
+      MATAHA_ROOM2_ATMOSPHERE.hieroglyphs,
+      time,
+    );
+  }
+
+  renderMatahaRoom2AtmosphereSheet(image, animation, time) {
+    const context = this.context;
+    context.save();
+    context.globalAlpha *= animation.opacity;
+    for (const instance of animation.instances) {
+      const frame =
+        (Math.floor((time * animation.frameRate) / 1000) +
+          instance.frameOffset) %
+        animation.frameCount;
+      const sourceX = (frame % animation.columns) * animation.frameWidth;
+      const sourceY =
+        Math.floor(frame / animation.columns) * animation.frameHeight;
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        animation.frameWidth,
+        animation.frameHeight,
+        instance.x,
+        instance.y,
+        instance.width,
+        instance.height,
+      );
+    }
+    context.restore();
   }
 
   renderQuestTargets(targets, time, discoveredQuestTargets, worldState = {}) {

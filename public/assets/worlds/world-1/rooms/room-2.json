@@ -2,6 +2,15 @@
  "infinite":false,
  "layers":[
         {
+         "image":"..\/assets\/room2_bg.jpg",
+         "name":"bg",
+         "opacity":1,
+         "type":"imagelayer",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
          "draworder":"topdown",
          "name":"Collision",
          "objects":[
@@ -12,47 +21,58 @@
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":1920,
-                 "x":0,
-                 "y":960
+                 "width":2720,
+                 "x":-13,
+                 "y":1348
                 }, 
                 {
-                 "height":960,
+                 "height":1530,
                  "id":6,
                  "name":"room-2-arena-seal",
                  "rotation":0,
                  "type":"rectangle",
                  "visible":true,
                  "width":32,
-                 "x":64,
+                 "x":132,
                  "y":0
                 }, 
                 {
-                 "height":216,
+                 "height":407,
                  "id":4,
                  "name":"room-2-exit-to-lobby",
                  "properties":
                     {
+                     "color":"#D9A441",
                      "lockedUntilBossDefeated":true,
-                     "targetScene":"LobbyScene",
-                     "trigerKey":"E",
                      "message":"to lobby",
-                     "color":"#D9A441"
+                     "targetScene":"LobbyScene",
+                     "trigerKey":"E"
                     },
                  "propertytypes":
                     {
+                     "color":"string",
                      "lockedUntilBossDefeated":"bool",
-                     "targetScene":"string",
-                     "trigerKey":"string",
                      "message":"string",
-                     "color":"string"
+                     "targetScene":"string",
+                     "trigerKey":"string"
                     },
                  "rotation":0,
                  "type":"Door",
                  "visible":true,
-                 "width":140,
-                 "x":1732,
-                 "y":744
+                 "width":128,
+                 "x":2447,
+                 "y":940
+                }, 
+                {
+                 "height":1530,
+                 "id":8,
+                 "name":"room-2-arena-seal",
+                 "rotation":0,
+                 "type":"rectangle",
+                 "visible":true,
+                 "width":32,
+                 "x":2600,
+                 "y":6
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -73,8 +93,8 @@
                  "type":"PlayerSpawn",
                  "visible":true,
                  "width":0,
-                 "x":163,
-                 "y":734
+                 "x":515,
+                 "y":1090
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -87,13 +107,13 @@
          "name":"WorldBounds",
          "objects":[
                 {
-                 "height":1088,
+                 "height":1536,
                  "id":3,
                  "name":"world_bounds",
                  "rotation":0,
                  "type":"WorldBounds",
                  "visible":true,
-                 "width":1920,
+                 "width":2712,
                  "x":0,
                  "y":0
                 }],
@@ -135,87 +155,87 @@
                  "type":"BossSpawn",
                  "visible":true,
                  "width":160,
-                 "x":1572,
-                 "y":680
+                 "x":2231,
+                 "y":1067
                 }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
          "x":0,
          "y":0
-                },
+        }, 
+        {
+         "draworder":"topdown",
+         "name":"QuestTargets",
+         "objects":[
                 {
-                 "draworder":"topdown",
-                 "name":"QuestTargets",
-                 "objects":[
-                        {
-                         "height":180,
-                         "id":7,
-                         "name":"mataha-hidden-pyramid",
-                         "properties":
-                            {
-                             "fitSprite":true,
-                             "float":true,
-                             "frameCount":1,
-                             "frameHeight":192,
-                             "frameRate":0,
-                             "frameWidth":227,
-                             "removeOnDiscovery":true,
-                             "requiresBossDefeated":true,
-                             "revealFrameColumns":6,
-                             "revealFrameCount":24,
-                             "revealFrameHeight":192,
-                             "revealFrameRate":10,
-                             "revealFrameWidth":227,
-                             "revealSpriteUrl":"/secrets/world1/mataha-secret-reveal.png",
-                             "collectFrameColumns":6,
-                             "collectFrameCount":24,
-                             "collectFrameHeight":192,
-                             "collectFrameRate":12,
-                             "collectFrameWidth":227,
-                             "collectSpriteUrl":"/secrets/world1/mataha-secret-collected.png",
-                             "spriteUrl":"/secrets/world1/mataha-secret-reveal.png",
-                             "targetId":"mataha-hidden-pyramid"
-                            },
-                         "propertytypes":
-                            {
-                             "fitSprite":"bool",
-                             "float":"bool",
-                             "frameCount":"int",
-                             "frameHeight":"int",
-                             "frameRate":"float",
-                             "frameWidth":"int",
-                             "removeOnDiscovery":"bool",
-                             "requiresBossDefeated":"bool",
-                             "revealFrameColumns":"int",
-                             "revealFrameCount":"int",
-                             "revealFrameHeight":"int",
-                             "revealFrameRate":"float",
-                             "revealFrameWidth":"int",
-                             "revealSpriteUrl":"string",
-                             "collectFrameColumns":"int",
-                             "collectFrameCount":"int",
-                             "collectFrameHeight":"int",
-                             "collectFrameRate":"float",
-                             "collectFrameWidth":"int",
-                             "collectSpriteUrl":"string",
-                             "spriteUrl":"string",
-                             "targetId":"string"
-                            },
-                         "rotation":0,
-                         "type":"QuestTarget",
-                         "visible":true,
-                         "width":260,
-                         "x":830,
-                         "y":780
-                        }],
-                 "opacity":1,
-                 "type":"objectgroup",
+                 "height":113.538461538462,
+                 "id":7,
+                 "name":"mataha-hidden-pyramid",
+                 "properties":
+                    {
+                     "collectFrameColumns":6,
+                     "collectFrameCount":24,
+                     "collectFrameHeight":192,
+                     "collectFrameRate":12,
+                     "collectFrameWidth":227,
+                     "collectSpriteUrl":"\/secrets\/world1\/mataha-secret-collected.png",
+                     "fitSprite":true,
+                     "float":true,
+                     "frameCount":1,
+                     "frameHeight":192,
+                     "frameRate":0,
+                     "frameWidth":227,
+                     "removeOnDiscovery":true,
+                     "requiresBossDefeated":true,
+                     "revealFrameColumns":6,
+                     "revealFrameCount":24,
+                     "revealFrameHeight":192,
+                     "revealFrameRate":10,
+                     "revealFrameWidth":227,
+                     "revealSpriteUrl":"\/secrets\/world1\/mataha-secret-reveal.png",
+                     "spriteUrl":"\/secrets\/world1\/mataha-secret-reveal.png",
+                     "targetId":"mataha-hidden-pyramid"
+                    },
+                 "propertytypes":
+                    {
+                     "collectFrameColumns":"int",
+                     "collectFrameCount":"int",
+                     "collectFrameHeight":"int",
+                     "collectFrameRate":"float",
+                     "collectFrameWidth":"int",
+                     "collectSpriteUrl":"string",
+                     "fitSprite":"bool",
+                     "float":"bool",
+                     "frameCount":"int",
+                     "frameHeight":"int",
+                     "frameRate":"float",
+                     "frameWidth":"int",
+                     "removeOnDiscovery":"bool",
+                     "requiresBossDefeated":"bool",
+                     "revealFrameColumns":"int",
+                     "revealFrameCount":"int",
+                     "revealFrameHeight":"int",
+                     "revealFrameRate":"float",
+                     "revealFrameWidth":"int",
+                     "revealSpriteUrl":"string",
+                     "spriteUrl":"string",
+                     "targetId":"string"
+                    },
+                 "rotation":0,
+                 "type":"QuestTarget",
                  "visible":true,
-                 "x":0,
-                 "y":0
+                 "width":164,
+                 "x":1278,
+                 "y":1124
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
         }],
- "nextobjectid":8,
+ "nextobjectid":9,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",
