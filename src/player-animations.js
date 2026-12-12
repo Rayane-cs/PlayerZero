@@ -133,6 +133,17 @@ const ATTACK_SPRITE_SHEET = {
   frameLayout: "grid",
 };
 
+const HEAL_SPRITE_SHEET = {
+  assetUrl: "/assets/sprites/niro-healing-6x5.png",
+  imageWidth: 2720,
+  imageHeight: 1530,
+  columns: 6,
+  rows: 5,
+  frameWidth: 453,
+  frameHeight: 306,
+  frameLayout: "grid",
+};
+
 const DOWN_ATTACK_SPRITE_SHEET = {
   assetUrl: "/assets/sprites/niro-downattack-5x2.png",
   imageWidth: 1770,
@@ -213,6 +224,7 @@ function animation(frames, fps, loop, sheet = SPRITE_SHEET) {
 const idle = gridFrames(IDLE_SPRITE_SHEET);
 const walk = gridFrames(WALK_SPRITE_SHEET);
 const attack = gridFrames(ATTACK_SPRITE_SHEET); // 6x4, 24 frames, row-major
+const heal = gridFrames(HEAL_SPRITE_SHEET);
 const downattack = gridFrames(DOWN_ATTACK_SPRITE_SHEET);
 const dash = gridFrames(DASH_SPRITE_SHEET);
 const airdash = gridFrames(AIR_DASH_SPRITE_SHEET);
@@ -231,6 +243,7 @@ const lookDown = gridFrames(LOOK_DOWN_SPRITE_SHEET);
 
 // 24-frame dash sheet plays over the 320 ms gameplay dash.
 const DASH_ANIMATION_FPS = 75;
+const HEAL_ANIMATION_FPS = 12;
 
 export const PLAYER_ANIMATIONS = {
   "character-one": {
@@ -247,6 +260,7 @@ export const PLAYER_ANIMATIONS = {
     // Vertical forward slash (6x4, 24 frames) - fast attack.
     attack: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
     niro_vertical_slash: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
+    heal: animation(heal, HEAL_ANIMATION_FPS, false, HEAL_SPRITE_SHEET),
     downAttack: animation(downattack, 20, false, DOWN_ATTACK_SPRITE_SHEET),
     climb: animation(neutral, 8, true),
     damage: animation(damage, 13, false, DAMAGE_SPRITE_SHEET),

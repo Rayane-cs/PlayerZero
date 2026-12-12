@@ -1,0 +1,86 @@
+{
+  "assets": [
+    {
+      "file": "health-stamina-atlas.png",
+      "size": "1365x768",
+      "source": {
+        "kind": "user-provided-attachment",
+        "reference": "HUD request attachment",
+        "license": "Not specified"
+      },
+      "approval": "Provided by user; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../../public/assets/sprites/niro-healing-6x5.png",
+      "size": "2720x1530",
+      "source": {
+        "kind": "user-provided-attachment",
+        "reference": "Player request attachment",
+        "license": "Not specified"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "health-full.png",
+      "size": "138x224",
+      "derivedFrom": "health-stamina-atlas.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped from health-stamina-atlas.png",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "health-depleted.png",
+      "size": "135x224",
+      "derivedFrom": "health-stamina-atlas.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped from health-stamina-atlas.png",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "stamina-full.png",
+      "size": "138x198",
+      "derivedFrom": "health-stamina-atlas.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped from health-stamina-atlas.png",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "stamina-depleted.png",
+      "size": "123x198",
+      "derivedFrom": "health-stamina-atlas.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped from health-stamina-atlas.png",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "healing-effect.png",
+      "size": "350x250",
+      "derivedFrom": "health-stamina-atlas.png",
+      "source": {
+        "kind": "derived",
+        "reference": "Cropped from health-stamina-atlas.png",
+        "license": "Not specified; inherited from source attachment"
+      },
+      "approval": "Integrated; rights verification pending",
+      "technical_checks_passed": true
+    }
+  ]
+}

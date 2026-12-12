@@ -34,6 +34,7 @@ import {
   saveSolvedWorlds,
 } from "../world-gates.js";
 import { CameraController, CAMERA_SETTINGS } from "./CameraController.js";
+import { HealthStaminaHUD } from "../health-stamina HUD/index.js";
 import {
   getLegacyDoor,
   getRoomDoorDestination,
@@ -80,7 +81,6 @@ export class Game {
   constructor({
     canvas,
     statusElement,
-    healthElement,
     interactionPromptElement,
     infoPanelElement,
     infoPanelCloseButton,
@@ -93,7 +93,6 @@ export class Game {
   }) {
     this.renderer = new Renderer(canvas);
     this.statusElement = statusElement;
-    this.healthElement = healthElement;
     const settingsState = readSettings(window.localStorage);
     this.settings = settingsState.values;
     this.settingsError = settingsState.error;
@@ -152,6 +151,10 @@ export class Game {
     this.bossDefeated = false;
     this.pressedKeys = new Set();
     this.gameScreen = canvas.parentElement;
+    this.healthStaminaHUD = new HealthStaminaHUD(this.gameScreen, {
+      maxHealth: this.player.maxHealth,
+      maxStamina: this.player.maxStamina,
+    });
     this.doorPrompt = null;
     this.isLobby = false;
     this.currentWorldTheme = null;
@@ -499,12 +502,12 @@ export class Game {
 
     const deltaTime = this.lastFrameTime ? Math.min((time - this.lastFrameTime) / 1000, 0.1) : 0;
     this.lastFrameTime = time;
-    if (
+    const gameplayActive =
       !this.infoPanelElement.open &&
       !this.paused &&
       !this.isLobby &&
-      this.transitionDirection === 0
-    ) {
+      this.transitionDirection === 0;
+    if (gameplayActive) {
       if (this.player.damageTime > 0) {
         this.player.damageTime = Math.max(0, this.player.damageTime - deltaTime);
         this.player.animationTime += deltaTime;
@@ -536,6 +539,9 @@ export class Game {
           this.climbableRects,
           this.worldBounds,
         );
+        if (movementEvents.healthChanged || movementEvents.staminaChanged) {
+          this.updateHealthDisplay();
+        }
         if (movementEvents.jumped) {
           this.soundEffects.play("jump");
           this.cameraController.addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
@@ -578,11 +584,6 @@ export class Game {
       }
     }
     this.updateInteractions();
-    const gameplayActive =
-      !this.infoPanelElement.open &&
-      !this.paused &&
-      !this.isLobby &&
-      this.transitionDirection === 0;
     this.cameraController.update(
       this.player,
       {
@@ -954,7 +955,11 @@ export class Game {
       }
 
       const playerHit = resolveRoom3BossPlayerAttack(boss, this.player);
-      if (playerHit.hit) this.soundEffects.play("attack");
+      if (playerHit.hit) {
+        const staminaGained = this.player.restoreStamina();
+        if (staminaGained) this.updateHealthDisplay(true);
+        this.soundEffects.play("attack");
+      }
       const damage = applyRoom3BossAttack(boss, this.player);
       if (damage > 0) this.onPlayerDamaged();
       if (events.victory) {
@@ -976,7 +981,11 @@ export class Game {
         this.bossDefeated = true;
       }
     });
-    if (hits) this.soundEffects.play("attack");
+    if (hits) {
+      const staminaGained = this.player.restoreStamina(hits);
+      if (staminaGained) this.updateHealthDisplay(true);
+      this.soundEffects.play("attack");
+    }
     if (applyEncounterContactDamage(this.player, this.enemies, time) > 0) {
       this.onPlayerDamaged();
     }
@@ -1071,9 +1080,9 @@ export class Game {
     this.statusElement.hidden = false;
   }
 
-  updateHealthDisplay() {
-    this.healthElement.textContent =
-      `${this.player.name} | Health: ${this.player.health}/${this.player.maxHealth}`;
+  updateHealthDisplay(staminaGained = false) {
+    this.healthStaminaHUD.setHealth(this.player.health);
+    this.healthStaminaHUD.setStamina(this.player.stamina, staminaGained);
   }
 }
 
@@ -1081,7 +1090,6 @@ export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GA
   const game = new Game({
     canvas: document.querySelector("#game-canvas"),
     statusElement: document.querySelector("#game-status"),
-    healthElement: document.querySelector("#player-health"),
     interactionPromptElement: document.querySelector("#interaction-prompt"),
     infoPanelElement: document.querySelector("#world-info-panel"),
     infoPanelCloseButton: document.querySelector("#world-info-close"),

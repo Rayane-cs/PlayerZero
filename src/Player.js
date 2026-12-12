@@ -1,4 +1,5 @@
 import { PLAYER_ANIMATION_SHEETS } from "./player-animation-sheets.js";
+import { HEALTH_STAMINA_CONFIG } from "./health-stamina HUD/HealthStaminaConfig.js";
 
 const MOVE_SPEED = 450;
 const RUN_SPEED = MOVE_SPEED * 1.5;
@@ -29,9 +30,12 @@ const MAX_FALL_SPEED = 1200;
 const MIDAIR_VERTICAL_SPEED = 120;
 const CLIMB_SPEED = 230;
 const DAMAGE_ANIMATION_DURATION = 0.6;
-const HEAL_DURATION = 0.8;
-const HEAL_COOLDOWN = 3;
-const HEAL_AMOUNT = 1;
+const HEAL_COOLDOWN = HEALTH_STAMINA_CONFIG.healing.cooldownSeconds;
+const HEAL_AMOUNT = HEALTH_STAMINA_CONFIG.healing.healthAmount;
+const HEAL_STAMINA_COST = HEALTH_STAMINA_CONFIG.healing.staminaCost;
+const HEAL_ANIMATION =
+  PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.heal;
+const HEAL_DURATION = HEAL_ANIMATION.totalFrames / HEAL_ANIMATION.fps;
 const PLAYER_WIDTH = 100;
 const PLAYER_HEIGHT = 200;
 const PLAYER_COLLISION_BOXES = [
@@ -193,8 +197,10 @@ export class Player {
     this.y = y;
     this.width = width;
     this.height = height;
-    this.maxHealth = 3;
+    this.maxHealth = HEALTH_STAMINA_CONFIG.health.max;
     this.health = this.maxHealth;
+    this.maxStamina = HEALTH_STAMINA_CONFIG.stamina.max;
+    this.stamina = this.maxStamina;
     this.damageTime = 0;
     this.velocityX = 0;
     this.velocityY = 0;
@@ -246,6 +252,16 @@ export class Player {
     this.animation = "hurt";
     this.animationTime = 0;
     return previousHealth - this.health;
+  }
+
+  restoreStamina(amount = 1) {
+    if (!Number.isInteger(amount) || amount <= 0) {
+      throw new RangeError("Stamina gain must be a positive integer.");
+    }
+
+    const previousStamina = this.stamina;
+    this.stamina = Math.min(this.maxStamina, this.stamina + amount);
+    return this.stamina - previousStamina;
   }
 
   onKeyDown(event) {
@@ -305,7 +321,14 @@ export class Player {
 
   update(deltaTime, collisionRects, screenWidth, climbableRects = [], worldBounds = null) {
     this.physicsAccumulator += deltaTime;
-    const events = { jumped: false, landed: false, landingVelocityY: 0 };
+    const events = {
+      jumped: false,
+      landed: false,
+      landingVelocityY: 0,
+      healthChanged: false,
+      staminaChanged: false,
+      healed: false,
+    };
     while (this.physicsAccumulator + 1e-10 >= PHYSICS_STEP) {
       this.previousX = this.x;
       this.previousY = this.y;
@@ -317,6 +340,9 @@ export class Player {
         worldBounds,
       );
       events.jumped ||= stepEvents.jumped;
+      events.healthChanged ||= stepEvents.healthChanged;
+      events.staminaChanged ||= stepEvents.staminaChanged;
+      events.healed ||= stepEvents.healed;
       if (stepEvents.landed) {
         events.landed = true;
         events.landingVelocityY = stepEvents.landingVelocityY;
@@ -334,8 +360,82 @@ export class Player {
   }
 
   updateStep(deltaTime, collisionRects, screenWidth, climbableRects, worldBounds) {
-    const events = { jumped: false, landed: false, landingVelocityY: 0 };
+    const events = {
+      jumped: false,
+      landed: false,
+      landingVelocityY: 0,
+      healthChanged: false,
+      staminaChanged: false,
+      healed: false,
+    };
     this.landingTime = Math.max(0, this.landingTime - deltaTime);
+    this.dashCooldown = Math.max(0, this.dashCooldown - deltaTime);
+    this.attackCooldown = Math.max(0, this.attackCooldown - deltaTime);
+    this.attackTime = Math.max(0, this.attackTime - deltaTime);
+    this.healCooldown = Math.max(0, this.healCooldown - deltaTime);
+
+    if (this.healTime > 0) {
+      this.healTime = Math.max(0, this.healTime - deltaTime);
+      if (this.healTime < 1e-8) this.healTime = 0;
+      this.keys.clear();
+      this.jumpHeld = false;
+      this.jumpQueued = false;
+      this.jumpHoldTime = 0;
+      this.jumpBufferTicks = 0;
+      this.coyoteTicks = 0;
+      this.dashQueued = false;
+      this.dashTime = 0;
+      this.dashVelocity = 0;
+      this.attackQueued = false;
+      this.attackTime = 0;
+      this.healQueued = false;
+      this.climbing = false;
+      this.climbDirection = 0;
+      this.velocityX = 0;
+      this.velocityY = 0;
+      if (this.animation !== "heal") {
+        this.animation = "heal";
+        this.animationTime = 0;
+      }
+      this.animationTime += deltaTime;
+      return events;
+    }
+
+    if (
+      this.healQueued &&
+      this.healCooldown === 0 &&
+      this.health < this.maxHealth &&
+      this.stamina >= HEAL_STAMINA_COST
+    ) {
+      this.healTime = HEAL_DURATION;
+      this.healCooldown = HEAL_COOLDOWN;
+      this.stamina -= HEAL_STAMINA_COST;
+      this.health = Math.min(this.maxHealth, this.health + HEAL_AMOUNT);
+      this.keys.clear();
+      this.jumpHeld = false;
+      this.jumpQueued = false;
+      this.jumpHoldTime = 0;
+      this.jumpBufferTicks = 0;
+      this.coyoteTicks = 0;
+      this.dashQueued = false;
+      this.dashTime = 0;
+      this.dashVelocity = 0;
+      this.attackQueued = false;
+      this.attackTime = 0;
+      this.climbing = false;
+      this.climbDirection = 0;
+      this.velocityX = 0;
+      this.velocityY = 0;
+      this.animation = "heal";
+      this.animationTime = 0;
+      events.healthChanged = true;
+      events.staminaChanged = true;
+      events.healed = true;
+      this.healQueued = false;
+      return events;
+    }
+    this.healQueued = false;
+
     const wasGrounded = this.grounded;
     let direction =
       Number(this.keys.has("d") || this.keys.has("arrowright")) -
@@ -366,12 +466,6 @@ export class Player {
       this.velocityY = 0;
     }
 
-    this.dashCooldown = Math.max(0, this.dashCooldown - deltaTime);
-    this.attackCooldown = Math.max(0, this.attackCooldown - deltaTime);
-    this.attackTime = Math.max(0, this.attackTime - deltaTime);
-    this.healCooldown = Math.max(0, this.healCooldown - deltaTime);
-    this.healTime = Math.max(0, this.healTime - deltaTime);
-
     // Start a new attack only when no attack is currently playing.
     if (this.attackQueued && this.attackCooldown === 0 && this.attackTime === 0) {
       this.attackTime = ATTACK_DURATION;
@@ -379,13 +473,6 @@ export class Player {
       this.attackId += 1;
     }
     this.attackQueued = false;
-
-    if (this.healQueued && this.healCooldown === 0 && this.healTime === 0 && this.health < this.maxHealth) {
-      this.healTime = HEAL_DURATION;
-      this.healCooldown = HEAL_COOLDOWN;
-      this.health = Math.min(this.maxHealth, this.health + HEAL_AMOUNT);
-    }
-    this.healQueued = false;
 
     const jumpPressed = this.jumpQueued;
     this.jumpQueued = false;

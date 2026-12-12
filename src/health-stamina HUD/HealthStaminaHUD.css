@@ -1,0 +1,86 @@
+.health-stamina-hud {
+  position: fixed;
+  top: clamp(0.65rem, 1.6vw, 1.25rem);
+  left: clamp(0.65rem, 1.6vw, 1.25rem);
+  z-index: 1;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+#game-screen[data-lobby="true"] .health-stamina-hud {
+  display: none;
+}
+
+.health-stamina-hud__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hud-symbol-gap);
+}
+
+.health-stamina-hud__symbol {
+  display: block;
+  flex: 0 0 var(--hud-symbol-width);
+  width: var(--hud-symbol-width);
+  height: var(--hud-symbol-height);
+  object-fit: contain;
+  transition: filter 120ms ease-out;
+}
+
+.health-stamina-hud__symbol.is-healing {
+  animation: health-stamina-heal 800ms ease-out;
+}
+
+.health-stamina-hud__symbol.is-gaining {
+  animation: health-stamina-gain 450ms ease-out;
+}
+
+@keyframes health-stamina-heal {
+  0% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  35% {
+    filter: brightness(1.45) drop-shadow(0 0 0.55rem #f0d496);
+    transform: scale(1.12);
+  }
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+@keyframes health-stamina-gain {
+  0% {
+    filter: brightness(0.85);
+    transform: scale(0.98);
+  }
+  45% {
+    filter: brightness(1.25) drop-shadow(0 0 0.45rem #54c7bd);
+    transform: scale(1.06);
+  }
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .health-stamina-hud__symbol {
+    flex-basis: 2.2rem;
+    width: 2.2rem;
+    height: 3.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health-stamina-hud__symbol.is-healing,
+  .health-stamina-hud__symbol.is-gaining {
+    animation: none;
+    transition: none;
+  }
+}

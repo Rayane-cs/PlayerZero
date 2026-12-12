@@ -149,23 +149,11 @@ body {
   pointer-events: none;
 }
 
-#player-health {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1;
-  padding: 0.65rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--system-accent), transparent 36%);
-  background: color-mix(in srgb, var(--system-surface), #000 18%);
-  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
-}
-
 #game-screen[data-lobby="true"] #game-canvas {
   opacity: 0;
   pointer-events: none;
 }
 
-#game-screen[data-lobby="true"] #player-health,
 #game-screen[data-lobby="true"] #interaction-prompt,
 #game-screen[data-lobby="true"] #game-status {
   display: none !important;
