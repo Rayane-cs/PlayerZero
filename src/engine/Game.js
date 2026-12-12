@@ -160,6 +160,7 @@ export class Game {
     this.healthStaminaHUD = new HealthStaminaHUD(this.gameScreen, {
       maxHealth: this.player.maxHealth,
       maxStamina: this.player.maxStamina,
+      worldId: SCENES[initialScene] ? SCENES[initialScene].worldId : undefined,
     });
     this.doorPrompt = null;
     this.isLobby = false;
@@ -415,6 +416,7 @@ export class Game {
     this.lobbyUI.setVisible(this.isLobby);
     this.gameScreen.dataset.scene = sceneName;
     this.currentWorldId = scene.worldId;
+    this.healthStaminaHUD.setWorld(scene.worldId);
     this.soundEffects.setBackgroundMusic(
       scene.worldId === "world-01-mataha" ? "world1" : null,
     );

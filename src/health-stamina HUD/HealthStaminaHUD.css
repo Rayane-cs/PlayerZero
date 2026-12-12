@@ -27,8 +27,33 @@
   display: block;
 }
 
+.health-stamina-hud__frame[hidden] {
+  display: none;
+}
+
 .health-stamina-hud__row {
   pointer-events: none;
+}
+
+.health-stamina-hud--mataha .health-stamina-hud__row {
+  display: grid;
+  height: 50%;
+}
+
+.health-stamina-hud--mataha .health-stamina-hud__row--health {
+  top: 0;
+  right: 2%;
+  bottom: auto;
+  left: 2%;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.health-stamina-hud--mataha .health-stamina-hud__row--stamina {
+  top: 50%;
+  right: 15%;
+  bottom: 0;
+  left: 15%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .health-stamina-hud__cell {
@@ -37,9 +62,19 @@
   transform: translate(-50%, -50%);
 }
 
+.health-stamina-hud--mataha .health-stamina-hud__cell {
+  position: relative;
+  min-width: 0;
+  transform: none;
+}
+
 .health-stamina-hud__backplate {
   position: absolute;
   inset: 0;
+}
+
+.health-stamina-hud--mataha .health-stamina-hud__backplate {
+  display: none;
 }
 
 .health-stamina-hud__backplate--health {
@@ -72,6 +107,10 @@
   height: 100%;
   object-fit: fill;
   transition: filter 120ms ease-out;
+}
+
+.health-stamina-hud--mataha .health-stamina-hud__symbol {
+  object-fit: contain;
 }
 
 .health-stamina-hud__symbol.is-healing {

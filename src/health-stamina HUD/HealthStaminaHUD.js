@@ -1,15 +1,7 @@
 import "./HealthStaminaHUD.css";
 import { HEALTH_STAMINA_HUD_CONFIG } from "./HealthStaminaConfig.js";
 
-const SPRITES = Object.freeze({
-  frame: new URL("./assets/w1/rose-city-frame.png", import.meta.url).href,
-  healthFull: new URL("./assets/w1/rose-heart-full.png", import.meta.url).href,
-  healthDepleted: new URL("./assets/w1/rose-heart-empty.png", import.meta.url).href,
-  staminaFull: new URL("./assets/w1/turquoise-crystal-full.png", import.meta.url).href,
-  staminaDepleted: new URL("./assets/w1/turquoise-crystal-empty.png", import.meta.url).href,
-});
-
-const FRAME_LAYOUT = Object.freeze({
+const ROSE_CITY_LAYOUT = Object.freeze({
   x: 70,
   y: 195,
   width: 1225,
@@ -26,6 +18,29 @@ const FRAME_LAYOUT = Object.freeze({
     width: 140,
     height: 180,
   }),
+});
+
+const MATAHA_HUD = Object.freeze({
+  className: "health-stamina-hud--mataha",
+  healthFull: new URL("./assets/w1/health-full.png", import.meta.url).href,
+  healthDepleted: new URL("./assets/w1/health-depleted.png", import.meta.url).href,
+  staminaFull: new URL("./assets/w1/stamina-full.png", import.meta.url).href,
+  staminaDepleted: new URL("./assets/w1/stamina-depleted.png", import.meta.url).href,
+});
+
+const ROSE_CITY_HUD = Object.freeze({
+  className: "health-stamina-hud--rose-city",
+  frame: new URL("./assets/w2/rose-city-frame.png", import.meta.url).href,
+  healthFull: new URL("./assets/w2/rose-heart-full.png", import.meta.url).href,
+  healthDepleted: new URL("./assets/w2/rose-heart-empty.png", import.meta.url).href,
+  staminaFull: new URL("./assets/w2/turquoise-crystal-full.png", import.meta.url).href,
+  staminaDepleted: new URL("./assets/w2/turquoise-crystal-empty.png", import.meta.url).href,
+  frameLayout: ROSE_CITY_LAYOUT,
+});
+
+const WORLD_HUDS = Object.freeze({
+  "world-01-mataha": MATAHA_HUD,
+  "world-02-rose-city": ROSE_CITY_HUD,
 });
 
 function normalizeResource(value, maximum, name) {
@@ -55,12 +70,14 @@ export class HealthStaminaHUD {
       throw new RangeError("HUD resource maximums must be integers.");
     }
     if (
-      this.config.maxHealth !== FRAME_LAYOUT.health.centers.length ||
-      this.config.maxStamina !== FRAME_LAYOUT.stamina.centers.length
+      this.config.maxHealth !== ROSE_CITY_LAYOUT.health.centers.length ||
+      this.config.maxStamina !== ROSE_CITY_LAYOUT.stamina.centers.length
     ) {
-      throw new RangeError("Rose City HUD requires seven health and five stamina slots.");
+      throw new RangeError("Health HUD requires seven health and five stamina slots.");
     }
 
+    this.worldId = options.worldId || "world-01-mataha";
+    this.theme = WORLD_HUDS[this.worldId] || MATAHA_HUD;
     this.maxHealth = this.config.maxHealth;
     this.maxStamina = this.config.maxStamina;
     this.health = this.maxHealth;
@@ -73,7 +90,6 @@ export class HealthStaminaHUD {
 
     this.frame = document.createElement("img");
     this.frame.className = "health-stamina-hud__frame";
-    this.frame.src = SPRITES.frame;
     this.frame.alt = "";
     this.frame.setAttribute("aria-hidden", "true");
     this.healthRow = this.createRow("health", this.maxHealth);
@@ -81,8 +97,7 @@ export class HealthStaminaHUD {
     this.root.append(this.frame, this.healthRow.element, this.staminaRow.element);
 
     parent.appendChild(this.root);
-    this.updateHealth();
-    this.updateStamina();
+    this.setWorld(this.worldId);
   }
 
   createRow(resource, count) {
@@ -90,14 +105,9 @@ export class HealthStaminaHUD {
     row.className = `health-stamina-hud__row health-stamina-hud__row--${resource}`;
     row.setAttribute("role", "group");
 
-    const layout = FRAME_LAYOUT[resource];
     const symbols = Array.from({ length: count }, (_, index) => {
       const cell = document.createElement("span");
       cell.className = `health-stamina-hud__cell health-stamina-hud__cell--${resource}`;
-      cell.style.left = `${((layout.centers[index] - FRAME_LAYOUT.x) / FRAME_LAYOUT.width) * 100}%`;
-      cell.style.top = `${((layout.centerY - FRAME_LAYOUT.y) / FRAME_LAYOUT.height) * 100}%`;
-      cell.style.width = `${(layout.width / FRAME_LAYOUT.width) * 100}%`;
-      cell.style.height = `${(layout.height / FRAME_LAYOUT.height) * 100}%`;
 
       const backplate = document.createElement("span");
       backplate.className = `health-stamina-hud__backplate health-stamina-hud__backplate--${resource}`;
@@ -111,7 +121,38 @@ export class HealthStaminaHUD {
       return symbol;
     });
 
-    return { element: row, symbols };
+    return { element: row, symbols, resource };
+  }
+
+  setWorld(worldId) {
+    this.worldId = worldId;
+    this.theme = WORLD_HUDS[worldId] || MATAHA_HUD;
+    this.root.classList.remove(
+      "health-stamina-hud--mataha",
+      "health-stamina-hud--rose-city",
+    );
+    this.root.classList.add(this.theme.className);
+    this.frame.hidden = !this.theme.frame;
+    if (this.theme.frame) this.frame.src = this.theme.frame;
+
+    for (const row of [this.healthRow, this.staminaRow]) {
+      const layout = this.theme.frameLayout && this.theme.frameLayout[row.resource];
+      row.symbols.forEach((symbol, index) => {
+        const cell = symbol.parentElement;
+        if (layout) {
+          cell.style.left = `${((layout.centers[index] - ROSE_CITY_LAYOUT.x) / ROSE_CITY_LAYOUT.width) * 100}%`;
+          cell.style.top = `${((layout.centerY - ROSE_CITY_LAYOUT.y) / ROSE_CITY_LAYOUT.height) * 100}%`;
+          cell.style.width = `${(layout.width / ROSE_CITY_LAYOUT.width) * 100}%`;
+          cell.style.height = `${(layout.height / ROSE_CITY_LAYOUT.height) * 100}%`;
+        } else {
+          cell.removeAttribute("style");
+        }
+        symbol.removeAttribute("data-state");
+      });
+    }
+
+    this.updateHealth();
+    this.updateStamina();
   }
 
   setHealth(value) {
@@ -133,7 +174,7 @@ export class HealthStaminaHUD {
       const state = full ? "full" : "depleted";
       if (symbol.dataset.state !== state) {
         symbol.dataset.state = state;
-        symbol.src = full ? SPRITES.healthFull : SPRITES.healthDepleted;
+        symbol.src = full ? this.theme.healthFull : this.theme.healthDepleted;
       }
       symbol.classList.toggle(
         "is-healing",
@@ -158,7 +199,7 @@ export class HealthStaminaHUD {
       const state = full ? "full" : "depleted";
       if (symbol.dataset.state !== state) {
         symbol.dataset.state = state;
-        symbol.src = full ? SPRITES.staminaFull : SPRITES.staminaDepleted;
+        symbol.src = full ? this.theme.staminaFull : this.theme.staminaDepleted;
       }
       symbol.classList.toggle(
         "is-gaining",
