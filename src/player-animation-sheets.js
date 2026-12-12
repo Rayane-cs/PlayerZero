@@ -1,18 +1,12 @@
 import { PLAYER_ANIMATIONS } from "./player-animations.js";
+import { CHARACTERS } from "./characters.js";
 
 export const PLAYER_ANIMATION_SHEET_ROOT = "/assets/sprites/player-templates";
 
-const CHARACTER_ID = "character-one";
-const CHARACTER_LABEL = "Niro";
-const SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
-const SPRITE_WIDTH = 1680;
-const SPRITE_HEIGHT = 872;
-const REQUIRED_ANIMATIONS = Object.keys(PLAYER_ANIMATIONS[CHARACTER_ID]);
-
-function createCharacter() {
-  const sourceAnimations = PLAYER_ANIMATIONS[CHARACTER_ID];
+function createCharacter({ id, label }) {
+  const sourceAnimations = PLAYER_ANIMATIONS[id];
   return {
-    label: CHARACTER_LABEL,
+    label,
     animations: Object.fromEntries(
       Object.entries(sourceAnimations).map(([name, animation]) => {
         const [frameWidth, frameHeight] = animation.frames[0].slice(2);
@@ -26,9 +20,9 @@ function createCharacter() {
             totalFrames: animation.frames.length,
             fps: animation.fps,
             loop: animation.loop,
-            assetUrl: animation.assetUrl || SPRITE_URL,
-            imageWidth: animation.imageWidth || SPRITE_WIDTH,
-            imageHeight: animation.imageHeight || SPRITE_HEIGHT,
+            assetUrl: animation.assetUrl,
+            imageWidth: animation.imageWidth,
+            imageHeight: animation.imageHeight,
             ...(animation.frameLayout ? { frameLayout: animation.frameLayout } : {}),
           },
         ];
@@ -66,9 +60,9 @@ function hasValidFrameLayout(animation) {
 
 export const PLAYER_ANIMATION_SHEETS = {
   version: 1,
-  characters: {
-    [CHARACTER_ID]: createCharacter(),
-  },
+  characters: Object.fromEntries(
+    CHARACTERS.map((character) => [character.id, createCharacter(character)]),
+  ),
 };
 
 export function validatePlayerAnimationSheetConfig(config = PLAYER_ANIMATION_SHEETS) {
@@ -81,56 +75,57 @@ export function validatePlayerAnimationSheetConfig(config = PLAYER_ANIMATION_SHE
     throw new Error("Player animation sheet configuration has an unsupported format or version.");
   }
   if (
-    Object.keys(config.characters).length !== 1 ||
-    !config.characters[CHARACTER_ID]
+    Object.keys(config.characters).length !== CHARACTERS.length ||
+    CHARACTERS.some(({ id }) => !config.characters[id])
   ) {
-    throw new Error("Player animation sheet configuration must define Niro exactly once.");
+    throw new Error(
+      "Player animation sheet configuration must define every playable character exactly once.",
+    );
   }
 
-  const character = config.characters[CHARACTER_ID];
-  if (
-    !character ||
-    character.label !== CHARACTER_LABEL ||
-    !character.animations ||
-    Object.keys(character.animations).length !== REQUIRED_ANIMATIONS.length
-  ) {
-    throw new Error(`Player animation sheet configuration is invalid for ${CHARACTER_ID}.`);
-  }
-
-  for (const animationName of REQUIRED_ANIMATIONS) {
-    const animation = character.animations[animationName];
-    const sourceAnimation = PLAYER_ANIMATIONS[CHARACTER_ID][animationName];
-    if (!animation) {
-      throw new Error(
-        `Player animation sheet configuration is missing ${CHARACTER_ID}/${animationName}.`,
-      );
+  for (const { id, label } of CHARACTERS) {
+    const character = config.characters[id];
+    const sourceAnimations = PLAYER_ANIMATIONS[id];
+    if (
+      character.label !== label ||
+      !character.animations ||
+      Object.keys(character.animations).length !== Object.keys(sourceAnimations).length
+    ) {
+      throw new Error(`Player animation sheet configuration is invalid for ${id}.`);
     }
 
-    const positiveIntegers = [
-      animation.frameWidth,
-      animation.frameHeight,
-      animation.columns,
-      animation.rows,
-      animation.totalFrames,
-    ];
-    if (
-      !positiveIntegers.every((value) => Number.isInteger(value) && value > 0) ||
-      animation.totalFrames > animation.columns * animation.rows ||
-      !Number.isFinite(animation.fps) ||
-      animation.fps <= 0 ||
-      typeof animation.loop !== "boolean" ||
-      (animation.fileName !== undefined &&
-        (typeof animation.fileName !== "string" ||
-          !/^[a-zA-Z0-9._-]+$/.test(animation.fileName))) ||
-      animation.assetUrl !== (sourceAnimation.assetUrl || SPRITE_URL) ||
-      animation.imageWidth !== (sourceAnimation.imageWidth || SPRITE_WIDTH) ||
-      animation.imageHeight !== (sourceAnimation.imageHeight || SPRITE_HEIGHT) ||
-      animation.frameLayout !== sourceAnimation.frameLayout ||
-      !hasValidFrameLayout(animation)
-    ) {
-      throw new Error(
-        `Player animation sheet configuration is invalid for ${CHARACTER_ID}/${animationName}.`,
-      );
+    for (const [animationName, sourceAnimation] of Object.entries(sourceAnimations)) {
+      const animation = character.animations[animationName];
+      if (!animation) {
+        throw new Error(`Player animation sheet configuration is missing ${id}/${animationName}.`);
+      }
+
+      const positiveIntegers = [
+        animation.frameWidth,
+        animation.frameHeight,
+        animation.columns,
+        animation.rows,
+        animation.totalFrames,
+      ];
+      if (
+        !positiveIntegers.every((value) => Number.isInteger(value) && value > 0) ||
+        animation.totalFrames > animation.columns * animation.rows ||
+        !Number.isFinite(animation.fps) ||
+        animation.fps <= 0 ||
+        typeof animation.loop !== "boolean" ||
+        (animation.fileName !== undefined &&
+          (typeof animation.fileName !== "string" ||
+            !/^[a-zA-Z0-9._-]+$/.test(animation.fileName))) ||
+        animation.assetUrl !== sourceAnimation.assetUrl ||
+        animation.imageWidth !== sourceAnimation.imageWidth ||
+        animation.imageHeight !== sourceAnimation.imageHeight ||
+        animation.frameLayout !== sourceAnimation.frameLayout ||
+        !hasValidFrameLayout(animation)
+      ) {
+        throw new Error(
+          `Player animation sheet configuration is invalid for ${id}/${animationName}.`,
+        );
+      }
     }
   }
 

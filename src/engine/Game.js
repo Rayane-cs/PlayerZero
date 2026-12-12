@@ -216,7 +216,7 @@ export class Game {
     try {
       const roomId = new URLSearchParams(window.location.search).get("room");
       await Promise.all([
-        this.renderer.loadPlayerSprite(this.player.spriteUrl),
+        this.renderer.loadPlayerSprite(this.player.spriteUrl, this.player.characterId, true),
         this.loadScene(
           this.initialScene,
           roomId === null ? {} : { roomId },
