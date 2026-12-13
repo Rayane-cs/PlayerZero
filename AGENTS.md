@@ -113,6 +113,9 @@ Do not introduce unnecessary complexity.
 - Avoid accidental image scaling or distortion.
 - Separate visual effects from character animation.
 - Verify asset paths and loading behavior.
+- Store multi-frame VFX in `public/vfx/<category>/<effect-name>/` as ordered `frame-01.png`,
+  `frame-02.png`, etc. Register their paths and frame metadata with the existing renderer
+  load/trigger/render flow; follow this pattern for future VFX additions.
 
 ## Audio
 

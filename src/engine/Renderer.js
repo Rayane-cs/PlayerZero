@@ -44,15 +44,15 @@ const FOOTSTEP_VFX_URL = "/vfx/movement/footstep-puff.png";
 const SPEED_LINES_VFX_URL = "/vfx/movement/speed-lines.png";
 const JUMP_LAUNCH_VFX_URL = "/vfx/movement/super-jump-launch.png";
 const ATTACK_VFX_FRAME_URLS = Object.freeze([
-  "/vfx/attack/slash-color3-frame1.png",
-  "/vfx/attack/slash-color3-frame2.png",
-  "/vfx/attack/slash-color3-frame3.png",
-  "/vfx/attack/slash-color3-frame4.png",
-  "/vfx/attack/slash-color3-frame5.png",
-  "/vfx/attack/slash-color3-frame6.png",
-  "/vfx/attack/slash-color3-frame7.png",
-  "/vfx/attack/slash-color3-frame8.png",
-  "/vfx/attack/slash-color3-frame9.png",
+  "/vfx/attack/vertical-slash/frame-01.png",
+  "/vfx/attack/vertical-slash/frame-02.png",
+  "/vfx/attack/vertical-slash/frame-03.png",
+  "/vfx/attack/vertical-slash/frame-04.png",
+  "/vfx/attack/vertical-slash/frame-05.png",
+  "/vfx/attack/vertical-slash/frame-06.png",
+  "/vfx/attack/vertical-slash/frame-07.png",
+  "/vfx/attack/vertical-slash/frame-08.png",
+  "/vfx/attack/vertical-slash/frame-09.png",
 ]);
 const HEALING_VFX_SHEET = Object.freeze({
   columns: 5,
