@@ -54,6 +54,28 @@ const ATTACK_VFX_FRAME_URLS = Object.freeze([
   "/vfx/attack/vertical-slash/frame-08.png",
   "/vfx/attack/vertical-slash/frame-09.png",
 ]);
+const DOWN_ATTACK_VFX_FRAME_URLS = Object.freeze([
+  "/vfx/attack/downward-slash/frame-01.png",
+  "/vfx/attack/downward-slash/frame-02.png",
+  "/vfx/attack/downward-slash/frame-03.png",
+  "/vfx/attack/downward-slash/frame-04.png",
+  "/vfx/attack/downward-slash/frame-05.png",
+  "/vfx/attack/downward-slash/frame-06.png",
+  "/vfx/attack/downward-slash/frame-07.png",
+  "/vfx/attack/downward-slash/frame-08.png",
+  "/vfx/attack/downward-slash/frame-09.png",
+]);
+const UP_ATTACK_VFX_FRAME_URLS = Object.freeze([
+  "/vfx/attack/upward-slash/frame-01.png",
+  "/vfx/attack/upward-slash/frame-02.png",
+  "/vfx/attack/upward-slash/frame-03.png",
+  "/vfx/attack/upward-slash/frame-04.png",
+  "/vfx/attack/upward-slash/frame-05.png",
+  "/vfx/attack/upward-slash/frame-06.png",
+  "/vfx/attack/upward-slash/frame-07.png",
+  "/vfx/attack/upward-slash/frame-08.png",
+  "/vfx/attack/upward-slash/frame-09.png",
+]);
 const HEALING_VFX_SHEET = Object.freeze({
   columns: 5,
   frameCount: 10,
@@ -98,14 +120,16 @@ const JUMP_LAUNCH_VFX_SHEET = Object.freeze({
   pivotX: 30,
   pivotY: 66,
 });
-const PLAYER_ATTACK_ANIMATION = PLAYER_ANIMATIONS["character-one"].attack;
 const ATTACK_VFX_SHEET = Object.freeze({
   frameCount: ATTACK_VFX_FRAME_URLS.length,
-  frameDuration:
-    (PLAYER_ATTACK_ANIMATION.frames.length /
-      PLAYER_ATTACK_ANIMATION.fps *
-      1000) /
-    ATTACK_VFX_FRAME_URLS.length,
+  frameSize: 64,
+});
+const DOWN_ATTACK_VFX_SHEET = Object.freeze({
+  frameCount: DOWN_ATTACK_VFX_FRAME_URLS.length,
+  frameSize: 64,
+});
+const UP_ATTACK_VFX_SHEET = Object.freeze({
+  frameCount: UP_ATTACK_VFX_FRAME_URLS.length,
   frameSize: 64,
 });
 const ROOM1_BACKGROUND_URL = "/assets/worlds/world-1/assets/bg.webp";
@@ -440,6 +464,8 @@ export class Renderer {
     this.jumpLaunchVfxImage = null;
     this.jumpLaunchVfx = null;
     this.attackVfxFrames = [];
+    this.downAttackVfxFrames = [];
+    this.upAttackVfxFrames = [];
     this.attackVfx = [];
     this.room1BackgroundImage = null;
     this.matahaBossWakeBackgrounds = [];
@@ -573,22 +599,35 @@ export class Renderer {
   }
 
   async loadAttackVfx() {
-    const images = await Promise.all(
-      ATTACK_VFX_FRAME_URLS.map((url) =>
-        this.loadImage(url, "attack visual effect frame"),
+    const [attackFrames, downAttackFrames, upAttackFrames] = await Promise.all(
+      [
+        ATTACK_VFX_FRAME_URLS,
+        DOWN_ATTACK_VFX_FRAME_URLS,
+        UP_ATTACK_VFX_FRAME_URLS,
+      ].map(
+        async (frameUrls) => {
+          const images = await Promise.all(
+            frameUrls.map((url) =>
+              this.loadImage(url, "attack visual effect frame"),
+            ),
+          );
+          await Promise.all(images.map((image) => image.decode()));
+          if (
+            images.some(
+              (image) =>
+                image.naturalWidth !== ATTACK_VFX_SHEET.frameSize ||
+                image.naturalHeight !== ATTACK_VFX_SHEET.frameSize,
+            )
+          ) {
+            throw new Error("Attack visual effect frames have invalid dimensions.");
+          }
+          return images;
+        },
       ),
     );
-    await Promise.all(images.map((image) => image.decode()));
-    if (
-      images.some(
-        (image) =>
-          image.naturalWidth !== ATTACK_VFX_SHEET.frameSize ||
-          image.naturalHeight !== ATTACK_VFX_SHEET.frameSize,
-      )
-    ) {
-      throw new Error("Attack visual effect frames have invalid dimensions.");
-    }
-    this.attackVfxFrames = images;
+    this.attackVfxFrames = attackFrames;
+    this.downAttackVfxFrames = downAttackFrames;
+    this.upAttackVfxFrames = upAttackFrames;
   }
 
   loadQuestTargetSprites(targets) {
@@ -1716,7 +1755,7 @@ export class Renderer {
     const animation = getPlayerAnimation(
       player.animation,
       player.health,
-      player.characterId,
+      player.characterId || "character-one",
     );
     const sprite = this.playerSprites.get(animation.assetUrl) || this.playerSprite;
     const frameCount = animation.totalFrames || animation.frames.length;
@@ -2023,59 +2062,121 @@ export class Renderer {
   }
 
   triggerAttackVfx(player, time) {
-    if (this.attackVfxFrames.length !== ATTACK_VFX_SHEET.frameCount) {
+    const type =
+      player.animation === "downAttack"
+        ? "downAttack"
+        : player.animation === "upAttack"
+          ? "upAttack"
+          : "attack";
+    const frames =
+      type === "downAttack"
+        ? this.downAttackVfxFrames
+        : type === "upAttack"
+          ? this.upAttackVfxFrames
+          : this.attackVfxFrames;
+    const sheet =
+      type === "downAttack"
+        ? DOWN_ATTACK_VFX_SHEET
+        : type === "upAttack"
+          ? UP_ATTACK_VFX_SHEET
+          : ATTACK_VFX_SHEET;
+    if (frames.length !== sheet.frameCount) {
       throw new Error("Attack visual effect was not loaded before triggering.");
     }
 
     const facing = player.facing || 1;
+    const animation = getPlayerAnimation(
+      player.animation,
+      player.health,
+      player.characterId || "character-one",
+    );
     const scale =
       (player.height * PLAYER_RENDER_SCALE * 1.5) /
-      ATTACK_VFX_SHEET.frameSize;
+      sheet.frameSize;
     this.attackVfx.push({
+      type,
       facing,
       forwardOffset: player.width * 0.65,
       scale,
+      frameDuration:
+        (animation.frames.length / animation.fps * 1000) /
+        sheet.frameCount,
       startTime: time,
     });
   }
 
   renderAttackVfx(time, player) {
-    const duration =
-      ATTACK_VFX_SHEET.frameCount * ATTACK_VFX_SHEET.frameDuration;
     this.attackVfx = this.attackVfx.filter(
-      (effect) => time - effect.startTime >= 0 && time - effect.startTime < duration,
+      (effect) => {
+        const sheet =
+          effect.type === "downAttack"
+            ? DOWN_ATTACK_VFX_SHEET
+            : effect.type === "upAttack"
+              ? UP_ATTACK_VFX_SHEET
+              : ATTACK_VFX_SHEET;
+        const elapsed = time - effect.startTime;
+        return (
+          elapsed >= 0 &&
+          elapsed < sheet.frameCount * effect.frameDuration
+        );
+      },
     );
-    if (
-      this.attackVfx.length &&
-      this.attackVfxFrames.length !== ATTACK_VFX_SHEET.frameCount
-    ) {
-      throw new Error("Attack visual effect was not loaded before rendering.");
-    }
 
     for (const effect of this.attackVfx) {
+      const isDownAttack = effect.type === "downAttack";
+      const isUpAttack = effect.type === "upAttack";
+      const isDirectionalAttack = isDownAttack || isUpAttack;
+      const sheet =
+        isDownAttack
+          ? DOWN_ATTACK_VFX_SHEET
+          : isUpAttack
+            ? UP_ATTACK_VFX_SHEET
+            : ATTACK_VFX_SHEET;
+      const frames = isDownAttack
+        ? this.downAttackVfxFrames
+        : isUpAttack
+          ? this.upAttackVfxFrames
+          : this.attackVfxFrames;
+      if (frames.length !== sheet.frameCount) {
+        throw new Error("Attack visual effect was not loaded before rendering.");
+      }
+
       const elapsed = time - effect.startTime;
+      const duration = sheet.frameCount * effect.frameDuration;
       const progress = Math.min(1, elapsed / duration);
       const frameIndex = Math.floor(
-        elapsed / ATTACK_VFX_SHEET.frameDuration,
+        elapsed / effect.frameDuration,
       );
-      const x =
-        (player.renderX ?? player.x) +
-        player.width / 2 +
-        effect.facing * (effect.forwardOffset + player.width * 0.15 * progress);
-      const y = (player.renderY ?? player.y) + player.height / 2;
+      const centerX = (player.renderX ?? player.x) + player.width / 2;
+      const centerY = (player.renderY ?? player.y) + player.height / 2;
+      const size = sheet.frameSize * effect.scale;
+      const x = isDirectionalAttack
+        ? centerX
+        : centerX +
+          effect.facing *
+            (effect.forwardOffset + player.width * 0.15 * progress);
+      const y =
+        centerY +
+        (isDownAttack
+          ? player.height * 0.2
+          : isUpAttack
+            ? -player.height * 0.2
+            : 0);
       const context = this.context;
 
       context.save();
       context.globalAlpha *= 0.95;
       context.imageSmoothingEnabled = false;
       context.translate(x, y);
-      context.scale(effect.facing, 1);
+      if (isDownAttack) context.rotate(Math.PI);
+      if (isUpAttack) context.rotate((Math.PI / 2) * effect.facing);
+      context.scale(isDirectionalAttack ? 1 : effect.facing, 1);
       context.drawImage(
-        this.attackVfxFrames[frameIndex],
-        -ATTACK_VFX_SHEET.frameSize * effect.scale / 2,
-        -ATTACK_VFX_SHEET.frameSize * effect.scale / 2,
-        ATTACK_VFX_SHEET.frameSize * effect.scale,
-        ATTACK_VFX_SHEET.frameSize * effect.scale,
+        frames[frameIndex],
+        -size / 2,
+        -size / 2,
+        size,
+        size,
       );
       context.restore();
     }

@@ -7,6 +7,7 @@ import {
   updateMatahaEncounters,
 } from "../src/engine/MatahaEncounters.js";
 import { getPlayerSwordCollisionShape } from "../src/engine/CombatHitboxes.js";
+import { PLAYER_ANIMATIONS } from "../src/player-animations.js";
 import { TiledMapLoader } from "../src/engine/TiledMapLoader.js";
 import {
   createRosethornMatriarch,
@@ -202,7 +203,18 @@ test("player attacks reduce configured hit health and play the death animation",
   assert.equal(enemy.active, false);
 });
 
-test("down plus attack selects the downattack action", () => {
+test("vertical attack input selects the matching attack animation", () => {
+  const niroDownAttack = PLAYER_ANIMATIONS["character-one"].downAttack;
+  assert.equal(niroDownAttack.columns, 6);
+  assert.equal(niroDownAttack.rows, 4);
+  assert.equal(niroDownAttack.frames.length, 24);
+  const niroUpAttack = PLAYER_ANIMATIONS["character-one"].upAttack;
+  assert.equal(niroUpAttack.assetUrl, "/assets/sprites/niro-upattack-6x4.png");
+  assert.equal(niroUpAttack.columns, 6);
+  assert.equal(niroUpAttack.rows, 4);
+  assert.equal(niroUpAttack.frames.length, 24);
+  assert.equal(niroUpAttack.fps, 80);
+
   const previousWindow = globalThis.window;
   globalThis.window = { addEventListener() {} };
   const press = (key) => ({
@@ -223,7 +235,18 @@ test("down plus attack selects the downattack action", () => {
     });
 
     assert.equal(player.animation, "downAttack");
-    assert.equal(player.attackTime, 0.5);
+    assert.equal(player.attackTime, 0.6);
+
+    const upAttackPlayer = new Player(100, 100, 60, 100);
+    upAttackPlayer.onKeyDown(press("x"));
+    upAttackPlayer.onKeyDown(press("arrowup"));
+    upAttackPlayer.updateStep(1 / 120, [], 1920, [], {
+      left: 0,
+      right: 1920,
+      bottom: 2000,
+    });
+    assert.equal(upAttackPlayer.animation, "upAttack");
+    assert.equal(upAttackPlayer.attackTime, 0.3);
 
     const normalPlayer = new Player(100, 100, 60, 100);
     normalPlayer.onKeyDown(press("x"));
@@ -234,6 +257,29 @@ test("down plus attack selects the downattack action", () => {
     });
     assert.equal(normalPlayer.animation, "attack");
     assert.equal(normalPlayer.attackTime, 0.32);
+
+    const secondCharacterPlayer = new Player(100, 100, 60, 100);
+    secondCharacterPlayer.characterId = "character-two";
+    secondCharacterPlayer.onKeyDown(press("x"));
+    secondCharacterPlayer.onKeyDown(press("s"));
+    secondCharacterPlayer.updateStep(1 / 120, [], 1920, [], {
+      left: 0,
+      right: 1920,
+      bottom: 2000,
+    });
+    assert.equal(secondCharacterPlayer.attackTime, 0.5);
+
+    const secondCharacterUpAttack = new Player(100, 100, 60, 100);
+    secondCharacterUpAttack.characterId = "character-two";
+    secondCharacterUpAttack.onKeyDown(press("x"));
+    secondCharacterUpAttack.onKeyDown(press("arrowup"));
+    secondCharacterUpAttack.updateStep(1 / 120, [], 1920, [], {
+      left: 0,
+      right: 1920,
+      bottom: 2000,
+    });
+    assert.equal(secondCharacterUpAttack.animation, "upAttack");
+    assert.equal(secondCharacterUpAttack.attackTime, 0.32);
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
@@ -254,14 +300,87 @@ test("downattack hitbox uses the forward rectangle dimensions beneath the player
   };
 
   const shape = getPlayerSwordCollisionShape(player);
-  assert.equal(shape.x, 92.5);
+  const scale = (player.height * 1.1) / 382;
+  const expectedWidth = 300 * scale;
+  assert.ok(
+    Math.abs(shape.x - (player.x + player.width / 2 - expectedWidth / 2)) <
+      1e-8,
+  );
   assert.equal(shape.y, 150);
-  assert.ok(Math.abs(shape.width - 75) < 1e-8);
-  assert.ok(Math.abs(shape.height - 105) < 1e-8);
+  assert.ok(Math.abs(shape.width - expectedWidth) < 1e-8);
+  assert.equal(shape.height, 60);
   assert.equal(
     getPlayerSwordCollisionShape({ ...player, animationTime: 0 }),
     null,
   );
+});
+
+test("upattack hitbox sits beside the player and follows facing direction", () => {
+  const player = {
+    x: 100,
+    y: 50,
+    width: 60,
+    height: 100,
+    facing: -1,
+    characterId: "character-one",
+    animation: "upAttack",
+    animationTime: 0.065,
+    attackTime: 0.2,
+  };
+
+  const shape = getPlayerSwordCollisionShape(player);
+  const frameHeight = PLAYER_ANIMATIONS["character-one"].upAttack.frames[5][3];
+  const scale = (player.height * 1.1) / frameHeight;
+  const expectedHeight = 300 * scale;
+  const centerX = player.x + player.width / 2;
+  const expectedY = player.y + player.height / 2 - expectedHeight / 2;
+  assert.equal(shape.x, centerX - 60);
+  assert.ok(Math.abs(shape.y - expectedY) < 1e-8);
+  assert.equal(shape.width, 60);
+  assert.ok(Math.abs(shape.height - expectedHeight) < 1e-8);
+  assert.equal(
+    getPlayerSwordCollisionShape({ ...player, facing: 1 }).x,
+    centerX,
+  );
+  assert.equal(
+    getPlayerSwordCollisionShape({ ...player, animationTime: 0.05 }),
+    null,
+  );
+});
+
+test("a confirmed down-attack hit bounces the player upward once per attack", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { addEventListener() {} };
+
+  try {
+    const player = new Player(100, 50, 60, 100);
+    player.animation = "downAttack";
+    player.attackTime = 0.6;
+    player.attackId = 3;
+    player.animationTime = 0.1;
+    player.grounded = true;
+    const enemy = {
+      active: true,
+      enemyType: "Mummy",
+      health: 2,
+      lastHitAttackId: -1,
+      x: 100,
+      y: 150,
+      width: 30,
+      height: 30,
+    };
+
+    assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
+    assert.ok(player.velocityY < 0);
+    assert.equal(player.grounded, false);
+
+    player.velocityY = 100;
+    assert.equal(resolveMatahaAttacks(player, [enemy]), 0);
+    assert.equal(player.velocityY, 100);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
 });
 
 test("Tiled Matriarch fields need no custom properties", async () => {

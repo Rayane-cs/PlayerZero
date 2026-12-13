@@ -643,6 +643,9 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
 
   const wasDamaged = boss.state === ROOM3_BOSS_STATE.DAMAGED;
   boss.lastHitAttackId = player.attackId;
+  if (player.animation === "downAttack") {
+    player.bounceFromDownAttackHit();
+  }
   boss.health = Math.max(0, boss.health - 1);
   if (boss.health === 0) {
     boss.state = ROOM3_BOSS_STATE.DEFEATED;

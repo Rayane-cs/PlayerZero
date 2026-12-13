@@ -58,7 +58,7 @@ python C:\Users\rayan\.gemini\config\skills\sprite-frames\scripts\sync_prompts.p
 | 17 | Victory / celebration | 14 | 12 | No | `victory.png` | Form B (Sword); heroic sword raise & scarf billow with glint VFX |
 | 18 | Heal / Focus | 16 | 16 | No | `heal.png` | Form A (or Armed B toggle); ground rune circle, double turquoise-gold helices, radial burst & rising soul pillar VFX (`docs/characters/sprite_sheet_prompts/18-heal.md`) |
 | 19 | Midair Apex | 10 | 12 | Yes | `niro-midair-5x2.png` | Form A (or Armed B toggle); weightless apex suspension with delicate breeze wisps (`docs/characters/sprite_sheet_prompts/19-midair.md`) |
-| 20 | Down Attack | 10 | 20 | No | `niro-downattack-5x2.png` | Form B (Sword); tucked pogo downward crescent slash arc (`docs/characters/sprite_sheet_prompts/20-down-attack.md`) |
+| 20 | Down Attack | 24 | 40 | No | `niro-downattack-6x4.png` | Form B (Sword); downward crescent slash arc (`docs/characters/sprite_sheet_prompts/20-down-attack.md`) |
 
 ## This Character's Must-Haves
 - Exact 4-head stylized adventurer proportions; do not stretch into a tall realistic adult or shrink into a chibi.

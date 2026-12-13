@@ -5,6 +5,8 @@ import { getPlayerAnimation, PLAYER_RENDER_SCALE } from "../player-animations.js
 const VERTICAL_SLASH_ACTIVE_START = 5;
 const VERTICAL_SLASH_ACTIVE_END = 13;
 const DOWN_ATTACK_ACTIVE_START = 1;
+const UP_ATTACK_ACTIVE_START = 5;
+const UP_ATTACK_ACTIVE_END = 13;
 
 function getVertices(shape) {
   if (Array.isArray(shape.points)) return shape.points;
@@ -108,13 +110,42 @@ function getDownAttackCollisionShape(
   const frameHeight = animation.frames[frameIndex][3];
   const scale = renderHeight / frameHeight;
   const width = 300 * scale;
-  const height = renderHeight - 2 * scale;
+  const height = 60;
   const centerX = player.x + player.width / 2;
   const bottomY = player.y + player.height;
 
   return {
     x: centerX - width / 2,
     y: bottomY,
+    width,
+    height,
+  };
+}
+
+function getUpAttackCollisionShape(
+  player,
+  animation,
+  frameIndex,
+  renderHeight,
+) {
+  if (
+    frameIndex < UP_ATTACK_ACTIVE_START ||
+    frameIndex > UP_ATTACK_ACTIVE_END
+  ) {
+    return null;
+  }
+
+  const frameHeight = animation.frames[frameIndex][3];
+  const scale = renderHeight / frameHeight;
+  const width = 60;
+  const height = 300 * scale;
+  const centerX = player.x + player.width / 2;
+  const facing = player.facing < 0 ? -1 : 1;
+  const centerY = player.y + player.height / 2;
+
+  return {
+    x: facing > 0 ? centerX : centerX - width,
+    y: centerY - height / 2,
     width,
     height,
   };
@@ -138,6 +169,10 @@ export function getPlayerSwordCollisionShape(
 
   if (player.animation === "downAttack") {
     return getDownAttackCollisionShape(player, animation, frameIndex, renderHeight);
+  }
+
+  if (player.animation === "upAttack") {
+    return getUpAttackCollisionShape(player, animation, frameIndex, renderHeight);
   }
 
   if (player.animation === "attack") {

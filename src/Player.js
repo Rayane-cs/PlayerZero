@@ -26,10 +26,6 @@ const DASH_COOLDOWN = 0.65;
 // Fast attack: 24 frames play over 0.32 s.
 const ATTACK_DURATION = 0.32;
 const ATTACK_COOLDOWN = 0.4;
-const DOWN_ATTACK_ANIMATION =
-  PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.downAttack;
-const DOWN_ATTACK_DURATION =
-  DOWN_ATTACK_ANIMATION.totalFrames / DOWN_ATTACK_ANIMATION.fps;
 const MAX_FALL_SPEED = 1200;
 const MIDAIR_VERTICAL_SPEED = 120;
 const CLIMB_SPEED = 230;
@@ -233,6 +229,7 @@ export class Player {
     this.attackTime = 0;
     this.attackCooldown = 0;
     this.attackId = 0;
+    this.lastDownAttackBounceId = -1;
     this.healQueued = false;
     this.healTime = 0;
     this.healCooldown = 0;
@@ -258,6 +255,26 @@ export class Player {
     this.animation = "hurt";
     this.animationTime = 0;
     return previousHealth - this.health;
+  }
+
+  bounceFromDownAttackHit() {
+    if (
+      this.animation !== "downAttack" ||
+      this.attackTime <= 0 ||
+      this.lastDownAttackBounceId === this.attackId
+    ) {
+      return false;
+    }
+
+    this.lastDownAttackBounceId = this.attackId;
+    this.velocityY = -JUMP_SPEED;
+    this.grounded = false;
+    this.jumpHeld = false;
+    this.jumpQueued = false;
+    this.jumpHoldTime = 0;
+    this.jumpBufferTicks = 0;
+    this.coyoteTicks = 0;
+    return true;
   }
 
   restoreStamina(amount = 1) {
@@ -474,12 +491,19 @@ export class Player {
 
     // Start a new attack only when no attack is currently playing.
     if (this.attackQueued && this.attackCooldown === 0 && this.attackTime === 0) {
-      this.attackAnimation =
-        verticalInput > 0 ? "downAttack" : "attack";
+      this.attackAnimation = verticalInput > 0
+        ? "downAttack"
+        : verticalInput < 0
+          ? "upAttack"
+          : "attack";
+      const attackAnimation =
+        PLAYER_ANIMATION_SHEETS.characters[
+          this.characterId || "character-one"
+        ].animations[this.attackAnimation];
       this.attackTime =
-        this.attackAnimation === "downAttack"
-          ? DOWN_ATTACK_DURATION
-          : ATTACK_DURATION;
+        this.attackAnimation === "attack"
+          ? ATTACK_DURATION
+          : attackAnimation.totalFrames / attackAnimation.fps;
       this.attackCooldown = Math.max(ATTACK_COOLDOWN, this.attackTime);
       this.attackId += 1;
     }

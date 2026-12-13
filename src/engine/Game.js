@@ -629,7 +629,7 @@ export class Game {
         }
         if (
           this.player.attackId !== previousAttackId &&
-          this.player.animation === "attack"
+          ["attack", "downAttack", "upAttack"].includes(this.player.animation)
         ) {
           this.renderer.triggerAttackVfx(this.player, this.environmentTime);
         }

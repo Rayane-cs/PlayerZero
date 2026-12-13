@@ -2,13 +2,15 @@
 
 | Property | Value |
 |---|---|
-| **Status** | Ready to generate *(engine key `downAttack` in [player-animations.js](../../../src/player-animations.js#L122) currently uses a placeholder copy of Attack `[5 × 2]` — triggers when attacking while holding Down or airborne falling)* |
-| **Frames / Grid** | `10` frames (`5 columns × 2 rows`), uniform cells (`5 × 2` matching live `niro-downattack-5x2.png` `1770 × 880 px` / `354 × 440 px` or uniform square cells) |
-| **Playback** | `20 fps` (`0.50 s` snappy aerial tuck wind-up → sweeping downward crescent slash → crisp air recovery), Loop: `No` *(one-shot)* |
+| **Status** | Implemented as a 24-frame Niro down attack; triggers when attacking while holding Down |
+| **Frames / Grid** | `24` frames (`6 columns × 4 rows`), `niro-downattack-6x4.png` (`2720 × 1530 px`, `453 × 382 px` cells) |
+| **Playback** | `40 fps` (`0.60 s`), Loop: `No` *(one-shot)* |
 | **Facing / Form** | Three-quarter / side-right airborne attack looking downward-right, **Form B (ARMED — Sword)** |
 | **Primary References** | [Character_attack_sprite_sheet_5x2.png](../../../assets/character_01/reference/Character_attack_sprite_sheet_5x2.png), [Character_idle_sprite_sheet_6x4.png](../../../assets/character_01/reference/Character_idle_sprite_sheet_6x4.png) |
 
 ---
+
+**Implementation note:** The frame breakdown and generation prompt below describe the original 10-frame brief; the live animation uses the supplied 24-frame 6×4 sheet.
 
 ## Motion Arc & Quality Goals
 - **Core Action:** Iconic *Hollow Knight / Silksong* downward aerial **pogo cleave**: Niro sharply tucks his knees up tightly to his chest (`Frames 01–02`) while coiling both shoulders back/up to cock his steel sword cleanly clear behind his shoulder → whips the sword in a **bold vertical/downward-arcing sweep completely beneath his tucked boots (`Frames 03–06`, peak hit directly under his body)** → recoils smoothly upward (`Frames 07–10`) ready for bounce or fall transition!

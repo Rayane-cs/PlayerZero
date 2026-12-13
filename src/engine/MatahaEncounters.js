@@ -148,6 +148,9 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
       enemy.damageTime = 0.15; // white flash duration
     }
     hits += 1;
+    if (player.animation === "downAttack") {
+      player.bounceFromDownAttackHit();
+    }
     if (enemy.health === 0) {
       if (enemy.enemyType === "ThornbloomStalker") {
         startThornbloomStalkerDeath(enemy);

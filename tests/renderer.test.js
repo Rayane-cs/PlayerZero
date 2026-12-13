@@ -372,6 +372,7 @@ test("attack slash animates from the player and mirrors for left-facing attacks"
     attackVfx: [],
   };
   const player = {
+    animation: "attack",
     facing: -1,
     height: 80,
     width: 40,
@@ -400,4 +401,99 @@ test("attack slash animates from the player and mirrors for left-facing attacks"
   assert.deepEqual(translations[1].slice(1), [260]);
   assert.deepEqual(translations[2].slice(1), [260]);
   assert.deepEqual(scales, [[-1, 1], [-1, 1], [-1, 1]]);
+});
+
+test("downward attack slash renders around the player rotated 180 degrees", () => {
+  const drawCalls = [];
+  const translations = [];
+  const rotations = [];
+  const scales = [];
+  const frames = Array.from({ length: 9 }, () => ({}));
+  const renderer = {
+    context: {
+      globalAlpha: 1,
+      save() {},
+      restore() {},
+      translate: (...args) => translations.push(args),
+      rotate: (...args) => rotations.push(args),
+      scale: (...args) => scales.push(args),
+      drawImage: (...args) => drawCalls.push(args),
+    },
+    attackVfxFrames: [],
+    downAttackVfxFrames: frames,
+    attackVfx: [],
+  };
+  const player = {
+    animation: "downAttack",
+    facing: -1,
+    height: 80,
+    width: 40,
+    x: 100,
+    y: 200,
+  };
+
+  Renderer.prototype.triggerAttackVfx.call(renderer, player, 1000);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1000, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1067, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 2200, player);
+
+  assert.equal(drawCalls.length, 2);
+  assert.equal(drawCalls[0][0], frames[0]);
+  assert.equal(drawCalls[1][0], frames[1]);
+  assert.deepEqual(drawCalls[0].slice(1), [-66, -66, 132, 132]);
+  assert.deepEqual(translations, [[120, 256], [120, 256]]);
+  assert.deepEqual(rotations, [[Math.PI], [Math.PI]]);
+  assert.deepEqual(scales, [[1, 1], [1, 1]]);
+});
+
+test("upward attack slash rotates with the player's facing direction", () => {
+  const drawCalls = [];
+  const translations = [];
+  const rotations = [];
+  const scales = [];
+  const frames = Array.from({ length: 9 }, () => ({}));
+  const renderer = {
+    context: {
+      globalAlpha: 1,
+      save() {},
+      restore() {},
+      translate: (...args) => translations.push(args),
+      rotate: (...args) => rotations.push(args),
+      scale: (...args) => scales.push(args),
+      drawImage: (...args) => drawCalls.push(args),
+    },
+    attackVfxFrames: [],
+    downAttackVfxFrames: [],
+    upAttackVfxFrames: frames,
+    attackVfx: [],
+  };
+  const player = {
+    animation: "upAttack",
+    facing: -1,
+    height: 80,
+    width: 40,
+    x: 100,
+    y: 200,
+  };
+
+  Renderer.prototype.triggerAttackVfx.call(renderer, player, 1000);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1000, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1034, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 2200, player);
+  player.facing = 1;
+  Renderer.prototype.triggerAttackVfx.call(renderer, player, 2300);
+  Renderer.prototype.renderAttackVfx.call(renderer, 2300, player);
+
+  assert.equal(drawCalls.length, 3);
+  assert.equal(drawCalls[0][0], frames[0]);
+  assert.equal(drawCalls[1][0], frames[1]);
+  assert.equal(drawCalls[2][0], frames[0]);
+  assert.deepEqual(drawCalls[0].slice(1), [-66, -66, 132, 132]);
+  assert.deepEqual(translations, [[120, 224], [120, 224], [120, 224]]);
+  assert.deepEqual(rotations, [
+    [-Math.PI / 2],
+    [-Math.PI / 2],
+    [Math.PI / 2],
+  ]);
+  assert.deepEqual(scales, [[1, 1], [1, 1], [1, 1]]);
 });

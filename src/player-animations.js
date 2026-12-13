@@ -145,13 +145,24 @@ const HEAL_SPRITE_SHEET = {
 };
 
 const DOWN_ATTACK_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-downattack-5x2.png",
-  imageWidth: 1770,
-  imageHeight: 880,
-  columns: 5,
-  rows: 2,
-  frameWidth: 354,
-  frameHeight: 440,
+  assetUrl: "/assets/sprites/niro-downattack-6x4.png",
+  imageWidth: 2720,
+  imageHeight: 1530,
+  columns: 6,
+  rows: 4,
+  frameWidth: 453,
+  frameHeight: 382,
+  frameLayout: "grid",
+};
+
+const UP_ATTACK_SPRITE_SHEET = {
+  assetUrl: "/assets/sprites/niro-upattack-6x4.png",
+  imageWidth: 2720,
+  imageHeight: 1530,
+  columns: 6,
+  rows: 4,
+  frameWidth: 453,
+  frameHeight: 382,
   frameLayout: "grid",
 };
 
@@ -247,6 +258,7 @@ const walk = gridFrames(WALK_SPRITE_SHEET);
 const attack = gridFrames(ATTACK_SPRITE_SHEET); // 6x4, 24 frames, row-major
 const heal = gridFrames(HEAL_SPRITE_SHEET);
 const downattack = gridFrames(DOWN_ATTACK_SPRITE_SHEET);
+const upattack = gridFrames(UP_ATTACK_SPRITE_SHEET);
 const dash = gridFrames(DASH_SPRITE_SHEET);
 const airdash = gridFrames(AIR_DASH_SPRITE_SHEET);
 const neutral = rowFrames(0);
@@ -301,7 +313,8 @@ export const PLAYER_ANIMATIONS = {
     attack: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
     niro_vertical_slash: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
     heal: animation(heal, HEAL_ANIMATION_FPS, false, HEAL_SPRITE_SHEET),
-    downAttack: animation(downattack, 20, false, DOWN_ATTACK_SPRITE_SHEET),
+    downAttack: animation(downattack, 40, false, DOWN_ATTACK_SPRITE_SHEET),
+    upAttack: animation(upattack, 80, false, UP_ATTACK_SPRITE_SHEET),
     climb: animation(neutral, 8, true),
     damage: animation(damage, 13, false, DAMAGE_SPRITE_SHEET),
     death: animation(death, 25, false, DEATH_SPRITE_SHEET),
@@ -323,6 +336,7 @@ export const PLAYER_ANIMATIONS = {
     niro_vertical_slash: kimiAttack,
     heal: kimiHeal,
     downAttack: kimiDownAttack,
+    upAttack: kimiAttack,
     climb: animation(kimiIdle.frames.slice(0, 6), 8, true, kimiIdle),
     damage: kimiDamage,
     death: kimiDeath,
