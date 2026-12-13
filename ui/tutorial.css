@@ -60,14 +60,14 @@
   border-radius: 50%;
   background: var(--tutorial-bright);
   opacity: 0.3;
-  animation: tutorial-drift 14s var(--tutorial-ease) infinite alternate;
+  animation: tutorial-drift 7s var(--tutorial-ease) infinite alternate;
 }
 
-#tutorial-screen .tutorial-atmosphere span:nth-child(2) { left: 23%; top: 72%; animation-delay: -2s; }
-#tutorial-screen .tutorial-atmosphere span:nth-child(3) { left: 41%; top: 36%; animation-delay: -5s; }
-#tutorial-screen .tutorial-atmosphere span:nth-child(4) { left: 66%; top: 79%; animation-delay: -8s; }
-#tutorial-screen .tutorial-atmosphere span:nth-child(5) { left: 78%; top: 28%; animation-delay: -4s; }
-#tutorial-screen .tutorial-atmosphere span:nth-child(6) { left: 92%; top: 57%; animation-delay: -10s; }
+#tutorial-screen .tutorial-atmosphere span:nth-child(2) { left: 23%; top: 72%; animation-delay: -1s; }
+#tutorial-screen .tutorial-atmosphere span:nth-child(3) { left: 41%; top: 36%; animation-delay: -2.5s; }
+#tutorial-screen .tutorial-atmosphere span:nth-child(4) { left: 66%; top: 79%; animation-delay: -4s; }
+#tutorial-screen .tutorial-atmosphere span:nth-child(5) { left: 78%; top: 28%; animation-delay: -2s; }
+#tutorial-screen .tutorial-atmosphere span:nth-child(6) { left: 92%; top: 57%; animation-delay: -5s; }
 
 #tutorial-screen .tutorial-shell {
   position: relative;
@@ -216,9 +216,9 @@
   min-height: 180px;
   padding: 22px;
   transition:
-    border-color 220ms var(--tutorial-ease),
-    transform 220ms var(--tutorial-ease),
-    background-color 220ms var(--tutorial-ease);
+    border-color 110ms var(--tutorial-ease),
+    transform 110ms var(--tutorial-ease),
+    background-color 110ms var(--tutorial-ease);
 }
 
 #tutorial-screen .control-card:hover,
@@ -274,10 +274,10 @@
   box-shadow: 0 2px 0 rgba(215, 182, 107, 0.22);
   font: 700 13px/1 Manrope, "Segoe UI", system-ui, sans-serif;
   transition:
-    transform 120ms var(--tutorial-ease),
-    color 120ms var(--tutorial-ease),
-    border-color 120ms var(--tutorial-ease),
-    box-shadow 120ms var(--tutorial-ease);
+    transform 60ms var(--tutorial-ease),
+    color 60ms var(--tutorial-ease),
+    border-color 60ms var(--tutorial-ease),
+    box-shadow 60ms var(--tutorial-ease);
 }
 
 #tutorial-screen kbd[data-demo-key="space"] {
@@ -327,8 +327,8 @@
   min-height: 142px;
   padding: 20px;
   transition:
-    border-color 220ms var(--tutorial-ease),
-    transform 220ms var(--tutorial-ease);
+    border-color 110ms var(--tutorial-ease),
+    transform 110ms var(--tutorial-ease);
 }
 
 #tutorial-screen .mechanic-art,
@@ -445,12 +445,12 @@
 
 #tutorial-screen .demo-stage[data-state="hazard"] .demo-hazard-icon {
   display: grid;
-  animation: hazard-flash 700ms var(--tutorial-ease) 2;
+  animation: hazard-flash 350ms var(--tutorial-ease) 2;
 }
 
 #tutorial-screen .demo-stage[data-state="collectible"] .demo-key-icon {
   display: grid;
-  animation: collectible-pop 650ms var(--tutorial-ease) 2;
+  animation: collectible-pop 325ms var(--tutorial-ease) 2;
 }
 
 #tutorial-screen .demo-status {
@@ -470,10 +470,10 @@
   font: 600 13px/20px Manrope, "Segoe UI", system-ui, sans-serif;
   cursor: pointer;
   transition:
-    color 180ms var(--tutorial-ease),
-    background-color 180ms var(--tutorial-ease),
-    border-color 180ms var(--tutorial-ease),
-    transform 180ms var(--tutorial-ease);
+    color 90ms var(--tutorial-ease),
+    background-color 90ms var(--tutorial-ease),
+    border-color 90ms var(--tutorial-ease),
+    transform 90ms var(--tutorial-ease);
 }
 
 #tutorial-screen .journal-button:hover,

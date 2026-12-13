@@ -23,13 +23,17 @@ const MAX_COLLISION_STEP = 8;
 const DASH_SPEED = 1000;
 const DASH_DURATION = 0.32;
 const DASH_COOLDOWN = 0.65;
-// Fast attack: 24 frames play over 0.32 s.
-const ATTACK_DURATION = 0.32;
+const ATTACK_ANIMATION =
+  PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.attack;
+const ATTACK_DURATION = ATTACK_ANIMATION.totalFrames / ATTACK_ANIMATION.fps;
 const ATTACK_COOLDOWN = 0.4;
 const MAX_FALL_SPEED = 1200;
 const MIDAIR_VERTICAL_SPEED = 120;
 const CLIMB_SPEED = 230;
-const DAMAGE_ANIMATION_DURATION = 0.6;
+const DAMAGE_ANIMATION =
+  PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.damage;
+const DAMAGE_ANIMATION_DURATION =
+  DAMAGE_ANIMATION.totalFrames / DAMAGE_ANIMATION.fps;
 const COLLISION_EPSILON = 1e-6;
 const HEAL_COOLDOWN = HEALTH_STAMINA_CONFIG.healing.cooldownSeconds;
 const HEAL_AMOUNT = HEALTH_STAMINA_CONFIG.healing.healthAmount;

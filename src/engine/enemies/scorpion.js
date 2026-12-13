@@ -1,16 +1,17 @@
 import { getAnimationMotion } from "../AnimationMotion.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 
 const PATROL_SPEED = 80;
 const SCORPION_FRAME_WIDTH = 2720 / 8;
 const SCORPION_FRAME_HEIGHT = (1530 - 2) / 8;
 const SCORPION_ASPECT = SCORPION_FRAME_WIDTH / SCORPION_FRAME_HEIGHT;
-const ENEMY_FADE_DURATION = 0.5;
+const ENEMY_FADE_DURATION = 0.5 / ANIMATION_SPEED_MULTIPLIER;
 
 export const SCORPION_WALK_ANIMATION = Object.freeze({
   columns: 8,
   rows: 8,
   frameCount: 64,
-  fps: 10,
+  fps: 10 * ANIMATION_SPEED_MULTIPLIER,
   trailingPadding: 2,
 });
 

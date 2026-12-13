@@ -114,7 +114,7 @@ body {
 }
 
 #boss-name-banner.is-visible {
-  animation: boss-name-banner 3.2s ease-in-out forwards;
+  animation: boss-name-banner 1.6s ease-in-out forwards;
 }
 
 @keyframes boss-name-banner {

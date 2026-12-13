@@ -51,7 +51,7 @@
 #player-zero-menu .menu-video-background {
   object-fit: cover;
   object-position: center 56%;
-  animation: menu-reveal 800ms var(--curve) both;
+  animation: menu-reveal 400ms var(--curve) both;
 }
 
 #player-zero-menu .menu-video-background {
@@ -79,7 +79,7 @@
   border-radius: 50%;
   background: rgba(240, 217, 155, 0.72);
   opacity: 0.25;
-  animation: atmosphere-drift 16s var(--curve) var(--particle-delay) infinite alternate;
+  animation: atmosphere-drift 8s var(--curve) var(--particle-delay) infinite alternate;
 }
 
 #player-zero-menu .menu-content {
@@ -97,8 +97,8 @@
   margin: 0;
   padding: 0 clamp(24px, 4vw, 6px);
   transition:
-    opacity 200ms var(--curve),
-    transform 200ms var(--curve);
+    opacity 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
 #player-zero-menu .menu-content.is-leaving {
@@ -142,7 +142,7 @@
   letter-spacing: 0.12em;
   text-align: right;
   text-shadow: 0 3px 0 #493516, 0 8px 24px rgba(0, 0, 0, 0.85);
-  animation: menu-reveal 900ms var(--curve) both;
+  animation: menu-reveal 450ms var(--curve) both;
   zoom: var(--interface-scale);
 }
 
@@ -197,17 +197,17 @@
   white-space: nowrap;
   cursor: pointer;
   opacity: 0;
-  animation: menu-option-arrive 650ms var(--curve) forwards;
+  animation: menu-option-arrive 325ms var(--curve) forwards;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve),
-    transform 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
-#player-zero-menu .menu-button:nth-child(1) { animation-delay: 180ms; }
-#player-zero-menu .menu-button:nth-child(2) { animation-delay: 260ms; }
-#player-zero-menu .menu-button:nth-child(3) { animation-delay: 340ms; }
-#player-zero-menu .menu-button:nth-child(4) { animation-delay: 420ms; }
+#player-zero-menu .menu-button:nth-child(1) { animation-delay: 90ms; }
+#player-zero-menu .menu-button:nth-child(2) { animation-delay: 130ms; }
+#player-zero-menu .menu-button:nth-child(3) { animation-delay: 170ms; }
+#player-zero-menu .menu-button:nth-child(4) { animation-delay: 210ms; }
 
 #player-zero-menu .menu-flourish {
   position: absolute;
@@ -219,8 +219,8 @@
   opacity: 0;
   text-shadow: 0 0 10px rgba(240, 217, 155, 0.32);
   transition:
-    opacity 180ms var(--curve),
-    transform 180ms var(--curve);
+    opacity 90ms var(--curve),
+    transform 90ms var(--curve);
   pointer-events: none;
 }
 
@@ -309,10 +309,10 @@
   opacity: 0;
   transform: translateY(16px);
   transition:
-    opacity 300ms var(--curve),
-    transform 500ms var(--curve),
-    overlay 300ms allow-discrete,
-    display 300ms allow-discrete;
+    opacity 150ms var(--curve),
+    transform 250ms var(--curve),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
 }
 
 #player-zero-menu .menu-dialog[open] {
@@ -358,9 +358,9 @@
   background: #272727;
   cursor: pointer;
   transition:
-    background-color 300ms var(--curve),
-    border-color 300ms var(--curve),
-    transform 500ms var(--curve);
+    background-color 150ms var(--curve),
+    border-color 150ms var(--curve),
+    transform 250ms var(--curve);
 }
 
 #player-zero-menu[data-input-mode="pointer"] .dialog-button:hover {
@@ -406,7 +406,7 @@
   grid-area: error;
   max-width: 360px;
   text-align: center;
-  animation: menu-reveal 300ms var(--curve) both;
+  animation: menu-reveal 150ms var(--curve) both;
 }
 
 #player-zero-menu .options-screen {
@@ -420,7 +420,7 @@
   overflow-y: auto;
   padding: clamp(28px, 5vh, 56px) clamp(24px, 5vw, 72px) 28px;
   background: #131209 url("../src/scenes/main-menu/settings.png") center / cover no-repeat;
-  animation: options-reveal 220ms var(--curve) both;
+  animation: options-reveal 110ms var(--curve) both;
 }
 
 #player-zero-menu .options-screen::before,
@@ -520,9 +520,9 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve),
-    transform 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
 #player-zero-menu .category-flourish {
@@ -535,8 +535,8 @@
   opacity: 0;
   text-shadow: 0 0 10px rgba(240, 217, 155, 0.36);
   transition:
-    opacity 180ms var(--curve),
-    transform 180ms var(--curve);
+    opacity 90ms var(--curve),
+    transform 90ms var(--curve);
   pointer-events: none;
 }
 
@@ -604,7 +604,7 @@
 }
 
 #player-zero-menu .options-category-content {
-  animation: options-category-enter 200ms var(--curve) both;
+  animation: options-category-enter 100ms var(--curve) both;
 }
 
 #player-zero-menu .options-setting-row {
@@ -728,8 +728,8 @@
   background: transparent;
   cursor: pointer;
   transition:
-    border-color 180ms var(--curve),
-    box-shadow 180ms var(--curve);
+    border-color 90ms var(--curve),
+    box-shadow 90ms var(--curve);
 }
 
 #player-zero-menu .options-toggle-row input[type="checkbox"]:checked {
@@ -764,8 +764,8 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve);
 }
 
 #player-zero-menu .options-note {
@@ -839,7 +839,7 @@
   padding: 24px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms var(--curve);
+  transition: opacity 100ms var(--curve);
 }
 
 #player-zero-menu .quit-screen {
@@ -866,7 +866,7 @@
   width: min(520px, 100%);
   text-align: center;
   transform: translateY(6px);
-  transition: transform 200ms var(--curve);
+  transition: transform 100ms var(--curve);
 }
 
 #player-zero-menu .quit-screen.is-active .quit-content,
@@ -878,7 +878,7 @@
   width: min(560px, 100%);
   text-align: center;
   transform: translateY(6px);
-  transition: transform 200ms var(--curve);
+  transition: transform 100ms var(--curve);
 }
 
 #player-zero-menu .quit-divider,
@@ -974,9 +974,9 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve),
-    transform 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
 #player-zero-menu .save-slot + .save-slot {
@@ -1051,8 +1051,8 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve);
 }
 
 #player-zero-menu .load-back span {
@@ -1064,8 +1064,8 @@
   line-height: 1;
   opacity: 0;
   transition:
-    opacity 180ms var(--curve),
-    transform 180ms var(--curve);
+    opacity 90ms var(--curve),
+    transform 90ms var(--curve);
   pointer-events: none;
 }
 
@@ -1128,9 +1128,9 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve),
-    transform 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
 #player-zero-menu[data-input-mode="pointer"] .quit-option:hover,
@@ -1155,8 +1155,8 @@
   opacity: 0;
   text-shadow: 0 0 10px rgba(240, 217, 155, 0.36);
   transition:
-    opacity 180ms var(--curve),
-    transform 180ms var(--curve);
+    opacity 90ms var(--curve),
+    transform 90ms var(--curve);
   pointer-events: none;
 }
 

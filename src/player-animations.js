@@ -314,7 +314,7 @@ export const PLAYER_ANIMATIONS = {
     niro_vertical_slash: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
     heal: animation(heal, HEAL_ANIMATION_FPS, false, HEAL_SPRITE_SHEET),
     downAttack: animation(downattack, 40, false, DOWN_ATTACK_SPRITE_SHEET),
-    upAttack: animation(upattack, 80, false, UP_ATTACK_SPRITE_SHEET),
+    upAttack: animation(upattack, 40, false, UP_ATTACK_SPRITE_SHEET),
     climb: animation(neutral, 8, true),
     damage: animation(damage, 13, false, DAMAGE_SPRITE_SHEET),
     death: animation(death, 25, false, DEATH_SPRITE_SHEET),

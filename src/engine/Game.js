@@ -49,9 +49,10 @@ import {
   LOBBY_SCENE,
   SCENES,
 } from "../scenes/worldScenes.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 import "./game.css";
 
-const FADE_DURATION = 0.8;
+const FADE_DURATION = 0.8 / ANIMATION_SPEED_MULTIPLIER;
 const DOOR_INTERACTION_PADDING = 18;
 const HEAL_ENVIRONMENT_PAUSE_SECONDS =
   HEALTH_STAMINA_CONFIG.healing.environmentPauseSeconds;
@@ -221,9 +222,9 @@ export class Game {
         this.renderer.loadHealingVfx(),
         this.renderer.loadAirDashVfx(),
         this.renderer.loadFootstepVfx(),
-        this.renderer.loadSpeedLinesVfx(),
         this.renderer.loadJumpLaunchVfx(),
         this.renderer.loadAttackVfx(),
+        this.renderer.loadHitSparkVfx(),
         this.loadScene(
           this.initialScene,
           roomId === null ? {} : { roomId },
@@ -1061,6 +1062,12 @@ export class Game {
 
       const playerHit = resolveRoom3BossPlayerAttack(boss, this.player);
       if (playerHit.hit) {
+        this.renderer.triggerHitSparkVfx(
+          boss.x + boss.width / 2,
+          boss.y + boss.height / 2,
+          time,
+          this.player.height,
+        );
         this.renderer.bossHealthHUD.setHealth(boss.health, boss.maxHealth);
         const staminaGained = this.player.restoreStamina();
         if (staminaGained) this.updateHealthDisplay(true);
@@ -1092,11 +1099,22 @@ export class Game {
     }
 
     updateMatahaEncounters(this.enemies, this.player, deltaTime);
-    const hits = resolveMatahaAttacks(this.player, this.enemies, (enemy) => {
-      if (enemy.enemyType === "Guardian") {
-        this.bossDefeated = true;
-      }
-    });
+    const hits = resolveMatahaAttacks(
+      this.player,
+      this.enemies,
+      (enemy) => {
+        if (enemy.enemyType === "Guardian") {
+          this.bossDefeated = true;
+        }
+      },
+      (position) =>
+        this.renderer.triggerHitSparkVfx(
+          position.x,
+          position.y,
+          time,
+          this.player.height,
+        ),
+    );
     if (hits) {
       const staminaGained = this.player.restoreStamina(hits);
       if (staminaGained) this.updateHealthDisplay(true);

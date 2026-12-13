@@ -1,4 +1,5 @@
 import { hitboxesOverlap } from "../CombatHitboxes.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 
 const SPRITE_SHEET = Object.freeze({
   imageWidth: 2688,
@@ -18,7 +19,12 @@ const PATROL_REST_SECONDS = 0.7;
 const ATTACK_HIT_FRAME = 10;
 
 function animation(fileName, fps, loop = true) {
-  return Object.freeze({ ...SPRITE_SHEET, assetUrl: `${SPRITE_BASE_URL}${fileName}`, fps, loop });
+  return Object.freeze({
+    ...SPRITE_SHEET,
+    assetUrl: `${SPRITE_BASE_URL}${fileName}`,
+    fps: fps * ANIMATION_SPEED_MULTIPLIER,
+    loop,
+  });
 }
 
 export const ROSETHORN_ANIMATIONS = Object.freeze({
@@ -104,7 +110,7 @@ export function createRosethornMatriarch(enemy) {
 
 export function startRosethornMatriarchDamage(enemy) {
   if (enemy.dying) return;
-  enemy.damageTime = 0.15;
+  enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
   enemy.attackHitPending = false;
   setState(enemy, "damage");
 }

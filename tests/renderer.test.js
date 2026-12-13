@@ -65,11 +65,11 @@ test("boss wake background advances through frames 2 to 9 and holds the last fra
     frames[0],
   );
   assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1250),
+    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1125),
     frames[1],
   );
   assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 2750),
+    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1875),
     frames[7],
   );
   assert.equal(
@@ -116,7 +116,6 @@ test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", 
     },
     renderMatahaBackdrops() {},
     renderMap: Renderer.prototype.renderMap,
-    renderSpeedLines() {},
     renderJumpLaunchVfx() {},
     renderMatahaWorld() {},
     renderLadder() {},
@@ -124,6 +123,7 @@ test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", 
     renderGuardNpc() {},
     renderPlayer() {},
     renderAttackVfx() {},
+    renderHitSparkVfx() {},
     renderMatahaRoom2Atmosphere(time) {
       atmosphereTimes.push(time);
     },
@@ -176,7 +176,7 @@ test("healing effect draws the matching sprite-sheet frame behind the player", (
 
   Renderer.prototype.renderHealingEffect.call(renderer, player);
 
-  assert.deepEqual(drawCalls, [[image, 400, 400, 400, 400, 20, 144, 200, 200]]);
+  assert.deepEqual(drawCalls, [[image, 800, 0, 400, 400, 20, 144, 200, 200]]);
 });
 
 test("air-dash burst plays once and continues briefly after the dash", () => {
@@ -208,16 +208,16 @@ test("air-dash burst plays once and continues briefly after the dash", () => {
 
   Renderer.prototype.renderAirDashVfx.call(renderer, player, 1000);
   player.animation = "midair";
-  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1060);
-  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1320);
-  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1540);
+  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1030);
+  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1269);
+  Renderer.prototype.renderAirDashVfx.call(renderer, player, 1270);
 
   assert.deepEqual(
     drawCalls.map((call) => call.slice(1, 5)),
     [
       [0, 0, 76, 56],
       [76, 0, 76, 56],
-      [380, 0, 76, 56],
+      [0, 56, 76, 56],
     ],
   );
   assert.deepEqual(translations[0], [120, 240]);
@@ -268,53 +268,15 @@ test("footstep puffs spawn on grounded strides and alternate foot positions", ()
     drawCalls.map((call) => call.slice(1, 5)),
     [
       [0, 0, 38, 28],
-      [38, 0, 38, 28],
-      [0, 28, 38, 28],
+      [76, 0, 38, 28],
       [0, 0, 38, 28],
     ],
   );
   assert.deepEqual(translations, [
     [110, 280],
     [110, 280],
-    [110, 280],
     [130, 280],
   ]);
-});
-
-test("speed lines loop only while the player is running on the ground", () => {
-  const drawCalls = [];
-  const translations = [];
-  const image = {};
-  const renderer = {
-    context: {
-      globalAlpha: 1,
-      save() {},
-      restore() {},
-      translate: (...args) => translations.push(args),
-      scale() {},
-      drawImage: (...args) => drawCalls.push(args),
-    },
-    speedLinesVfxImage: image,
-  };
-  const player = {
-    animation: "run",
-    animationTime: 0.1,
-    facing: 1,
-    grounded: true,
-    height: 80,
-    width: 40,
-    velocityX: 200,
-    x: 100,
-    y: 200,
-  };
-
-  Renderer.prototype.renderSpeedLines.call(renderer, player);
-  player.animation = "walk";
-  Renderer.prototype.renderSpeedLines.call(renderer, player);
-
-  assert.equal(drawCalls.length, 1);
-  assert.deepEqual(drawCalls[0].slice(0, 5), [image, 156, 0, 78, 56]);
-  assert.deepEqual(translations, [[90, 240]]);
 });
 
 test("jump launch effect plays once from the player's takeoff position", () => {
@@ -341,7 +303,7 @@ test("jump launch effect plays once from the player's takeoff position", () => {
 
   Renderer.prototype.triggerJumpLaunchVfx.call(renderer, player, 1000);
   Renderer.prototype.renderJumpLaunchVfx.call(renderer, 1000);
-  Renderer.prototype.renderJumpLaunchVfx.call(renderer, 1060);
+  Renderer.prototype.renderJumpLaunchVfx.call(renderer, 1030);
   Renderer.prototype.renderJumpLaunchVfx.call(renderer, 1600);
 
   assert.deepEqual(
@@ -384,9 +346,9 @@ test("attack slash animates from the player and mirrors for left-facing attacks"
   Renderer.prototype.renderAttackVfx.call(renderer, 1000, player);
   player.x = 120;
   player.y = 220;
-  Renderer.prototype.renderAttackVfx.call(renderer, 1036, player);
-  Renderer.prototype.renderAttackVfx.call(renderer, 1319, player);
-  Renderer.prototype.renderAttackVfx.call(renderer, 1320, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1018, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1143, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1160, player);
   Renderer.prototype.renderAttackVfx.call(renderer, 1800, player);
 
   assert.equal(drawCalls.length, 3);
@@ -400,6 +362,7 @@ test("attack slash animates from the player and mirrors for left-facing attacks"
   assert.ok(Math.abs(translations[1][0] - 113.325) < 0.01);
   assert.deepEqual(translations[1].slice(1), [260]);
   assert.deepEqual(translations[2].slice(1), [260]);
+  assert.ok(Math.abs(translations[2][0] - 108.6375) < 0.01);
   assert.deepEqual(scales, [[-1, 1], [-1, 1], [-1, 1]]);
 });
 
@@ -434,7 +397,7 @@ test("downward attack slash renders around the player rotated 180 degrees", () =
 
   Renderer.prototype.triggerAttackVfx.call(renderer, player, 1000);
   Renderer.prototype.renderAttackVfx.call(renderer, 1000, player);
-  Renderer.prototype.renderAttackVfx.call(renderer, 1067, player);
+  Renderer.prototype.renderAttackVfx.call(renderer, 1034, player);
   Renderer.prototype.renderAttackVfx.call(renderer, 2200, player);
 
   assert.equal(drawCalls.length, 2);
@@ -496,4 +459,31 @@ test("upward attack slash rotates with the player's facing direction", () => {
     [Math.PI / 2],
   ]);
   assert.deepEqual(scales, [[1, 1], [1, 1], [1, 1]]);
+});
+
+test("hit spark plays once at the confirmed collision position", () => {
+  const drawCalls = [];
+  const frames = Array.from({ length: 16 }, () => ({}));
+  const renderer = {
+    context: {
+      save() {},
+      restore() {},
+      drawImage: (...args) => drawCalls.push(args),
+    },
+    hitSparkVfxFrames: frames,
+    hitSparkVfx: [],
+  };
+
+  Renderer.prototype.triggerHitSparkVfx.call(renderer, 120, 240, 1000, 96);
+  Renderer.prototype.renderHitSparkVfx.call(renderer, 1000);
+  Renderer.prototype.renderHitSparkVfx.call(renderer, 1021);
+  Renderer.prototype.renderHitSparkVfx.call(renderer, 1333);
+  Renderer.prototype.renderHitSparkVfx.call(renderer, 1334);
+
+  assert.deepEqual(drawCalls, [
+    [frames[0], 72, 192, 96, 96],
+    [frames[1], 72, 192, 96, 96],
+    [frames[15], 72, 192, 96, 96],
+  ]);
+  assert.equal(renderer.hitSparkVfx.length, 0);
 });

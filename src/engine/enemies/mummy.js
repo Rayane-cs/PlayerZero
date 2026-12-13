@@ -1,6 +1,7 @@
 import { getAnimationMotion } from "../AnimationMotion.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 
-const ENEMY_FADE_DURATION = 0.5;
+const ENEMY_FADE_DURATION = 0.5 / ANIMATION_SPEED_MULTIPLIER;
 
 export function renderMummyEnemy(context, enemy, sprite) {
   if (sprite) {
@@ -8,7 +9,7 @@ export function renderMummyEnemy(context, enemy, sprite) {
       state: enemy.state || "idle",
       time: enemy.animationTime || 0,
       frameCount: 1,
-      fps: 12,
+      fps: 12 * ANIMATION_SPEED_MULTIPLIER,
       loop: true,
     });
     context.save();

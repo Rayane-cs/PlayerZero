@@ -6,7 +6,10 @@ import {
   resolveMatahaAttacks,
   updateMatahaEncounters,
 } from "../src/engine/MatahaEncounters.js";
-import { getPlayerSwordCollisionShape } from "../src/engine/CombatHitboxes.js";
+import {
+  getCollisionShapeCenter,
+  getPlayerSwordCollisionShape,
+} from "../src/engine/CombatHitboxes.js";
 import { PLAYER_ANIMATIONS } from "../src/player-animations.js";
 import { TiledMapLoader } from "../src/engine/TiledMapLoader.js";
 import {
@@ -188,10 +191,25 @@ test("player attacks reduce configured hit health and play the death animation",
     }),
   ]);
 
-  assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
+  const hitPositions = [];
+  assert.equal(
+    resolveMatahaAttacks(player, [enemy], undefined, (position) => {
+      hitPositions.push(position);
+    }),
+    1,
+  );
+  assert.deepEqual(hitPositions, [
+    getCollisionShapeCenter(enemy.collisionShapes[0]),
+  ]);
   assert.equal(enemy.health, 1);
   assert.equal(enemy.state, "damage");
-  assert.equal(resolveMatahaAttacks(player, [enemy]), 0);
+  assert.equal(
+    resolveMatahaAttacks(player, [enemy], undefined, (position) => {
+      hitPositions.push(position);
+    }),
+    0,
+  );
+  assert.equal(hitPositions.length, 1);
 
   player.attackId = 2;
   assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
@@ -213,7 +231,9 @@ test("vertical attack input selects the matching attack animation", () => {
   assert.equal(niroUpAttack.columns, 6);
   assert.equal(niroUpAttack.rows, 4);
   assert.equal(niroUpAttack.frames.length, 24);
-  assert.equal(niroUpAttack.fps, 80);
+  assert.equal(niroUpAttack.fps, 40);
+  assert.equal(PLAYER_ANIMATIONS["character-one"].idle.fps, 8);
+  assert.equal(PLAYER_ANIMATIONS["character-one"].walk.fps, 12);
 
   const previousWindow = globalThis.window;
   globalThis.window = { addEventListener() {} };
@@ -246,7 +266,7 @@ test("vertical attack input selects the matching attack animation", () => {
       bottom: 2000,
     });
     assert.equal(upAttackPlayer.animation, "upAttack");
-    assert.equal(upAttackPlayer.attackTime, 0.3);
+    assert.equal(upAttackPlayer.attackTime, 0.6);
 
     const normalPlayer = new Player(100, 100, 60, 100);
     normalPlayer.onKeyDown(press("x"));
@@ -300,7 +320,9 @@ test("downattack hitbox uses the forward rectangle dimensions beneath the player
   };
 
   const shape = getPlayerSwordCollisionShape(player);
-  const scale = (player.height * 1.1) / 382;
+  const animation = PLAYER_ANIMATIONS["character-one"].downAttack;
+  const frameIndex = Math.floor(player.animationTime * animation.fps);
+  const scale = (player.height * 1.1) / animation.frames[frameIndex][3];
   const expectedWidth = 300 * scale;
   assert.ok(
     Math.abs(shape.x - (player.x + player.width / 2 - expectedWidth / 2)) <
@@ -308,7 +330,7 @@ test("downattack hitbox uses the forward rectangle dimensions beneath the player
   );
   assert.equal(shape.y, 150);
   assert.ok(Math.abs(shape.width - expectedWidth) < 1e-8);
-  assert.equal(shape.height, 60);
+  assert.equal(shape.height, 30);
   assert.equal(
     getPlayerSwordCollisionShape({ ...player, animationTime: 0 }),
     null,
@@ -324,12 +346,14 @@ test("upattack hitbox sits beside the player and follows facing direction", () =
     facing: -1,
     characterId: "character-one",
     animation: "upAttack",
-    animationTime: 0.065,
+    animationTime: 0.125,
     attackTime: 0.2,
   };
 
   const shape = getPlayerSwordCollisionShape(player);
-  const frameHeight = PLAYER_ANIMATIONS["character-one"].upAttack.frames[5][3];
+  const animation = PLAYER_ANIMATIONS["character-one"].upAttack;
+  const frameIndex = Math.floor(player.animationTime * animation.fps);
+  const frameHeight = animation.frames[frameIndex][3];
   const scale = (player.height * 1.1) / frameHeight;
   const expectedHeight = 300 * scale;
   const centerX = player.x + player.width / 2;

@@ -1,3 +1,5 @@
+import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
+
 const GID_MASK = 0x1fffffff;
 const FLIP_HORIZONTAL = 0x80000000;
 const FLIP_VERTICAL = 0x40000000;
@@ -1320,7 +1322,7 @@ export class TiledMapLoader {
               frameWidth: Number(frameWidth),
               frameHeight: Number(frameHeight),
               frameCount: Number(frameCount),
-              frameRate: Number(frameRate),
+              frameRate: Number(frameRate) * ANIMATION_SPEED_MULTIPLIER,
             };
             if (revealSpriteUrl !== undefined) {
               const revealDimensions = [
@@ -1345,7 +1347,8 @@ export class TiledMapLoader {
               target.revealFrameHeight = revealDimensions[1];
               target.revealFrameCount = revealDimensions[2];
               target.revealFrameColumns = revealDimensions[3];
-              target.revealFrameRate = Number(revealFrameRate);
+              target.revealFrameRate =
+                Number(revealFrameRate) * ANIMATION_SPEED_MULTIPLIER;
             }
             if (collectSpriteUrl !== undefined) {
               const collectDimensions = [
@@ -1370,7 +1373,8 @@ export class TiledMapLoader {
               target.collectFrameHeight = collectDimensions[1];
               target.collectFrameCount = collectDimensions[2];
               target.collectFrameColumns = collectDimensions[3];
-              target.collectFrameRate = Number(collectFrameRate);
+              target.collectFrameRate =
+                Number(collectFrameRate) * ANIMATION_SPEED_MULTIPLIER;
             }
             return target;
           }),

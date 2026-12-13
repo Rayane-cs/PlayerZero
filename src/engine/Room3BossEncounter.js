@@ -1,5 +1,6 @@
 import { getPlayerSwordCollisionShape, hitboxesOverlap } from "./CombatHitboxes.js";
 import { PLAYER_ANIMATIONS } from "../player-animations.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 
 export const ROOM3_BOSS_STATE = Object.freeze({
   DORMANT: "DORMANT",
@@ -32,7 +33,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 5,
     rows: 3,
     frameCount: 15,
-    fps: 8,
+    fps: 8 * ANIMATION_SPEED_MULTIPLIER,
     bottomPadding: Object.freeze([
       18, 18, 18, 18, 17,
       21, 21, 21, 21, 21,
@@ -43,14 +44,14 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 5,
     rows: 2,
     frameCount: 10,
-    fps: 8,
+    fps: 8 * ANIMATION_SPEED_MULTIPLIER,
     bottomPadding: Object.freeze([72, 70, 70, 75, 71, 69, 72, 73, 78, 70]),
   }),
   "mataha-guardian-awakening": Object.freeze({
     columns: 5,
     rows: 3,
     frameCount: 15,
-    fps: 7.5,
+    fps: 7.5 * ANIMATION_SPEED_MULTIPLIER,
     trailingPadding: 8,
     loop: false,
     bottomPadding: Object.freeze([
@@ -63,7 +64,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 4,
     rows: 4,
     frameCount: 16,
-    fps: 12,
+    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
     loop: false,
     bottomPadding: Object.freeze([
       10, 11, 10, 11,
@@ -76,10 +77,10 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 5,
     rows: 3,
     frameCount: 15,
-    fps: 9,
+    fps: 9 * ANIMATION_SPEED_MULTIPLIER,
     activeStartFrame: 10,
     activeFrameCount: 5,
-    activeFps: 6,
+    activeFps: 6 * ANIMATION_SPEED_MULTIPLIER,
     trailingPadding: 8,
     loop: false,
     bottomPadding: Object.freeze([
@@ -92,7 +93,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 4,
     rows: 4,
     frameCount: 16,
-    fps: 12,
+    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
     bottomPadding: Object.freeze([
       9, 9, 11, 11,
       7, 7, 6, 6,
@@ -104,7 +105,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 6,
     rows: 2,
     frameCount: 12,
-    fps: 15,
+    fps: 15 * ANIMATION_SPEED_MULTIPLIER,
     scaleFrameHeight: 504,
     bottomPadding: Object.freeze([
       99, 99, 103, 103, 105, 104,
@@ -115,7 +116,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 4,
     rows: 3,
     frameCount: 12,
-    fps: 12,
+    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
     bottomPadding: Object.freeze([
       39, 39, 39, 39,
       39, 40, 38, 37,
@@ -126,7 +127,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 5,
     rows: 3,
     frameCount: 15,
-    fps: 12,
+    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
     trailingPadding: 8,
     loop: false,
     bottomPadding: Object.freeze(Array(15).fill(0)),
@@ -135,7 +136,7 @@ export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
     columns: 4,
     rows: 4,
     frameCount: 16,
-    fps: 18,
+    fps: 18 * ANIMATION_SPEED_MULTIPLIER,
     bottomPadding: Object.freeze(Array(16).fill(0)),
   }),
 });
@@ -173,17 +174,33 @@ const ATTACK_DURATIONS = {
   1: {
     preparation: 8 / MELEE_ANIMATION.fps,
     active: 4 / MELEE_ANIMATION.fps,
-    recovery: 0.8,
+    recovery: 0.8 / ANIMATION_SPEED_MULTIPLIER,
   },
-  2: { preparation: 0.7, active: 0.5, recovery: 0.85 },
+  2: {
+    preparation: 0.7 / ANIMATION_SPEED_MULTIPLIER,
+    active: 0.5 / ANIMATION_SPEED_MULTIPLIER,
+    recovery: 0.85 / ANIMATION_SPEED_MULTIPLIER,
+  },
   3: {
     preparation: MANA_FIELD_ANIMATION.activeStartFrame / MANA_FIELD_ANIMATION.fps,
     active: MANA_FIELD_ANIMATION.activeFrameCount / MANA_FIELD_ANIMATION.activeFps,
-    recovery: 1,
+    recovery: 1 / ANIMATION_SPEED_MULTIPLIER,
   },
-  4: { preparation: 11 / 12, active: 2 / 12, recovery: 3 / 12 },
-  5: { preparation: 3 / 15, active: 5 / 15, recovery: 4 / 15 },
-  6: { preparation: 3 / 15, active: 5 / 15, recovery: 4 / 15 },
+  4: {
+    preparation: 11 / 12 / ANIMATION_SPEED_MULTIPLIER,
+    active: 2 / 12 / ANIMATION_SPEED_MULTIPLIER,
+    recovery: 3 / 12 / ANIMATION_SPEED_MULTIPLIER,
+  },
+  5: {
+    preparation: 3 / 15 / ANIMATION_SPEED_MULTIPLIER,
+    active: 5 / 15 / ANIMATION_SPEED_MULTIPLIER,
+    recovery: 4 / 15 / ANIMATION_SPEED_MULTIPLIER,
+  },
+  6: {
+    preparation: 3 / 15 / ANIMATION_SPEED_MULTIPLIER,
+    active: 5 / 15 / ANIMATION_SPEED_MULTIPLIER,
+    recovery: 4 / 15 / ANIMATION_SPEED_MULTIPLIER,
+  },
 };
 
 function finiteProperty(properties, name, fallback) {

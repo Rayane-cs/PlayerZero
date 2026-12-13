@@ -1,4 +1,8 @@
-import { getPlayerSwordCollisionShape, hitboxesOverlap } from "./CombatHitboxes.js";
+import {
+  getCollisionShapeCenter,
+  getPlayerSwordCollisionShape,
+  hitboxesOverlap,
+} from "./CombatHitboxes.js";
 import {
   createScorpionEnemy,
   updateScorpionEnemy,
@@ -15,6 +19,7 @@ import {
   startRosethornMatriarchDeath,
   updateRosethornMatriarch,
 } from "./enemies/rosethorn-matriarch.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 
 function numberProperty(object, name, fallback) {
   const value = Number(object.properties[name]);
@@ -117,9 +122,9 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
   }
 }
 
-const ENEMY_FADE_DURATION = 0.5;
+const ENEMY_FADE_DURATION = 0.5 / ANIMATION_SPEED_MULTIPLIER;
 
-export function resolveMatahaAttacks(player, enemies, onDefeat) {
+export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
   if (player.attackTime <= 0) return 0;
   const attack = getPlayerSwordCollisionShape(player);
   if (!attack) return 0;
@@ -130,22 +135,29 @@ export function resolveMatahaAttacks(player, enemies, onDefeat) {
       !enemy.active ||
       enemy.dying ||
       enemy.lastHitAttackId === player.attackId ||
-      (enemy.enemyType === "Guardian" && enemy.state !== "recover") ||
-      !(enemy.enemyType === "ThornbloomStalker" || enemy.enemyType === "RosethornMatriarch"
-        ? enemy.collisionShapes.some((shape) => hitboxesOverlap(attack, shape))
-        : hitboxesOverlap(attack, enemy))
+      (enemy.enemyType === "Guardian" && enemy.state !== "recover")
     ) {
       continue;
     }
 
+    const collisionShape =
+      enemy.enemyType === "ThornbloomStalker" ||
+      enemy.enemyType === "RosethornMatriarch"
+        ? enemy.collisionShapes.find((shape) => hitboxesOverlap(attack, shape))
+        : hitboxesOverlap(attack, enemy)
+          ? enemy
+          : null;
+    if (!collisionShape) continue;
+
     enemy.lastHitAttackId = player.attackId;
+    onHit?.(getCollisionShapeCenter(collisionShape), enemy);
     enemy.health = Math.max(0, enemy.health - 1);
     if (enemy.enemyType === "ThornbloomStalker") {
       startThornbloomStalkerDamage(enemy);
     } else if (enemy.enemyType === "RosethornMatriarch") {
       startRosethornMatriarchDamage(enemy);
     } else {
-      enemy.damageTime = 0.15; // white flash duration
+      enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
     }
     hits += 1;
     if (player.animation === "downAttack") {

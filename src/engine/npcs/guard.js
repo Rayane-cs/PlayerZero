@@ -1,4 +1,5 @@
 import { getAnimationMotion } from "../AnimationMotion.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 
 export const GUARD_NPC_SPRITE_URL = new URL(
   "../../scenes/worlds/world-1/npc/mummy.png",
@@ -10,7 +11,7 @@ const FRAME_ROWS = 2;
 const FRAME_WIDTH = 768;
 const FRAME_HEIGHT = 2048;
 const FRAME_COUNT = FRAME_COLUMNS * FRAME_ROWS;
-const FRAME_RATE = 12;
+const FRAME_RATE = 12 * ANIMATION_SPEED_MULTIPLIER;
 const RENDER_SCALE = 1.5;
 // Frame cells include transparent space below the feet; align the visible baseline to the ground.
 const FRAME_GROUND_RATIO = 0.78;

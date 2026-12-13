@@ -96,23 +96,23 @@
   background: var(--surface);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(10px);
-  animation: studio-board-enter 420ms var(--curve) both;
+  animation: studio-board-enter 210ms var(--curve) both;
 }
 
 #character-select-screen .studio-identity {
-  animation-delay: 30ms;
+  animation-delay: 15ms;
 }
 
 #character-select-screen .studio-preview {
-  animation-delay: 80ms;
+  animation-delay: 40ms;
 }
 
 #character-select-screen .studio-motion {
-  animation-delay: 55ms;
+  animation-delay: 27.5ms;
 }
 
 #character-select-screen .studio-customizer {
-  animation-delay: 130ms;
+  animation-delay: 65ms;
 }
 
 #character-select-screen .studio-identity,
@@ -403,10 +403,10 @@
   font: inherit;
   cursor: pointer;
   transition:
-    color 200ms var(--curve),
-    text-shadow 200ms var(--curve),
-    opacity 200ms var(--curve),
-    transform 200ms var(--curve);
+    color 100ms var(--curve),
+    text-shadow 100ms var(--curve),
+    opacity 100ms var(--curve),
+    transform 100ms var(--curve);
 }
 
 #character-select-screen .animation-button {

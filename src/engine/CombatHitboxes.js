@@ -68,6 +68,23 @@ export function hitboxesOverlap(left, right) {
   return polygonsOverlap(getVertices(left), getVertices(right));
 }
 
+export function getCollisionShapeCenter(shape) {
+  const vertices = getVertices(shape);
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+
+  for (const point of vertices) {
+    left = Math.min(left, point.x);
+    right = Math.max(right, point.x);
+    top = Math.min(top, point.y);
+    bottom = Math.max(bottom, point.y);
+  }
+
+  return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
 function getVerticalSlashCollisionShape(
   player,
   animation,
@@ -110,7 +127,7 @@ function getDownAttackCollisionShape(
   const frameHeight = animation.frames[frameIndex][3];
   const scale = renderHeight / frameHeight;
   const width = 300 * scale;
-  const height = 60;
+  const height = 30;
   const centerX = player.x + player.width / 2;
   const bottomY = player.y + player.height;
 

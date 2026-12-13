@@ -3,6 +3,7 @@ import {
   PLAYER_ANIMATIONS,
   PLAYER_RENDER_SCALE,
 } from "../player-animations.js";
+import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 import { getCustomizationFilter } from "../character-customization.js";
 import { getAnimationMotion } from "./AnimationMotion.js";
 import { getPlayerSwordCollisionShape } from "./CombatHitboxes.js";
@@ -41,7 +42,6 @@ const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
 const HEALING_VFX_URL = "/vfx/healing/light-pillar.png";
 const AIR_DASH_VFX_URL = "/vfx/movement/air-dash-burst.png";
 const FOOTSTEP_VFX_URL = "/vfx/movement/footstep-puff.png";
-const SPEED_LINES_VFX_URL = "/vfx/movement/speed-lines.png";
 const JUMP_LAUNCH_VFX_URL = "/vfx/movement/super-jump-launch.png";
 const ATTACK_VFX_FRAME_URLS = Object.freeze([
   "/vfx/attack/vertical-slash/frame-01.png",
@@ -76,18 +76,25 @@ const UP_ATTACK_VFX_FRAME_URLS = Object.freeze([
   "/vfx/attack/upward-slash/frame-08.png",
   "/vfx/attack/upward-slash/frame-09.png",
 ]);
+const HIT_SPARK_VFX_FRAME_URLS = Object.freeze(
+  Array.from(
+    { length: 16 },
+    (_, index) =>
+      `/vfx/combat/hit-spark/frame-${String(index + 1).padStart(2, "0")}.png`,
+  ),
+);
 const HEALING_VFX_SHEET = Object.freeze({
   columns: 5,
   frameCount: 10,
   frameHeight: 400,
-  frameRate: 12,
+  frameRate: 12 * ANIMATION_SPEED_MULTIPLIER,
   frameWidth: 400,
   groundAnchorY: 0.68,
 });
 const AIR_DASH_VFX_SHEET = Object.freeze({
   columns: 8,
   frameCount: 9,
-  frameDuration: 60,
+  frameDuration: 60 / ANIMATION_SPEED_MULTIPLIER,
   frameHeight: 56,
   frameWidth: 76,
   pivotX: 20,
@@ -96,25 +103,16 @@ const AIR_DASH_VFX_SHEET = Object.freeze({
 const FOOTSTEP_VFX_SHEET = Object.freeze({
   columns: 8,
   frameCount: 9,
-  frameDuration: 60,
+  frameDuration: 60 / ANIMATION_SPEED_MULTIPLIER,
   frameHeight: 28,
   frameWidth: 38,
   pivotX: 28,
   pivotY: 23,
 });
-const SPEED_LINES_VFX_SHEET = Object.freeze({
-  columns: 8,
-  frameCount: 12,
-  frameDuration: 50,
-  frameHeight: 56,
-  frameWidth: 78,
-  pivotX: 39,
-  pivotY: 28,
-});
 const JUMP_LAUNCH_VFX_SHEET = Object.freeze({
   columns: 8,
   frameCount: 10,
-  frameDuration: 60,
+  frameDuration: 60 / ANIMATION_SPEED_MULTIPLIER,
   frameHeight: 78,
   frameWidth: 60,
   pivotX: 30,
@@ -131,6 +129,11 @@ const DOWN_ATTACK_VFX_SHEET = Object.freeze({
 const UP_ATTACK_VFX_SHEET = Object.freeze({
   frameCount: UP_ATTACK_VFX_FRAME_URLS.length,
   frameSize: 64,
+});
+const HIT_SPARK_VFX_SHEET = Object.freeze({
+  frameCount: HIT_SPARK_VFX_FRAME_URLS.length,
+  frameDuration: 1000 / (24 * ANIMATION_SPEED_MULTIPLIER),
+  frameSize: 256,
 });
 const ROOM1_BACKGROUND_URL = "/assets/worlds/world-1/assets/bg.webp";
 const MATAHA_BOSS_WAKE_BACKGROUND_URLS = Object.freeze([
@@ -351,7 +354,7 @@ const MATAHA_ROOM2_ATMOSPHERE = Object.freeze({
     columns: 4,
     frameCount: 16,
     frameHeight: 192,
-    frameRate: 8,
+    frameRate: 8 * ANIMATION_SPEED_MULTIPLIER,
     frameWidth: 341,
     opacity: 0.2,
     rows: 4,
@@ -366,7 +369,7 @@ const MATAHA_ROOM2_ATMOSPHERE = Object.freeze({
     columns: 6,
     frameCount: 24,
     frameHeight: 382,
-    frameRate: 10,
+    frameRate: 10 * ANIMATION_SPEED_MULTIPLIER,
     frameWidth: 453,
     opacity: 0.28,
     rows: 4,
@@ -460,13 +463,14 @@ export class Renderer {
     this.footstepAnimation = null;
     this.lastFootstepStep = null;
     this.nextFootstepSide = 0;
-    this.speedLinesVfxImage = null;
     this.jumpLaunchVfxImage = null;
     this.jumpLaunchVfx = null;
     this.attackVfxFrames = [];
     this.downAttackVfxFrames = [];
     this.upAttackVfxFrames = [];
     this.attackVfx = [];
+    this.hitSparkVfxFrames = [];
+    this.hitSparkVfx = [];
     this.room1BackgroundImage = null;
     this.matahaBossWakeBackgrounds = [];
     this.matahaBossWakeBackgroundStartTime = null;
@@ -564,21 +568,6 @@ export class Renderer {
     this.footstepVfxImage = image;
   }
 
-  async loadSpeedLinesVfx() {
-    const image = await this.loadImage(SPEED_LINES_VFX_URL, "speed-lines visual effect");
-    await image.decode();
-    if (
-      image.naturalWidth !==
-        SPEED_LINES_VFX_SHEET.columns * SPEED_LINES_VFX_SHEET.frameWidth ||
-      image.naturalHeight !==
-        Math.ceil(SPEED_LINES_VFX_SHEET.frameCount / SPEED_LINES_VFX_SHEET.columns) *
-          SPEED_LINES_VFX_SHEET.frameHeight
-    ) {
-      throw new Error("Speed-lines visual effect sprite sheet has invalid dimensions.");
-    }
-    this.speedLinesVfxImage = image;
-  }
-
   async loadJumpLaunchVfx() {
     const image = await this.loadImage(
       JUMP_LAUNCH_VFX_URL,
@@ -628,6 +617,23 @@ export class Renderer {
     this.attackVfxFrames = attackFrames;
     this.downAttackVfxFrames = downAttackFrames;
     this.upAttackVfxFrames = upAttackFrames;
+  }
+
+  async loadHitSparkVfx() {
+    const frames = await Promise.all(
+      HIT_SPARK_VFX_FRAME_URLS.map(async (url) => {
+        const image = await this.loadImage(url, "hit spark visual effect frame");
+        await image.decode();
+        if (
+          image.naturalWidth !== HIT_SPARK_VFX_SHEET.frameSize ||
+          image.naturalHeight !== HIT_SPARK_VFX_SHEET.frameSize
+        ) {
+          throw new Error("Hit spark visual effect frames have invalid dimensions.");
+        }
+        return image;
+      }),
+    );
+    this.hitSparkVfxFrames = frames;
   }
 
   loadQuestTargetSprites(targets) {
@@ -967,7 +973,6 @@ export class Renderer {
       false,
       viewport,
     );
-    this.renderSpeedLines(player);
     this.renderJumpLaunchVfx(time);
     if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
     for (const ladder of climbables) this.renderLadder(ladder);
@@ -975,6 +980,7 @@ export class Renderer {
     this.renderGuardNpc(tiledMap, time);
     this.renderPlayer(player, time);
     this.renderAttackVfx(time, player);
+    this.renderHitSparkVfx(time);
     this.renderMap(
       tiledMap,
       time,
@@ -1680,7 +1686,7 @@ export class Renderer {
       const drawHeight = scale === null ? target.height : sourceHeight * scale;
       const floatOffset =
         !revealing && !collecting && target.properties.float
-          ? Math.sin(time / 300) * 8
+          ? Math.sin((time * ANIMATION_SPEED_MULTIPLIER) / 300) * 8
           : 0;
       context.drawImage(
         image,
@@ -1997,53 +2003,40 @@ export class Renderer {
     }
   }
 
-  renderSpeedLines(player) {
-    if (
-      player.animation !== "run" ||
-      !player.grounded ||
-      Math.abs(player.velocityX) <= 20
-    ) {
-      return;
-    }
-    if (!this.speedLinesVfxImage) {
-      throw new Error("Speed-lines visual effect was not loaded before rendering.");
+  triggerHitSparkVfx(x, y, time, size) {
+    if (this.hitSparkVfxFrames.length !== HIT_SPARK_VFX_SHEET.frameCount) {
+      throw new Error("Hit spark visual effect was not loaded before triggering.");
     }
 
-    const frameIndex =
-      Math.floor(
-        (player.animationTime * 1000) / SPEED_LINES_VFX_SHEET.frameDuration,
-      ) % SPEED_LINES_VFX_SHEET.frameCount;
-    const sourceX =
-      (frameIndex % SPEED_LINES_VFX_SHEET.columns) *
-      SPEED_LINES_VFX_SHEET.frameWidth;
-    const sourceY =
-      Math.floor(frameIndex / SPEED_LINES_VFX_SHEET.columns) *
-      SPEED_LINES_VFX_SHEET.frameHeight;
-    const scale =
-      (player.height * PLAYER_RENDER_SCALE) /
-      SPEED_LINES_VFX_SHEET.frameHeight;
-    const centerX = (player.renderX ?? player.x) + player.width / 2;
-    const centerY = (player.renderY ?? player.y) + player.height / 2;
-    const direction = player.facing || 1;
-    const context = this.context;
+    this.hitSparkVfx.push({ x, y, startTime: time, size });
+  }
 
-    context.save();
-    context.globalAlpha *= 0.85;
-    context.imageSmoothingEnabled = false;
-    context.translate(centerX - direction * player.width * 0.75, centerY);
-    context.scale(direction, 1);
-    context.drawImage(
-      this.speedLinesVfxImage,
-      sourceX,
-      sourceY,
-      SPEED_LINES_VFX_SHEET.frameWidth,
-      SPEED_LINES_VFX_SHEET.frameHeight,
-      -SPEED_LINES_VFX_SHEET.pivotX * scale,
-      -SPEED_LINES_VFX_SHEET.pivotY * scale,
-      SPEED_LINES_VFX_SHEET.frameWidth * scale,
-      SPEED_LINES_VFX_SHEET.frameHeight * scale,
-    );
-    context.restore();
+  renderHitSparkVfx(time) {
+    const duration =
+      HIT_SPARK_VFX_SHEET.frameCount * HIT_SPARK_VFX_SHEET.frameDuration;
+    this.hitSparkVfx = this.hitSparkVfx.filter((effect) => {
+      const elapsed = time - effect.startTime;
+      return elapsed >= 0 && elapsed < duration;
+    });
+
+    for (const effect of this.hitSparkVfx) {
+      const frameIndex = Math.floor(
+        (time - effect.startTime) / HIT_SPARK_VFX_SHEET.frameDuration,
+      );
+      const context = this.context;
+      const size = effect.size;
+
+      context.save();
+      context.imageSmoothingEnabled = false;
+      context.drawImage(
+        this.hitSparkVfxFrames[frameIndex],
+        effect.x - size / 2,
+        effect.y - size / 2,
+        size,
+        size,
+      );
+      context.restore();
+    }
   }
 
   triggerJumpLaunchVfx(player, time) {
@@ -2099,7 +2092,9 @@ export class Renderer {
       forwardOffset: player.width * 0.65,
       scale,
       frameDuration:
-        (animation.frames.length / animation.fps * 1000) /
+        (animation.frames.length /
+          (animation.fps * ANIMATION_SPEED_MULTIPLIER) *
+          1000) /
         sheet.frameCount,
       startTime: time,
     });
