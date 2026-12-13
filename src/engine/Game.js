@@ -218,6 +218,12 @@ export class Game {
       const roomId = new URLSearchParams(window.location.search).get("room");
       await Promise.all([
         this.renderer.loadPlayerSprite(this.player.spriteUrl, this.player.characterId, true),
+        this.renderer.loadHealingVfx(),
+        this.renderer.loadAirDashVfx(),
+        this.renderer.loadFootstepVfx(),
+        this.renderer.loadSpeedLinesVfx(),
+        this.renderer.loadJumpLaunchVfx(),
+        this.renderer.loadAttackVfx(),
         this.loadScene(
           this.initialScene,
           roomId === null ? {} : { roomId },
@@ -362,16 +368,17 @@ export class Game {
       );
     }
     if (
+      sceneName === "World1Scene" &&
       tiledMap.roomId === 1 &&
-      (sceneName === "World1Scene" || sceneName === "World2Scene")
+      tiledMap.interactables.some((object) => object.type === "Guard")
     ) {
-      if (
-        sceneName === "World1Scene" &&
-        tiledMap.interactables.some((object) => object.type === "Guard")
-      ) {
-        await this.renderer.loadGuardNpcSprite();
-      }
-      await this.renderer.loadRoom1Assets(scene.worldId);
+      await this.renderer.loadGuardNpcSprite();
+    }
+    if (
+      sceneName === "World1Scene" &&
+      (tiledMap.roomId === 1 || tiledMap.roomId === 2)
+    ) {
+      await this.renderer.loadRoom1Background();
     }
     if (
       sceneName === "World1Scene" &&
@@ -400,6 +407,7 @@ export class Game {
       await Promise.all([
         this.renderer.loadRoom3Assets(),
         this.renderer.loadMatahaRoom2Atmosphere(),
+        this.renderer.loadMatahaBossWakeBackgrounds(),
       ]);
     }
     await this.renderer.loadQuestTargetSprites(tiledMap.questTargets);
@@ -596,6 +604,7 @@ export class Game {
         }
         const previousDashCooldown = this.player.dashCooldown;
         const previousAttackCooldown = this.player.attackCooldown;
+        const previousAttackId = this.player.attackId;
         const movementEvents = this.player.update(
           deltaTime,
           this.collisionRects,
@@ -611,11 +620,18 @@ export class Game {
           environmentPaused = true;
         }
         if (movementEvents.jumped) {
+          this.renderer.triggerJumpLaunchVfx(this.player, this.environmentTime);
           this.soundEffects.play("characterJump");
           this.cameraController.addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
             x: 0.35,
             y: 1,
           });
+        }
+        if (
+          this.player.attackId !== previousAttackId &&
+          this.player.animation === "attack"
+        ) {
+          this.renderer.triggerAttackVfx(this.player, this.environmentTime);
         }
         if (!this.suppressLandingSound && movementEvents.landed) {
           this.soundEffects.play("characterLand");
@@ -1023,6 +1039,7 @@ export class Game {
       const boss = this.bossEncounter;
       const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
       if (events.activationStarted) {
+        this.renderer.startMatahaBossWakeBackground(time);
         this.renderer.bossHealthHUD.show(boss.health, boss.maxHealth);
         this.soundEffects.setMennyMainLoop(true);
         this.soundEffects.play("mennyWake");

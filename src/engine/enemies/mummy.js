@@ -1,10 +1,23 @@
+import { getAnimationMotion } from "../AnimationMotion.js";
+
 const ENEMY_FADE_DURATION = 0.5;
 
 export function renderMummyEnemy(context, enemy, sprite) {
   if (sprite) {
+    const motion = getAnimationMotion({
+      state: enemy.state || "idle",
+      time: enemy.animationTime || 0,
+      frameCount: 1,
+      fps: 12,
+      loop: true,
+    });
     context.save();
-    context.translate(enemy.x + enemy.width / 2, enemy.y);
-    context.scale(enemy.direction || 1, 1);
+    context.translate(
+      enemy.x + enemy.width / 2 + motion.offsetX,
+      enemy.y + motion.offsetY,
+    );
+    context.rotate(motion.rotation);
+    context.scale((enemy.direction || 1) * motion.scaleX, motion.scaleY);
     if (enemy.dying && enemy.fadeTime > 0) {
       context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;
     }

@@ -26,6 +26,10 @@ const DASH_COOLDOWN = 0.65;
 // Fast attack: 24 frames play over 0.32 s.
 const ATTACK_DURATION = 0.32;
 const ATTACK_COOLDOWN = 0.4;
+const DOWN_ATTACK_ANIMATION =
+  PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.downAttack;
+const DOWN_ATTACK_DURATION =
+  DOWN_ATTACK_ANIMATION.totalFrames / DOWN_ATTACK_ANIMATION.fps;
 const MAX_FALL_SPEED = 1200;
 const MIDAIR_VERTICAL_SPEED = 120;
 const CLIMB_SPEED = 230;
@@ -225,6 +229,7 @@ export class Player {
     this.dashCooldown = 0;
     this.dashVelocity = 0;
     this.attackQueued = false;
+    this.attackAnimation = "attack";
     this.attackTime = 0;
     this.attackCooldown = 0;
     this.attackId = 0;
@@ -469,8 +474,13 @@ export class Player {
 
     // Start a new attack only when no attack is currently playing.
     if (this.attackQueued && this.attackCooldown === 0 && this.attackTime === 0) {
-      this.attackTime = ATTACK_DURATION;
-      this.attackCooldown = ATTACK_COOLDOWN;
+      this.attackAnimation =
+        verticalInput > 0 ? "downAttack" : "attack";
+      this.attackTime =
+        this.attackAnimation === "downAttack"
+          ? DOWN_ATTACK_DURATION
+          : ATTACK_DURATION;
+      this.attackCooldown = Math.max(ATTACK_COOLDOWN, this.attackTime);
       this.attackId += 1;
     }
     this.attackQueued = false;
@@ -662,7 +672,7 @@ export class Player {
 
     let animation = "idle";
     if (this.attackTime > 0) {
-      animation = "attack";
+      animation = this.attackAnimation;
     }
     else if (this.dashTime > 0) animation = this.grounded ? "dash" : "airdash";
     else if (this.climbing) animation = this.climbDirection < 0 ? "climb" : "climbDown";

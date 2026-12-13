@@ -202,6 +202,68 @@ test("player attacks reduce configured hit health and play the death animation",
   assert.equal(enemy.active, false);
 });
 
+test("down plus attack selects the downattack action", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { addEventListener() {} };
+  const press = (key) => ({
+    key,
+    repeat: false,
+    target: { closest: () => false },
+    preventDefault() {},
+  });
+
+  try {
+    const player = new Player(100, 100, 60, 100);
+    player.onKeyDown(press("x"));
+    player.onKeyDown(press("s"));
+    player.updateStep(1 / 120, [], 1920, [], {
+      left: 0,
+      right: 1920,
+      bottom: 2000,
+    });
+
+    assert.equal(player.animation, "downAttack");
+    assert.equal(player.attackTime, 0.5);
+
+    const normalPlayer = new Player(100, 100, 60, 100);
+    normalPlayer.onKeyDown(press("x"));
+    normalPlayer.updateStep(1 / 120, [], 1920, [], {
+      left: 0,
+      right: 1920,
+      bottom: 2000,
+    });
+    assert.equal(normalPlayer.animation, "attack");
+    assert.equal(normalPlayer.attackTime, 0.32);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("downattack hitbox uses the forward rectangle dimensions beneath the player", () => {
+  const player = {
+    x: 100,
+    y: 50,
+    width: 60,
+    height: 100,
+    facing: -1,
+    characterId: "character-one",
+    animation: "downAttack",
+    animationTime: 0.1,
+    attackTime: 0.2,
+  };
+
+  const shape = getPlayerSwordCollisionShape(player);
+  assert.equal(shape.x, 92.5);
+  assert.equal(shape.y, 150);
+  assert.ok(Math.abs(shape.width - 75) < 1e-8);
+  assert.ok(Math.abs(shape.height - 105) < 1e-8);
+  assert.equal(
+    getPlayerSwordCollisionShape({ ...player, animationTime: 0 }),
+    null,
+  );
+});
+
 test("Tiled Matriarch fields need no custom properties", async () => {
   const mapData = {
     type: "map",

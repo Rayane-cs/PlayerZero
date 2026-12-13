@@ -1,4 +1,5 @@
 import { THORNBLOOM_ANIMATIONS } from "./thornbloom-stalker.js";
+import { getAnimationMotion } from "../AnimationMotion.js";
 
 function animationName(state) {
   if (state === "patrol") return "walk";
@@ -23,9 +24,21 @@ export function renderThornbloomStalker(context, enemy, spriteSheets) {
   const sourceX = (frameIndex % animation.columns) * spriteSheet.frameWidth;
   const sourceY =
     Math.floor(frameIndex / animation.columns) * spriteSheet.frameHeight;
+  const motion = getAnimationMotion({
+    state: name,
+    time: enemy.animationTime,
+    frameCount: animation.frameCount,
+    fps: animation.fps,
+    loop: animation.loop,
+  });
 
   context.save();
-  context.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height);
+  context.translate(
+    enemy.x + enemy.width / 2 + motion.offsetX,
+    enemy.y + enemy.height + motion.offsetY,
+  );
+  context.rotate(motion.rotation);
+  context.scale(motion.scaleX, motion.scaleY);
   context.scale(enemy.direction > 0 ? -1 : 1, 1);
   if (enemy.damageTime > 0) {
     context.filter = "brightness(0) invert(1)";

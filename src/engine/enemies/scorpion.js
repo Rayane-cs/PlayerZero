@@ -1,3 +1,5 @@
+import { getAnimationMotion } from "../AnimationMotion.js";
+
 const PATROL_SPEED = 80;
 const SCORPION_FRAME_WIDTH = 2720 / 8;
 const SCORPION_FRAME_HEIGHT = (1530 - 2) / 8;
@@ -84,9 +86,20 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
     spriteSheet.frameHeight;
   const drawWidth = enemy.width;
   const drawHeight = enemy.height;
+  const motion = getAnimationMotion({
+    state: "walk",
+    time: enemy.animationTime,
+    frameCount: SCORPION_WALK_ANIMATION.frameCount,
+    fps: SCORPION_WALK_ANIMATION.fps,
+  });
 
   context.save();
-  context.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height);
+  context.translate(
+    enemy.x + enemy.width / 2 + motion.offsetX,
+    enemy.y + enemy.height + motion.offsetY,
+  );
+  context.rotate(motion.rotation);
+  context.scale(motion.scaleX, motion.scaleY);
   context.scale(enemy.direction || 1, 1);
   if (enemy.dying && enemy.fadeTime > 0) {
     context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;

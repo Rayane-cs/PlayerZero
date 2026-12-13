@@ -3,6 +3,16 @@
  "layers":[
         {
          "draworder":"topdown",
+         "name":"bg",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "name":"WorldBounds",
          "objects":[
                 {
@@ -895,7 +905,7 @@
                  "type":"",
                  "visible":true,
                  "width":393.871452657766,
-                 "x":6039,
+                 "x":6038,
                  "y":-3
                 }],
          "opacity":1,
@@ -1077,8 +1087,8 @@
                  "type":"",
                  "visible":true,
                  "width":758.087309147105,
-                 "x":2757,
-                 "y":-1317
+                 "x":3839,
+                 "y":1004
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -3762,8 +3772,8 @@
                  "type":"Door",
                  "visible":true,
                  "width":140,
-                 "x":3067,
-                 "y":-1573
+                 "x":4149,
+                 "y":748
                 }, 
                 {
                  "height":0,
@@ -6112,7 +6122,7 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":171,
+ "nextobjectid":175,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",

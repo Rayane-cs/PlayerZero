@@ -1,6 +1,6 @@
 export const CAMERA_SETTINGS = Object.freeze({
-  zoom: 1.3,
-  minZoom: 1.1,
+  zoom: 0.8,
+  minZoom: 0.8,
   maxZoom: 1.7,
   zoomSmoothing: 6,
   horizontalFollowSpeed: 10,

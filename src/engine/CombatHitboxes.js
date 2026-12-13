@@ -1,25 +1,10 @@
 import { getPlayerAnimation, PLAYER_RENDER_SCALE } from "../player-animations.js";
 
-const DOWN_ATTACK_SWORD_POSES = [
-  null,
-  { grip: { x: 108, y: 198 }, tip: { x: 190, y: 48 } },
-  { grip: { x: 220, y: 190 }, tip: { x: 330, y: 98 } },
-  { grip: { x: 226, y: 220 }, tip: { x: 350, y: 216 } },
-  { grip: { x: 225, y: 210 }, tip: { x: 342, y: 300 } },
-  { grip: { x: 220, y: 205 }, tip: { x: 338, y: 220 } },
-  { grip: { x: 210, y: 208 }, tip: { x: 342, y: 302 } },
-  { grip: { x: 192, y: 212 }, tip: { x: 345, y: 345 } },
-  { grip: { x: 184, y: 214 }, tip: { x: 340, y: 340 } },
-  { grip: { x: 180, y: 214 }, tip: { x: 350, y: 336 } },
-];
-const PLAYER_SWORD_POSES = {
-  downAttack: DOWN_ATTACK_SWORD_POSES,
-};
-
 // Niro vertical forward slash (6x4, 24 frames, 18 fps).
 // Actual slash frames only; anticipation/recovery are inactive.
 const VERTICAL_SLASH_ACTIVE_START = 5;
 const VERTICAL_SLASH_ACTIVE_END = 13;
+const DOWN_ATTACK_ACTIVE_START = 1;
 
 function getVertices(shape) {
   if (Array.isArray(shape.points)) return shape.points;
@@ -99,14 +84,37 @@ function getVerticalSlashCollisionShape(
   const bottomY = player.y + player.height;
 
   // Tall forward rectangle (independent of sprite transparency), mirrored by facing.
-  const reach = 165 * scale;
-  const width = 150 * scale;
+  const reach = 300 * scale;
+  const width = 300 * scale;
   const top = bottomY - renderHeight + 10 * scale;
   const height = renderHeight - 20 * scale;
 
   return {
     x: facing > 0 ? centerX + reach - width : centerX - reach,
     y: top,
+    width,
+    height,
+  };
+}
+
+function getDownAttackCollisionShape(
+  player,
+  animation,
+  frameIndex,
+  renderHeight,
+) {
+  if (frameIndex < DOWN_ATTACK_ACTIVE_START) return null;
+
+  const frameHeight = animation.frames[frameIndex][3];
+  const scale = renderHeight / frameHeight;
+  const width = 300 * scale;
+  const height = renderHeight - 2 * scale;
+  const centerX = player.x + player.width / 2;
+  const bottomY = player.y + player.height;
+
+  return {
+    x: centerX - width / 2,
+    y: bottomY,
     width,
     height,
   };
@@ -128,30 +136,13 @@ export function getPlayerSwordCollisionShape(
     animation.frames.length - 1,
   );
 
+  if (player.animation === "downAttack") {
+    return getDownAttackCollisionShape(player, animation, frameIndex, renderHeight);
+  }
+
   if (player.animation === "attack") {
     return getVerticalSlashCollisionShape(player, animation, frameIndex, renderHeight);
   }
 
-  const poses = PLAYER_SWORD_POSES[player.animation];
-  if (!poses) return null;
-  const pose = poses[frameIndex];
-  if (!pose) return null;
-
-  const frame = animation.frames[frameIndex];
-  const frameWidth = frame[2];
-  const frameHeight = frame[3];
-  const scale = renderHeight / frameHeight;
-  const centerX = player.x + player.width / 2;
-  const bottomY = player.y + player.height;
-  const facing = player.facing < 0 ? -1 : 1;
-  const toWorld = (point) => ({
-    x: centerX + facing * (point.x - frameWidth / 2) * scale,
-    y: bottomY - renderHeight + point.y * scale,
-  });
-
-  return createSwordCollisionShape(
-    toWorld(pose.grip),
-    toWorld(pose.tip),
-    18 * scale,
-  );
+  return null;
 }

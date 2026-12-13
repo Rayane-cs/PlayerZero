@@ -4,6 +4,7 @@ import {
   PLAYER_RENDER_SCALE,
 } from "../player-animations.js";
 import { getCustomizationFilter } from "../character-customization.js";
+import { getAnimationMotion } from "./AnimationMotion.js";
 import { getPlayerSwordCollisionShape } from "./CombatHitboxes.js";
 import {
   GUARD_NPC_SPRITE_URL,
@@ -37,17 +38,290 @@ import {
 } from "./Room3BossEncounter.js";
 
 const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
+const HEALING_VFX_URL = "/vfx/healing/light-pillar.png";
+const AIR_DASH_VFX_URL = "/vfx/movement/air-dash-burst.png";
+const FOOTSTEP_VFX_URL = "/vfx/movement/footstep-puff.png";
+const SPEED_LINES_VFX_URL = "/vfx/movement/speed-lines.png";
+const JUMP_LAUNCH_VFX_URL = "/vfx/movement/super-jump-launch.png";
+const ATTACK_VFX_FRAME_URLS = Object.freeze([
+  "/vfx/attack/slash-color3-frame1.png",
+  "/vfx/attack/slash-color3-frame2.png",
+  "/vfx/attack/slash-color3-frame3.png",
+  "/vfx/attack/slash-color3-frame4.png",
+  "/vfx/attack/slash-color3-frame5.png",
+  "/vfx/attack/slash-color3-frame6.png",
+  "/vfx/attack/slash-color3-frame7.png",
+  "/vfx/attack/slash-color3-frame8.png",
+  "/vfx/attack/slash-color3-frame9.png",
+]);
+const HEALING_VFX_SHEET = Object.freeze({
+  columns: 5,
+  frameCount: 10,
+  frameHeight: 400,
+  frameRate: 12,
+  frameWidth: 400,
+  groundAnchorY: 0.68,
+});
+const AIR_DASH_VFX_SHEET = Object.freeze({
+  columns: 8,
+  frameCount: 9,
+  frameDuration: 60,
+  frameHeight: 56,
+  frameWidth: 76,
+  pivotX: 20,
+  pivotY: 28,
+});
+const FOOTSTEP_VFX_SHEET = Object.freeze({
+  columns: 8,
+  frameCount: 9,
+  frameDuration: 60,
+  frameHeight: 28,
+  frameWidth: 38,
+  pivotX: 28,
+  pivotY: 23,
+});
+const SPEED_LINES_VFX_SHEET = Object.freeze({
+  columns: 8,
+  frameCount: 12,
+  frameDuration: 50,
+  frameHeight: 56,
+  frameWidth: 78,
+  pivotX: 39,
+  pivotY: 28,
+});
+const JUMP_LAUNCH_VFX_SHEET = Object.freeze({
+  columns: 8,
+  frameCount: 10,
+  frameDuration: 60,
+  frameHeight: 78,
+  frameWidth: 60,
+  pivotX: 30,
+  pivotY: 66,
+});
+const PLAYER_ATTACK_ANIMATION = PLAYER_ANIMATIONS["character-one"].attack;
+const ATTACK_VFX_SHEET = Object.freeze({
+  frameCount: ATTACK_VFX_FRAME_URLS.length,
+  frameDuration:
+    (PLAYER_ATTACK_ANIMATION.frames.length /
+      PLAYER_ATTACK_ANIMATION.fps *
+      1000) /
+    ATTACK_VFX_FRAME_URLS.length,
+  frameSize: 64,
+});
+const ROOM1_BACKGROUND_URL = "/assets/worlds/world-1/assets/bg.webp";
+const MATAHA_BOSS_WAKE_BACKGROUND_URLS = Object.freeze([
+  "/vfx/boss-wake/2.jpg",
+  "/vfx/boss-wake/3.jpg",
+  "/vfx/boss-wake/4.jpg",
+  "/vfx/boss-wake/5.jpg",
+  "/vfx/boss-wake/6.jpg",
+  "/vfx/boss-wake/7.jpg",
+  "/vfx/boss-wake/8.jpg",
+  "/vfx/boss-wake/9.jpg",
+]);
 const TILE_CULL_MARGIN_RATIO = 0.5;
-const ROOM1_BACKGROUND_URL =
-  "/assets/worlds/world-1/assets/Egyptian_pyramid_interior_backgr…_2475f32d.jpg";
+
+function getNiroAnimationOvershoot(player, animationName, animationTime, animation) {
+  if (player.characterId !== "character-one") {
+    return { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 };
+  }
+
+  const duration = animation.frames.length / animation.fps;
+  const progress = duration > 0
+    ? animation.loop
+      ? (animationTime % duration) / duration
+      : Math.min(1, animationTime / duration)
+    : 0;
+  const wave = Math.sin(progress * Math.PI * 2);
+
+  switch (animationName) {
+    case "idle":
+      return {
+        scaleX: 1 - wave * 0.008,
+        scaleY: 1 + wave * 0.012,
+        rotation: wave * 0.004,
+        offsetX: wave * 1.2,
+        offsetY: -wave * 1.5,
+      };
+    case "walk":
+      if (progress < 0.14) {
+        return {
+          scaleX: 0.94,
+          scaleY: 1.05,
+          rotation: -0.018,
+          offsetX: -4,
+          offsetY: 2,
+        };
+      }
+      return {
+        scaleX: 1 + wave * 0.018,
+        scaleY: 1 - wave * 0.012,
+        rotation: wave * 0.012,
+        offsetX: wave * 2,
+        offsetY: -Math.abs(wave) * 3,
+      };
+    case "run":
+      if (progress < 0.12) {
+        return {
+          scaleX: 0.92,
+          scaleY: 1.07,
+          rotation: -0.035,
+          offsetX: -7,
+          offsetY: 3,
+        };
+      }
+      return {
+        scaleX: 1 + wave * 0.035,
+        scaleY: 1 - wave * 0.022,
+        rotation: wave * 0.028,
+        offsetX: wave * 5,
+        offsetY: -Math.abs(wave) * 5,
+      };
+    case "jump":
+    case "jumpAscent":
+      if (progress < 0.16) {
+        return {
+          scaleX: 0.9,
+          scaleY: 1.1,
+          rotation: -0.02,
+          offsetX: -2,
+          offsetY: 5,
+        };
+      }
+      return progress < 0.4
+        ? { scaleX: 0.96, scaleY: 1.04, rotation: -0.025, offsetX: -3, offsetY: 2 }
+        : { scaleX: 1.025, scaleY: 0.975, rotation: 0.018, offsetX: 3, offsetY: -2 };
+    case "land":
+      if (progress < 0.1) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: 0.018, offsetX: 3, offsetY: -2 };
+      }
+      if (progress < 0.25) {
+        return { scaleX: 1.12, scaleY: 0.88, rotation: -0.018, offsetX: -4, offsetY: 3 };
+      }
+      if (progress < 0.55) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: 0.012, offsetX: 3, offsetY: -2 };
+      }
+      return { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 };
+    case "dash":
+    case "airdash":
+      if (progress < 0.08) {
+        return { scaleX: 0.88, scaleY: 1.12, rotation: -0.04, offsetX: -8, offsetY: 3 };
+      }
+      if (progress < 0.2) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: -0.035, offsetX: -5, offsetY: 2 };
+      }
+      if (progress < 0.65) {
+        return { scaleX: 1.14, scaleY: 0.92, rotation: 0.02, offsetX: 8, offsetY: -2 };
+      }
+      return { scaleX: 1.04, scaleY: 0.98, rotation: -0.012, offsetX: -3, offsetY: 1 };
+    case "attack":
+    case "niro_vertical_slash":
+      if (progress < 0.18) {
+        return { scaleX: 0.9, scaleY: 1.08, rotation: -0.065, offsetX: -9, offsetY: 3 };
+      }
+      if (progress < 0.72) {
+        return { scaleX: 1.1, scaleY: 0.92, rotation: 0.09, offsetX: 12, offsetY: -4 };
+      }
+      return { scaleX: 0.98, scaleY: 1.02, rotation: -0.018, offsetX: -4, offsetY: 2 };
+    case "downAttack":
+      if (progress < 0.12) {
+        return { scaleX: 1.08, scaleY: 0.92, rotation: -0.035, offsetX: -5, offsetY: 4 };
+      }
+      if (progress < 0.3) {
+        return { scaleX: 1.05, scaleY: 0.94, rotation: -0.025, offsetX: -3, offsetY: 3 };
+      }
+      if (progress < 0.7) {
+        return { scaleX: 0.94, scaleY: 1.08, rotation: 0.03, offsetX: 4, offsetY: -5 };
+      }
+      return { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 };
+    case "damage":
+    case "hurt":
+      if (progress < 0.08) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: -0.025, offsetX: -3, offsetY: 2 };
+      }
+      return progress < 0.45
+        ? { scaleX: 1.08, scaleY: 0.94, rotation: -0.05, offsetX: -8, offsetY: 2 }
+        : { scaleX: 1, scaleY: 1, rotation: 0.012, offsetX: 3, offsetY: 0 };
+    case "heal":
+      if (progress < 0.12) {
+        return { scaleX: 0.96, scaleY: 1.04, rotation: -0.012, offsetX: -2, offsetY: 2 };
+      }
+      return {
+        scaleX: 1 + Math.sin(progress * Math.PI) * 0.035,
+        scaleY: 1 - Math.sin(progress * Math.PI) * 0.025,
+        rotation: Math.sin(progress * Math.PI * 2) * 0.018,
+        offsetX: Math.sin(progress * Math.PI * 2) * 3,
+        offsetY: -Math.sin(progress * Math.PI) * 4,
+      };
+    case "midair":
+      if (progress < 0.18) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: -0.018, offsetX: -3, offsetY: 3 };
+      }
+      return {
+        scaleX: 1 + wave * 0.012,
+        scaleY: 1 - wave * 0.018,
+        rotation: wave * 0.018,
+        offsetX: wave * 3,
+        offsetY: -Math.abs(wave) * 2,
+      };
+    case "fall":
+      if (progress < 0.15) {
+        return { scaleX: 0.92, scaleY: 1.1, rotation: -0.025, offsetX: -2, offsetY: 5 };
+      }
+      if (progress < 0.72) {
+        return { scaleX: 1.04, scaleY: 0.96, rotation: 0.022, offsetX: 4, offsetY: -3 };
+      }
+      return { scaleX: 0.98, scaleY: 1.02, rotation: -0.012, offsetX: -2, offsetY: 2 };
+    case "climb":
+      if (progress < 0.16) {
+        return { scaleX: 0.96, scaleY: 1.04, rotation: -0.015, offsetX: -2, offsetY: 3 };
+      }
+      return {
+        scaleX: 1 + wave * 0.018,
+        scaleY: 1 - wave * 0.022,
+        rotation: wave * 0.022,
+        offsetX: wave * 3,
+        offsetY: -Math.abs(wave) * 4,
+      };
+    case "lookUp":
+      if (progress < 0.35) {
+        return { scaleX: 0.98, scaleY: 1.04, rotation: -0.018, offsetX: -2, offsetY: 2 };
+      }
+      if (progress < 0.75) {
+        return { scaleX: 1.015, scaleY: 0.985, rotation: 0.012, offsetX: 2, offsetY: -2 };
+      }
+      return { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 };
+    case "lookDown":
+      if (progress < 0.35) {
+        return { scaleX: 1.04, scaleY: 0.96, rotation: 0.018, offsetX: 2, offsetY: -2 };
+      }
+      if (progress < 0.75) {
+        return { scaleX: 0.985, scaleY: 1.015, rotation: -0.012, offsetX: -2, offsetY: 2 };
+      }
+      return { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 };
+    case "death":
+      if (progress < 0.14) {
+        return { scaleX: 0.94, scaleY: 1.06, rotation: 0.035, offsetX: 3, offsetY: -2 };
+      }
+      if (progress < 0.42) {
+        return { scaleX: 1.1, scaleY: 0.9, rotation: -0.09, offsetX: -8, offsetY: 5 };
+      }
+      if (progress < 0.72) {
+        return { scaleX: 0.96, scaleY: 1.04, rotation: 0.025, offsetX: 4, offsetY: -3 };
+      }
+      return { scaleX: 1.02, scaleY: 0.98, rotation: -0.018, offsetX: -2, offsetY: 2 };
+    default:
+      return {
+        scaleX: 1 + wave * 0.008,
+        scaleY: 1 - wave * 0.006,
+        rotation: wave * 0.008,
+        offsetX: wave * 2,
+        offsetY: -Math.abs(wave) * 2,
+      };
+  }
+}
 const SCORPION_WALK_SPRITE_URL =
   "/assets/worlds/world-1/enemies/SCORPION/walk.png";
-const ROOM2_BACKGROUND_URL = "/assets/worlds/world-2/assets/room-background.jpg";
-const ROOM1_BACKGROUND_URLS = Object.freeze({
-  "world-01-mataha": ROOM1_BACKGROUND_URL,
-  "world-02-rose-city": ROOM2_BACKGROUND_URL,
-});
-const ROOM3_BACKGROUND_URL = ROOM1_BACKGROUND_URL;
 const MATAHA_ROOM2_ATMOSPHERE = Object.freeze({
   lightRays: Object.freeze({
     columns: 4,
@@ -122,18 +396,21 @@ function renderCollisionShape(context, shape, color) {
   context.restore();
 }
 
-function isTileVisible(tile, viewport) {
-  const radius =
-    tile.rotation || tile.flipDiagonal
-      ? Math.hypot(tile.width, tile.height) / 2
-      : 0;
+export function isTileVisible(tile, viewport) {
+  const isRotated = tile.rotation || tile.flipDiagonal;
+  const halfWidth = isRotated
+    ? Math.hypot(tile.width, tile.height) / 2
+    : tile.width / 2;
+  const halfHeight = isRotated
+    ? Math.hypot(tile.width, tile.height) / 2
+    : tile.height / 2;
   const centerX = tile.x + tile.width / 2;
   const centerY = tile.y + tile.height / 2;
   return (
-    centerX + radius >= viewport.left &&
-    centerX - radius <= viewport.right &&
-    centerY + radius >= viewport.top &&
-    centerY - radius <= viewport.bottom
+    centerX + halfWidth >= viewport.left &&
+    centerX - halfWidth <= viewport.right &&
+    centerY + halfHeight >= viewport.top &&
+    centerY - halfHeight <= viewport.bottom
   );
 }
 
@@ -150,9 +427,24 @@ export class Renderer {
     this.playerSprite = null;
     this.playerSprites = new Map();
     this.skyBackground = null;
-    this.room3BackgroundImage = null;
-    this.room3BossAnimationSprites = new Map();
+    this.healingVfxImage = null;
+    this.airDashVfxImage = null;
+    this.airDashVfxStartTime = null;
+    this.wasAirDashing = false;
+    this.footstepVfxImage = null;
+    this.footstepPuffs = [];
+    this.footstepAnimation = null;
+    this.lastFootstepStep = null;
+    this.nextFootstepSide = 0;
+    this.speedLinesVfxImage = null;
+    this.jumpLaunchVfxImage = null;
+    this.jumpLaunchVfx = null;
+    this.attackVfxFrames = [];
+    this.attackVfx = [];
     this.room1BackgroundImage = null;
+    this.matahaBossWakeBackgrounds = [];
+    this.matahaBossWakeBackgroundStartTime = null;
+    this.room3BossAnimationSprites = new Map();
     this.matahaRoom2Atmosphere = null;
     this.scorpionWalkSprite = null;
     this.thornbloomStalkerSprites = new Map();
@@ -199,6 +491,104 @@ export class Renderer {
     return this.loadImage(url, "sky background").then((image) => {
       this.skyBackground = image;
     });
+  }
+
+  async loadHealingVfx() {
+    const image = await this.loadImage(HEALING_VFX_URL, "healing visual effect");
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        HEALING_VFX_SHEET.columns * HEALING_VFX_SHEET.frameWidth ||
+      image.naturalHeight !==
+        (HEALING_VFX_SHEET.frameCount / HEALING_VFX_SHEET.columns) *
+          HEALING_VFX_SHEET.frameHeight
+    ) {
+      throw new Error("Healing visual effect sprite sheet has invalid dimensions.");
+    }
+    this.healingVfxImage = image;
+  }
+
+  async loadAirDashVfx() {
+    const image = await this.loadImage(AIR_DASH_VFX_URL, "air dash visual effect");
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        AIR_DASH_VFX_SHEET.columns * AIR_DASH_VFX_SHEET.frameWidth ||
+      image.naturalHeight !==
+        Math.ceil(AIR_DASH_VFX_SHEET.frameCount / AIR_DASH_VFX_SHEET.columns) *
+          AIR_DASH_VFX_SHEET.frameHeight
+    ) {
+      throw new Error("Air dash visual effect sprite sheet has invalid dimensions.");
+    }
+    this.airDashVfxImage = image;
+  }
+
+  async loadFootstepVfx() {
+    const image = await this.loadImage(FOOTSTEP_VFX_URL, "footstep visual effect");
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        FOOTSTEP_VFX_SHEET.columns * FOOTSTEP_VFX_SHEET.frameWidth ||
+      image.naturalHeight !==
+        Math.ceil(FOOTSTEP_VFX_SHEET.frameCount / FOOTSTEP_VFX_SHEET.columns) *
+          FOOTSTEP_VFX_SHEET.frameHeight
+    ) {
+      throw new Error("Footstep visual effect sprite sheet has invalid dimensions.");
+    }
+    this.footstepVfxImage = image;
+  }
+
+  async loadSpeedLinesVfx() {
+    const image = await this.loadImage(SPEED_LINES_VFX_URL, "speed-lines visual effect");
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        SPEED_LINES_VFX_SHEET.columns * SPEED_LINES_VFX_SHEET.frameWidth ||
+      image.naturalHeight !==
+        Math.ceil(SPEED_LINES_VFX_SHEET.frameCount / SPEED_LINES_VFX_SHEET.columns) *
+          SPEED_LINES_VFX_SHEET.frameHeight
+    ) {
+      throw new Error("Speed-lines visual effect sprite sheet has invalid dimensions.");
+    }
+    this.speedLinesVfxImage = image;
+  }
+
+  async loadJumpLaunchVfx() {
+    const image = await this.loadImage(
+      JUMP_LAUNCH_VFX_URL,
+      "jump launch visual effect",
+    );
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        JUMP_LAUNCH_VFX_SHEET.columns * JUMP_LAUNCH_VFX_SHEET.frameWidth ||
+      image.naturalHeight !==
+        Math.ceil(
+          JUMP_LAUNCH_VFX_SHEET.frameCount / JUMP_LAUNCH_VFX_SHEET.columns,
+        ) * JUMP_LAUNCH_VFX_SHEET.frameHeight
+    ) {
+      throw new Error("Jump launch visual effect sprite sheet has invalid dimensions.");
+    }
+    this.jumpLaunchVfxImage = image;
+  }
+
+  async loadAttackVfx() {
+    const images = await Promise.all(
+      ATTACK_VFX_FRAME_URLS.map((url) =>
+        this.loadImage(url, "attack visual effect frame"),
+      ),
+    );
+    await Promise.all(images.map((image) => image.decode()));
+    if (
+      images.some(
+        (image) =>
+          image.naturalWidth !== ATTACK_VFX_SHEET.frameSize ||
+          image.naturalHeight !== ATTACK_VFX_SHEET.frameSize,
+      )
+    ) {
+      throw new Error("Attack visual effect frames have invalid dimensions.");
+    }
+    this.attackVfxFrames = images;
   }
 
   loadQuestTargetSprites(targets) {
@@ -342,19 +732,16 @@ export class Renderer {
 
   async loadRoom3Assets() {
     const animationNames = Object.keys(ROOM3_BOSS_SPRITE_ANIMATIONS);
-    const [room3Assets] = await Promise.all([
+    const [animationImages] = await Promise.all([
       Promise.all([
-        this.loadImage(ROOM3_BACKGROUND_URL, "Room 03 background"),
         ...animationNames.map((name) =>
           this.loadImage(ROOM3_BOSS_SPRITE_SHEET_URLS[name], name),
         ),
       ]),
       this.bossHealthHUD.preload(),
     ]);
-    const [background, ...animationImages] = room3Assets;
-    await Promise.all([background, ...animationImages].map((image) => image.decode()));
+    await Promise.all(animationImages.map((image) => image.decode()));
 
-    this.room3BackgroundImage = background;
     this.room3BossAnimationSprites = new Map(
       animationNames.map((name, index) => {
         const animation = ROOM3_BOSS_SPRITE_ANIMATIONS[name];
@@ -381,6 +768,52 @@ export class Renderer {
         ];
       }),
     );
+  }
+
+  async loadRoom1Background() {
+    const image = await this.loadImage(ROOM1_BACKGROUND_URL, "Room 01 background");
+    await image.decode();
+    this.room1BackgroundImage = image;
+  }
+
+  async loadMatahaBossWakeBackgrounds() {
+    const images = await Promise.all(
+      MATAHA_BOSS_WAKE_BACKGROUND_URLS.map((url) =>
+        this.loadImage(url, "Mataha boss wake background"),
+      ),
+    );
+    await Promise.all(images.map((image) => image.decode()));
+    if (
+      images.some(
+        (image) => image.naturalWidth !== 2720 || image.naturalHeight !== 1530,
+      )
+    ) {
+      throw new Error("Mataha boss wake background frames have invalid dimensions.");
+    }
+    this.matahaBossWakeBackgrounds = images;
+  }
+
+  startMatahaBossWakeBackground(time) {
+    if (!this.matahaBossWakeBackgrounds.length) {
+      throw new Error("Mataha boss wake backgrounds were not loaded before triggering.");
+    }
+    this.matahaBossWakeBackgroundStartTime = time;
+  }
+
+  getMatahaBossWakeBackground(time) {
+    if (this.matahaBossWakeBackgroundStartTime === null) {
+      return this.room1BackgroundImage;
+    }
+
+    const awakening = ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-awakening"];
+    const duration = (awakening.frameCount / awakening.fps) * 1000;
+    const frameDuration = duration / this.matahaBossWakeBackgrounds.length;
+    const elapsed = Math.max(0, time - this.matahaBossWakeBackgroundStartTime);
+    const frameIndex = Math.min(
+      Math.floor(elapsed / frameDuration),
+      this.matahaBossWakeBackgrounds.length - 1,
+    );
+    return this.matahaBossWakeBackgrounds[frameIndex];
   }
 
   async loadMatahaRoom2Atmosphere() {
@@ -411,18 +844,6 @@ export class Renderer {
     }
 
     this.matahaRoom2Atmosphere = { lightRays, hieroglyphs };
-  }
-
-  async loadRoom1Assets(worldId = "world-01-mataha") {
-    const url = ROOM1_BACKGROUND_URLS[worldId];
-    if (!url) {
-      throw new Error(`Room 01 background is not configured for ${worldId}.`);
-    }
-    this.room1BackgroundImage = await this.loadImage(
-      url,
-      "Room 01 background",
-    );
-    await this.room1BackgroundImage.decode();
   }
 
   loadImage(url, assetName) {
@@ -476,6 +897,16 @@ export class Renderer {
     context.fillStyle = "#131209";
     context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
     this.renderSkyBackground();
+    if (
+      (tiledMap.roomId === 1 || tiledMap.roomId === 2) &&
+      tiledMap.worldId === "world-01-mataha"
+    ) {
+      const background =
+        tiledMap.roomId === 2
+          ? this.getMatahaBossWakeBackground(time)
+          : this.room1BackgroundImage;
+      this.renderFixedBackground(background);
+    }
 
     context.save();
     context.scale(camera.zoom, camera.zoom);
@@ -488,11 +919,6 @@ export class Renderer {
       worldBounds.bottom - worldBounds.top,
     );
     context.clip();
-    if (tiledMap.roomId === 2 && tiledMap.worldId === "world-01-mataha") {
-      this.renderRoom3Background(worldBounds);
-    } else if (tiledMap.roomId === 1 && ROOM1_BACKGROUND_URLS[tiledMap.worldId]) {
-      this.renderRoom1Background(worldBounds, camera);
-    }
     this.renderMatahaBackdrops(tiledMap);
     this.renderMap(
       tiledMap,
@@ -502,11 +928,14 @@ export class Renderer {
       false,
       viewport,
     );
+    this.renderSpeedLines(player);
+    this.renderJumpLaunchVfx(time);
     if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
     for (const ladder of climbables) this.renderLadder(ladder);
     if (tiledMap.worldId) this.renderMatahaEncounters(worldState.enemies || [], worldState);
     this.renderGuardNpc(tiledMap, time);
-    this.renderPlayer(player);
+    this.renderPlayer(player, time);
+    this.renderAttackVfx(time, player);
     this.renderMap(
       tiledMap,
       time,
@@ -532,65 +961,22 @@ export class Renderer {
     }
   }
 
-  renderRoom3Background(worldBounds) {
-    const context = this.context;
-    context.fillStyle = "#171613";
-    context.fillRect(
-      worldBounds.left,
-      worldBounds.top,
-      worldBounds.right - worldBounds.left,
-      worldBounds.bottom - worldBounds.top,
-    );
-    if (!this.room3BackgroundImage) return;
+  renderFixedBackground(image) {
+    if (!image) return;
 
-    context.drawImage(
-      this.room3BackgroundImage,
-      worldBounds.left,
-      worldBounds.top,
-      worldBounds.right - worldBounds.left,
-      Math.min(1080, worldBounds.bottom - worldBounds.top),
+    const scale = Math.max(
+      this.logicalWidth / image.width,
+      this.logicalHeight / image.height,
     );
-  }
-
-  renderRoom1Background(worldBounds, camera) {
-    const context = this.context;
-    context.fillStyle = "#171613";
-    context.fillRect(
-      worldBounds.left,
-      worldBounds.top,
-      worldBounds.right - worldBounds.left,
-      worldBounds.bottom - worldBounds.top,
+    const width = image.width * scale;
+    const height = image.height * scale;
+    this.context.drawImage(
+      image,
+      (this.logicalWidth - width) / 2,
+      (this.logicalHeight - height) / 2,
+      width,
+      height,
     );
-    if (!this.room1BackgroundImage) return;
-
-    // Draw a camera-following backdrop that always fills the visible viewport.
-    // This keeps the background present even when the player jumps high, while
-    // still allowing a gentle horizontal follow (not a 1:1 tile-locked placement).
-    const image = this.room1BackgroundImage;
-    const viewportWidth = this.logicalWidth / camera.zoom;
-    const viewportHeight = this.logicalHeight / camera.zoom;
-    const coverScale = Math.max(
-      viewportWidth / image.width,
-      viewportHeight / image.height,
-    );
-    const drawWidth = image.width * coverScale;
-    const drawHeight = image.height * coverScale;
-    const roomWidth = Math.max(1, worldBounds.right - worldBounds.left);
-    const roomHeight = Math.max(1, worldBounds.bottom - worldBounds.top);
-    const maxOffsetX = Math.max(0, drawWidth - viewportWidth);
-    const maxOffsetY = Math.max(0, drawHeight - viewportHeight);
-    const progressX =
-      viewportWidth >= roomWidth
-        ? 0.5
-        : (camera.x - worldBounds.left) / (roomWidth - viewportWidth);
-    const progressY =
-      viewportHeight >= roomHeight
-        ? 0.5
-        : (camera.y - worldBounds.top) / (roomHeight - viewportHeight);
-    const drawX = camera.x - clamp(progressX, 0, 1) * maxOffsetX;
-    const drawY = camera.y - clamp(progressY, 0, 1) * maxOffsetY;
-
-    context.drawImage(image, drawX, drawY, drawWidth, drawHeight);
   }
 
   renderCharacterPreview(player) {
@@ -851,10 +1237,18 @@ export class Renderer {
         const sourceY =
           Math.floor(frameIndex / animation.columns) * animation.frameHeight;
         const angle = Math.atan2(projectile.vy, projectile.vx);
+        const motion = getAnimationMotion({
+          state: "active",
+          time: projectile.animationTime || boss.animationTime,
+          frameCount: animation.frameCount,
+          fps: animation.fps,
+          loop: animation.loop,
+        });
 
         context.save();
         context.translate(projectile.x, projectile.y);
         context.rotate(angle);
+        context.scale(motion.scaleX, motion.scaleY);
         context.drawImage(
           animation.image,
           sourceX,
@@ -902,10 +1296,30 @@ export class Renderer {
         boss.state === ROOM3_BOSS_STATE.DAMAGED
           ? Math.max(0, 1 - boss.stateTime / 0.18) * 0.9
           : 0;
+      const motionState =
+        boss.state === ROOM3_BOSS_STATE.DAMAGED
+          ? "damage"
+          : boss.state === ROOM3_BOSS_STATE.DEFEATED
+            ? "death"
+            : boss.attackPhase === "preparation"
+              ? "preparation"
+              : boss.attackPhase === "active"
+                ? "active"
+                : boss.attackPhase === "recovery"
+                  ? "recovery"
+                  : "idle";
+      const motion = getAnimationMotion({
+        state: motionState,
+        time: boss.stateTime || boss.animationTime,
+        frameCount: animation.frameCount,
+        fps: animation.fps,
+        loop: animation.loop,
+      });
 
       context.save();
-      context.translate(centerX, groundY);
-      context.scale(boss.direction || 1, 1);
+      context.translate(centerX + motion.offsetX, groundY + motion.offsetY);
+      context.rotate(motion.rotation);
+      context.scale((boss.direction || 1) * motion.scaleX, motion.scaleY);
       context.drawImage(
         animation.image,
         sourceX,
@@ -951,10 +1365,18 @@ export class Renderer {
     const displayWidth = sourceWidth * scale;
     const centerX = boss.x + boss.width / 2;
     const groundY = boss.y + boss.height;
+    const motion = getAnimationMotion({
+      state: animationName,
+      time: boss.animationTime,
+      frameCount: animation.frames.length,
+      fps: animation.fps,
+      loop: animation.loop,
+    });
 
     context.save();
-    context.translate(centerX, groundY);
-    context.scale(boss.direction || 1, 1);
+    context.translate(centerX + motion.offsetX, groundY + motion.offsetY);
+    context.rotate(motion.rotation);
+    context.scale((boss.direction || 1) * motion.scaleX, motion.scaleY);
     context.drawImage(
       sprite,
       sourceX,
@@ -1045,25 +1467,29 @@ export class Renderer {
     for (const layer of tiledMap.layers) {
       if (layer.visible === false || layer.opacity === 0) continue;
       if ((layer.name.toLowerCase() === "foreground") !== foreground) continue;
-      // Room 1 uses a camera-fill background rendered by code so it follows the
-      // camera on high jumps; skip the static Tiled bg object to avoid overlap.
       if (
+        !foreground &&
         tiledMap.roomId === 1 &&
         tiledMap.worldId === "world-01-mataha" &&
         layer.name.toLowerCase() === "bg"
       ) {
         continue;
       }
-
       context.save();
       context.globalAlpha *= layer.opacity ?? 1;
       if (layer.type === "imagelayer" && layer.imageUrl) {
-        const image = tiledMap.images.get(layer.imageUrl);
-        context.drawImage(
-          image,
-          (layer.x || 0) * map.tilewidth + (layer.offsetx || 0),
-          (layer.y || 0) * map.tileheight + (layer.offsety || 0),
-        );
+        const usesSharedBackground =
+          tiledMap.roomId === 2 &&
+          tiledMap.worldId === "world-01-mataha" &&
+          layer.name.toLowerCase() === "bg";
+        if (!usesSharedBackground) {
+          const image = tiledMap.images.get(layer.imageUrl);
+          context.drawImage(
+            image,
+            (layer.x || 0) * map.tilewidth + (layer.offsetx || 0),
+            (layer.y || 0) * map.tileheight + (layer.offsety || 0),
+          );
+        }
       } else if (layer.type === "tilelayer") {
         for (const tile of layer.tiles) {
           if (isTileVisible(tile, viewport)) this.drawTiledTile(tiledMap, tile);
@@ -1284,7 +1710,7 @@ export class Renderer {
     }
   }
 
-  renderPlayer(player) {
+  renderPlayer(player, time = 0) {
     if (!this.playerSprite) return;
 
     const animation = getPlayerAnimation(
@@ -1306,11 +1732,33 @@ export class Renderer {
     const width = height * (sourceWidth / sourceHeight);
     const centerX = (player.renderX ?? player.x) + player.width / 2;
     const bottomY = (player.renderY ?? player.y) + player.height;
+    const overshoot = getNiroAnimationOvershoot(
+      player,
+      player.animation,
+      player.animationTime,
+      animation,
+    );
+    const {
+      scaleX = 1,
+      scaleY = 1,
+      rotation = 0,
+      offsetX = 0,
+      offsetY = 0,
+    } = overshoot;
 
     const context = this.context;
+    this.renderHealingEffect(player);
+    this.renderAirDashVfx(player, time);
+    this.renderFootstepPuffs(player, time);
     context.save();
-    context.translate(centerX, bottomY - height / 2);
-    context.scale(player.facing, 1);
+    if (player.characterId === "character-one") {
+      context.translate(centerX + offsetX, bottomY + offsetY);
+      context.rotate(rotation);
+      context.scale(player.facing * scaleX, scaleY);
+    } else {
+      context.translate(centerX, bottomY - height / 2);
+      context.scale(player.facing, 1);
+    }
     if (player.damageTime > 0) {
       context.filter = "sepia(1) saturate(8) hue-rotate(-35deg)";
       context.globalAlpha = Math.floor(player.damageTime * 16) % 2 ? 0.45 : 1;
@@ -1324,7 +1772,7 @@ export class Renderer {
       sourceWidth,
       sourceHeight,
       -width / 2,
-      -height / 2,
+      player.characterId === "character-one" ? -height : -height / 2,
       width,
       height,
     );
@@ -1336,5 +1784,342 @@ export class Renderer {
         "#4cf0c4",
       );
     }
+  }
+
+  renderHealingEffect(player) {
+    if (player.animation !== "heal") return;
+    if (!this.healingVfxImage) {
+      throw new Error("Healing visual effect was not loaded before rendering.");
+    }
+
+    const frameIndex =
+      Math.floor(player.animationTime * HEALING_VFX_SHEET.frameRate) %
+      HEALING_VFX_SHEET.frameCount;
+    const sourceX =
+      (frameIndex % HEALING_VFX_SHEET.columns) * HEALING_VFX_SHEET.frameWidth;
+    const sourceY =
+      Math.floor(frameIndex / HEALING_VFX_SHEET.columns) *
+      HEALING_VFX_SHEET.frameHeight;
+    const size = player.height * 2.5;
+    const centerX = (player.renderX ?? player.x) + player.width / 2;
+    const bottomY = (player.renderY ?? player.y) + player.height;
+    const context = this.context;
+
+    context.save();
+    context.globalAlpha *= 0.8;
+    context.drawImage(
+      this.healingVfxImage,
+      sourceX,
+      sourceY,
+      HEALING_VFX_SHEET.frameWidth,
+      HEALING_VFX_SHEET.frameHeight,
+      centerX - size / 2,
+      bottomY - size * HEALING_VFX_SHEET.groundAnchorY,
+      size,
+      size,
+    );
+    context.restore();
+  }
+
+  renderAirDashVfx(player, time) {
+    const isAirDashing = player.animation === "airdash";
+    if (isAirDashing && !this.wasAirDashing) {
+      this.airDashVfxStartTime = time;
+    }
+    this.wasAirDashing = isAirDashing;
+
+    if (this.airDashVfxStartTime === null) return;
+    const elapsed = time - this.airDashVfxStartTime;
+    const duration =
+      AIR_DASH_VFX_SHEET.frameCount * AIR_DASH_VFX_SHEET.frameDuration;
+    if (elapsed < 0 || elapsed >= duration) {
+      this.airDashVfxStartTime = null;
+      return;
+    }
+    if (!this.airDashVfxImage) {
+      throw new Error("Air dash visual effect was not loaded before rendering.");
+    }
+
+    const frameIndex = Math.floor(elapsed / AIR_DASH_VFX_SHEET.frameDuration);
+    const sourceX =
+      (frameIndex % AIR_DASH_VFX_SHEET.columns) * AIR_DASH_VFX_SHEET.frameWidth;
+    const sourceY =
+      Math.floor(frameIndex / AIR_DASH_VFX_SHEET.columns) *
+      AIR_DASH_VFX_SHEET.frameHeight;
+    const scale = (player.height * PLAYER_RENDER_SCALE) /
+      AIR_DASH_VFX_SHEET.frameHeight;
+    const centerX = (player.renderX ?? player.x) + player.width / 2;
+    const centerY = (player.renderY ?? player.y) + player.height / 2;
+    const context = this.context;
+
+    context.save();
+    context.globalAlpha *= 0.9;
+    context.imageSmoothingEnabled = false;
+    context.translate(centerX, centerY);
+    context.scale(-player.facing, 1);
+    context.drawImage(
+      this.airDashVfxImage,
+      sourceX,
+      sourceY,
+      AIR_DASH_VFX_SHEET.frameWidth,
+      AIR_DASH_VFX_SHEET.frameHeight,
+      -AIR_DASH_VFX_SHEET.pivotX * scale,
+      -AIR_DASH_VFX_SHEET.pivotY * scale,
+      AIR_DASH_VFX_SHEET.frameWidth * scale,
+      AIR_DASH_VFX_SHEET.frameHeight * scale,
+    );
+    context.restore();
+  }
+
+  renderFootstepPuffs(player, time) {
+    const isWalking =
+      player.grounded &&
+      Math.abs(player.velocityX) > 20 &&
+      (player.animation === "walk" || player.animation === "run");
+
+    if (isWalking) {
+      const animation = getPlayerAnimation(
+        player.animation,
+        player.health,
+        player.characterId,
+      );
+      const stepInterval =
+        (animation.frames.length / 2 / animation.fps) * 1000;
+      if (this.footstepAnimation !== player.animation) {
+        this.footstepAnimation = player.animation;
+        this.lastFootstepStep = Math.floor(
+          (player.animationTime * 1000) / stepInterval,
+        );
+      }
+
+      const step = Math.floor((player.animationTime * 1000) / stepInterval);
+      if (step > this.lastFootstepStep) {
+        if (!this.footstepVfxImage) {
+          throw new Error("Footstep visual effect was not loaded before rendering.");
+        }
+        const side = this.nextFootstepSide;
+        this.footstepPuffs.push({
+          x:
+            (player.renderX ?? player.x) +
+            player.width * (side === 0 ? 0.25 : 0.75),
+          y: (player.renderY ?? player.y) + player.height,
+          facing: player.facing || 1,
+          startTime: time,
+        });
+        this.nextFootstepSide = 1 - side;
+        this.lastFootstepStep = step;
+      }
+    } else {
+      this.footstepAnimation = null;
+      this.lastFootstepStep = null;
+    }
+
+    const duration =
+      FOOTSTEP_VFX_SHEET.frameCount * FOOTSTEP_VFX_SHEET.frameDuration;
+    this.footstepPuffs = this.footstepPuffs.filter(
+      (puff) => time - puff.startTime >= 0 && time - puff.startTime < duration,
+    );
+    if (this.footstepPuffs.length && !this.footstepVfxImage) {
+      throw new Error("Footstep visual effect was not loaded before rendering.");
+    }
+
+    for (const puff of this.footstepPuffs) {
+      const elapsed = time - puff.startTime;
+      const frameIndex = Math.floor(
+        elapsed / FOOTSTEP_VFX_SHEET.frameDuration,
+      );
+      const sourceX =
+        (frameIndex % FOOTSTEP_VFX_SHEET.columns) *
+        FOOTSTEP_VFX_SHEET.frameWidth;
+      const sourceY =
+        Math.floor(frameIndex / FOOTSTEP_VFX_SHEET.columns) *
+        FOOTSTEP_VFX_SHEET.frameHeight;
+      const scale =
+        (player.height * 0.6) / FOOTSTEP_VFX_SHEET.frameHeight;
+      const context = this.context;
+
+      context.save();
+      context.globalAlpha *= 0.85;
+      context.imageSmoothingEnabled = false;
+      context.translate(puff.x, puff.y);
+      context.scale(puff.facing, 1);
+      context.drawImage(
+        this.footstepVfxImage,
+        sourceX,
+        sourceY,
+        FOOTSTEP_VFX_SHEET.frameWidth,
+        FOOTSTEP_VFX_SHEET.frameHeight,
+        -FOOTSTEP_VFX_SHEET.pivotX * scale,
+        -FOOTSTEP_VFX_SHEET.pivotY * scale,
+        FOOTSTEP_VFX_SHEET.frameWidth * scale,
+        FOOTSTEP_VFX_SHEET.frameHeight * scale,
+      );
+      context.restore();
+    }
+  }
+
+  renderSpeedLines(player) {
+    if (
+      player.animation !== "run" ||
+      !player.grounded ||
+      Math.abs(player.velocityX) <= 20
+    ) {
+      return;
+    }
+    if (!this.speedLinesVfxImage) {
+      throw new Error("Speed-lines visual effect was not loaded before rendering.");
+    }
+
+    const frameIndex =
+      Math.floor(
+        (player.animationTime * 1000) / SPEED_LINES_VFX_SHEET.frameDuration,
+      ) % SPEED_LINES_VFX_SHEET.frameCount;
+    const sourceX =
+      (frameIndex % SPEED_LINES_VFX_SHEET.columns) *
+      SPEED_LINES_VFX_SHEET.frameWidth;
+    const sourceY =
+      Math.floor(frameIndex / SPEED_LINES_VFX_SHEET.columns) *
+      SPEED_LINES_VFX_SHEET.frameHeight;
+    const scale =
+      (player.height * PLAYER_RENDER_SCALE) /
+      SPEED_LINES_VFX_SHEET.frameHeight;
+    const centerX = (player.renderX ?? player.x) + player.width / 2;
+    const centerY = (player.renderY ?? player.y) + player.height / 2;
+    const direction = player.facing || 1;
+    const context = this.context;
+
+    context.save();
+    context.globalAlpha *= 0.85;
+    context.imageSmoothingEnabled = false;
+    context.translate(centerX - direction * player.width * 0.75, centerY);
+    context.scale(direction, 1);
+    context.drawImage(
+      this.speedLinesVfxImage,
+      sourceX,
+      sourceY,
+      SPEED_LINES_VFX_SHEET.frameWidth,
+      SPEED_LINES_VFX_SHEET.frameHeight,
+      -SPEED_LINES_VFX_SHEET.pivotX * scale,
+      -SPEED_LINES_VFX_SHEET.pivotY * scale,
+      SPEED_LINES_VFX_SHEET.frameWidth * scale,
+      SPEED_LINES_VFX_SHEET.frameHeight * scale,
+    );
+    context.restore();
+  }
+
+  triggerJumpLaunchVfx(player, time) {
+    if (!this.jumpLaunchVfxImage) {
+      throw new Error("Jump launch visual effect was not loaded before triggering.");
+    }
+
+    this.jumpLaunchVfx = {
+      x: (player.renderX ?? player.x) + player.width / 2,
+      y: (player.renderY ?? player.y) + player.height,
+      scale:
+        (player.height * PLAYER_RENDER_SCALE) /
+        JUMP_LAUNCH_VFX_SHEET.frameHeight,
+      startTime: time,
+    };
+  }
+
+  triggerAttackVfx(player, time) {
+    if (this.attackVfxFrames.length !== ATTACK_VFX_SHEET.frameCount) {
+      throw new Error("Attack visual effect was not loaded before triggering.");
+    }
+
+    const facing = player.facing || 1;
+    const scale =
+      (player.height * PLAYER_RENDER_SCALE * 1.5) /
+      ATTACK_VFX_SHEET.frameSize;
+    this.attackVfx.push({
+      facing,
+      forwardOffset: player.width * 0.65,
+      scale,
+      startTime: time,
+    });
+  }
+
+  renderAttackVfx(time, player) {
+    const duration =
+      ATTACK_VFX_SHEET.frameCount * ATTACK_VFX_SHEET.frameDuration;
+    this.attackVfx = this.attackVfx.filter(
+      (effect) => time - effect.startTime >= 0 && time - effect.startTime < duration,
+    );
+    if (
+      this.attackVfx.length &&
+      this.attackVfxFrames.length !== ATTACK_VFX_SHEET.frameCount
+    ) {
+      throw new Error("Attack visual effect was not loaded before rendering.");
+    }
+
+    for (const effect of this.attackVfx) {
+      const elapsed = time - effect.startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const frameIndex = Math.floor(
+        elapsed / ATTACK_VFX_SHEET.frameDuration,
+      );
+      const x =
+        (player.renderX ?? player.x) +
+        player.width / 2 +
+        effect.facing * (effect.forwardOffset + player.width * 0.15 * progress);
+      const y = (player.renderY ?? player.y) + player.height / 2;
+      const context = this.context;
+
+      context.save();
+      context.globalAlpha *= 0.95;
+      context.imageSmoothingEnabled = false;
+      context.translate(x, y);
+      context.scale(effect.facing, 1);
+      context.drawImage(
+        this.attackVfxFrames[frameIndex],
+        -ATTACK_VFX_SHEET.frameSize * effect.scale / 2,
+        -ATTACK_VFX_SHEET.frameSize * effect.scale / 2,
+        ATTACK_VFX_SHEET.frameSize * effect.scale,
+        ATTACK_VFX_SHEET.frameSize * effect.scale,
+      );
+      context.restore();
+    }
+  }
+
+  renderJumpLaunchVfx(time) {
+    if (!this.jumpLaunchVfx) return;
+
+    const elapsed = time - this.jumpLaunchVfx.startTime;
+    const duration =
+      JUMP_LAUNCH_VFX_SHEET.frameCount *
+      JUMP_LAUNCH_VFX_SHEET.frameDuration;
+    if (elapsed < 0 || elapsed >= duration) {
+      this.jumpLaunchVfx = null;
+      return;
+    }
+
+    const frameIndex = Math.floor(
+      elapsed / JUMP_LAUNCH_VFX_SHEET.frameDuration,
+    );
+    const sourceX =
+      (frameIndex % JUMP_LAUNCH_VFX_SHEET.columns) *
+      JUMP_LAUNCH_VFX_SHEET.frameWidth;
+    const sourceY =
+      Math.floor(frameIndex / JUMP_LAUNCH_VFX_SHEET.columns) *
+      JUMP_LAUNCH_VFX_SHEET.frameHeight;
+    const { x, y, scale } = this.jumpLaunchVfx;
+    const context = this.context;
+
+    context.save();
+    context.globalAlpha *= 0.9;
+    context.imageSmoothingEnabled = false;
+    context.translate(x, y);
+    context.drawImage(
+      this.jumpLaunchVfxImage,
+      sourceX,
+      sourceY,
+      JUMP_LAUNCH_VFX_SHEET.frameWidth,
+      JUMP_LAUNCH_VFX_SHEET.frameHeight,
+      -JUMP_LAUNCH_VFX_SHEET.pivotX * scale,
+      -JUMP_LAUNCH_VFX_SHEET.pivotY * scale,
+      JUMP_LAUNCH_VFX_SHEET.frameWidth * scale,
+      JUMP_LAUNCH_VFX_SHEET.frameHeight * scale,
+    );
+    context.restore();
   }
 }

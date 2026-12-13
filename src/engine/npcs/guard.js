@@ -1,3 +1,5 @@
+import { getAnimationMotion } from "../AnimationMotion.js";
+
 export const GUARD_NPC_SPRITE_URL = new URL(
   "../../scenes/worlds/world-1/npc/mummy.png",
   import.meta.url,
@@ -36,9 +38,17 @@ export function renderGuardNpc(context, sprite, tiledMap, time) {
   const bottomY = guard.y + guard.height;
   const height = guard.height * RENDER_SCALE;
   const width = height * (FRAME_WIDTH / FRAME_HEIGHT);
+  const motion = getAnimationMotion({
+    state: "idle",
+    time: time / 1000,
+    frameCount: FRAME_COUNT,
+    fps: FRAME_RATE,
+  });
 
   context.save();
-  context.translate(centerX, 0);
+  context.translate(centerX + motion.offsetX, motion.offsetY);
+  context.rotate(motion.rotation);
+  context.scale(motion.scaleX, motion.scaleY);
   context.scale(-1, 1);
   context.drawImage(
     sprite,
