@@ -1159,8 +1159,8 @@
                  "type":"",
                  "visible":true,
                  "width":758.087309147105,
-                 "x":4423,
-                 "y":-1121
+                 "x":4014,
+                 "y":1064
                 }, 
                 {
                  "gid":20,
@@ -3856,8 +3856,8 @@
                  "type":"Door",
                  "visible":true,
                  "width":140,
-                 "x":4733,
-                 "y":-1377
+                 "x":4324,
+                 "y":808
                 }, 
                 {
                  "height":0,
@@ -6216,8 +6216,30 @@
          "visible":true,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "name":"front layer",
+         "objects":[
+                {
+                 "gid":21,
+                 "height":764,
+                 "id":186,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":1782.47256097561,
+                 "x":-9,
+                 "y":1118
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
         }],
- "nextobjectid":186,
+ "nextobjectid":187,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",
@@ -6302,6 +6324,10 @@
         {
          "firstgid":20,
          "source":"..\/assets\/tsx\/ground_layer_door.tsx"
+        }, 
+        {
+         "firstgid":21,
+         "source":"..\/assets\/tsx\/front_layer.tsx"
         }],
  "tilewidth":32,
  "type":"map",

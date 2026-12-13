@@ -5,6 +5,7 @@ import {
 } from "./CombatHitboxes.js";
 import {
   createScorpionEnemy,
+  getScorpionAttackCollisionShape,
   updateScorpionEnemy,
 } from "./enemies/scorpion.js";
 import {
@@ -180,7 +181,23 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
 
 export function applyEncounterContactDamage(player, enemies, time) {
   for (const enemy of enemies) {
-    if (!enemy.active) continue;
+    if (!enemy.active || enemy.dying) continue;
+
+    if (enemy.enemyType === "Scorpion") {
+      if (!enemy.attackHitPending) continue;
+      enemy.attackHitPending = false;
+      if (
+        player.damageTime > 0 ||
+        time < enemy.nextDamageTime ||
+        !hitboxesOverlap(player, getScorpionAttackCollisionShape(enemy))
+      ) {
+        continue;
+      }
+      enemy.nextDamageTime = time + 900;
+      const knockbackX =
+        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+      return player.takeDamage(enemy.damage, knockbackX, -200);
+    }
 
     if (
       enemy.enemyType === "ThornbloomStalker" ||

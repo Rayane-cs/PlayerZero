@@ -48,6 +48,92 @@ function createSpawn(overrides = {}) {
   };
 }
 
+function createScorpionSpawn(overrides = {}) {
+  return {
+    id: 9,
+    name: "Scorpion",
+    type: "ScorpSpawn",
+    x: 100,
+    y: 100,
+    width: 100,
+    height: 64,
+    properties: {
+      enemyType: "Scorpion",
+      health: 2,
+      damage: 1,
+    },
+    ...overrides,
+  };
+}
+
+test("scorpion chases inside its view range and gives up beyond its leash", () => {
+  const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
+  const player = { x: 850, y: enemy.y, width: 40, height: 60 };
+  updateMatahaEncounters([enemy], player, 0.1);
+  assert.equal(enemy.state, "patrol");
+
+  const patrolX = enemy.x;
+  player.x = 500;
+  updateMatahaEncounters([enemy], player, 0.1);
+  assert.equal(enemy.state, "chase");
+  assert.ok(enemy.x > patrolX);
+
+  player.x = 1500;
+  const chaseX = enemy.x;
+  updateMatahaEncounters([enemy], player, 0.1);
+  assert.equal(enemy.state, "patrol");
+  assert.equal(enemy.x, chaseX);
+});
+
+test("scorpion repeats its lunge attack until the player leaves its leash", () => {
+  const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
+  const player = {
+    x: 180,
+    y: enemy.y,
+    width: 60,
+    height: 60,
+    damageTime: 0,
+    hits: 0,
+    takeDamage(damage) {
+      this.hits += damage;
+      return damage;
+    },
+  };
+
+  updateMatahaEncounters([enemy], player, 0.01);
+  assert.equal(enemy.state, "attack");
+  updateMatahaEncounters([enemy], player, 0.3);
+  assert.equal(enemy.attackHitPending, false);
+  updateMatahaEncounters([enemy], player, 0.02);
+  assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
+  assert.equal(player.hits, 1);
+
+  updateMatahaEncounters([enemy], player, 0.18);
+  updateMatahaEncounters([enemy], player, 0.34);
+  updateMatahaEncounters([enemy], player, 0.02);
+  assert.equal(enemy.state, "attack");
+  updateMatahaEncounters([enemy], player, 0.32);
+  assert.equal(applyEncounterContactDamage(player, [enemy], 2000), 1);
+  assert.equal(player.hits, 2);
+
+  player.x = 1500;
+  updateMatahaEncounters([enemy], player, 0.02);
+  assert.equal(enemy.state, "patrol");
+  assert.equal(enemy.attackHitPending, false);
+
+  player.x = 80;
+  updateMatahaEncounters([enemy], player, 0.1);
+  assert.equal(enemy.direction, -1);
+  assert.equal(enemy.state, "attack");
+  updateMatahaEncounters([enemy], player, 0.32);
+  assert.equal(applyEncounterContactDamage(player, [enemy], 3000), 1);
+  assert.equal(player.hits, 3);
+
+  enemy.dying = true;
+  enemy.attackHitPending = true;
+  assert.equal(applyEncounterContactDamage(player, [enemy], 5000), 0);
+});
+
 test("patrol movement carries linked collision and field shapes", () => {
   const [enemy] = createMatahaEncounters([createSpawn()]);
   const player = { x: 800, y: 100, width: 40, height: 60 };

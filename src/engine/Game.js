@@ -405,10 +405,7 @@ export class Game {
       await this.renderer.loadRosethornMatriarchSprites();
     }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
-      await Promise.all([
-        this.renderer.loadRoom3Assets(),
-        this.renderer.loadMatahaBossWakeBackgrounds(),
-      ]);
+      await this.renderer.loadRoom3Assets();
     }
     await this.renderer.loadQuestTargetSprites(tiledMap.questTargets);
     this.setMap(tiledMap, sceneName);
@@ -1039,7 +1036,6 @@ export class Game {
       const boss = this.bossEncounter;
       const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
       if (events.activationStarted) {
-        this.renderer.startMatahaBossWakeBackground(time);
         this.renderer.bossHealthHUD.show(boss.health, boss.maxHealth);
         this.soundEffects.setMennyMainLoop(true);
         this.soundEffects.play("mennyWake");

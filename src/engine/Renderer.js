@@ -137,16 +137,6 @@ const HIT_SPARK_VFX_SHEET = Object.freeze({
   frameSize: 256,
 });
 const ROOM1_BACKGROUND_URL = "/assets/worlds/world-1/assets/bg.webp";
-const MATAHA_BOSS_WAKE_BACKGROUND_URLS = Object.freeze([
-  "/vfx/boss-wake/2.jpg",
-  "/vfx/boss-wake/3.jpg",
-  "/vfx/boss-wake/4.jpg",
-  "/vfx/boss-wake/5.jpg",
-  "/vfx/boss-wake/6.jpg",
-  "/vfx/boss-wake/7.jpg",
-  "/vfx/boss-wake/8.jpg",
-  "/vfx/boss-wake/9.jpg",
-]);
 const TILE_CULL_MARGIN_RATIO = 0.5;
 
 function getNiroAnimationOvershoot(player, animationName, animationTime, animation) {
@@ -435,8 +425,6 @@ export class Renderer {
     this.hitSparkVfxFrames = [];
     this.hitSparkVfx = [];
     this.room1BackgroundImage = null;
-    this.matahaBossWakeBackgrounds = [];
-    this.matahaBossWakeBackgroundStartTime = null;
     this.room3BossAnimationSprites = new Map();
     this.scorpionWalkSprite = null;
     this.thornbloomStalkerSprites = new Map();
@@ -783,76 +771,6 @@ export class Renderer {
     this.room1BackgroundImage = image;
   }
 
-  async loadMatahaBossWakeBackgrounds() {
-    const images = await Promise.all(
-      MATAHA_BOSS_WAKE_BACKGROUND_URLS.map((url) =>
-        this.loadImage(url, "Mataha boss wake background"),
-      ),
-    );
-    await Promise.all(images.map((image) => image.decode()));
-    if (
-      images.some(
-        (image) => image.naturalWidth !== 2720 || image.naturalHeight !== 1530,
-      )
-    ) {
-      throw new Error("Mataha boss wake background frames have invalid dimensions.");
-    }
-    this.matahaBossWakeBackgrounds = images;
-  }
-
-  startMatahaBossWakeBackground(time) {
-    if (!this.matahaBossWakeBackgrounds.length) {
-      throw new Error("Mataha boss wake backgrounds were not loaded before triggering.");
-    }
-    this.matahaBossWakeBackgroundStartTime = time;
-  }
-
-  getMatahaBossWakeBackground(time) {
-    return this.getMatahaBossWakeBackgroundTransition(time).current;
-  }
-
-  getMatahaBossWakeBackgroundTransition(time) {
-    if (this.matahaBossWakeBackgroundStartTime === null) {
-      return {
-        current: this.room1BackgroundImage,
-        next: null,
-        blend: 0,
-      };
-    }
-
-    const awakening = ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-awakening"];
-    const duration =
-      (awakening.frameCount / awakening.fps / ANIMATION_SPEED_MULTIPLIER) *
-      1000;
-    const elapsed = Math.max(0, time - this.matahaBossWakeBackgroundStartTime);
-    const progress = Math.min(elapsed / duration, 1);
-    const framePosition =
-      progress * (this.matahaBossWakeBackgrounds.length - 1);
-    const currentIndex = Math.floor(framePosition);
-    const nextIndex = Math.min(
-      currentIndex + 1,
-      this.matahaBossWakeBackgrounds.length - 1,
-    );
-    return {
-      current: this.matahaBossWakeBackgrounds[currentIndex],
-      next: this.matahaBossWakeBackgrounds[nextIndex],
-      blend: framePosition - currentIndex,
-    };
-  }
-
-  renderMatahaBossWakeBackground(time) {
-    const { current, next, blend } =
-      this.getMatahaBossWakeBackgroundTransition(time);
-    this.renderFixedBackground(current);
-    if (!next || next === current || blend <= 0) return;
-
-    const context = this.context;
-    context.save();
-    context.globalAlpha *= blend;
-    this.renderFixedBackground(next);
-    context.restore();
-  }
-
   loadImage(url, assetName) {
     return new Promise((resolve, reject) => {
       const image = new Image();
@@ -908,11 +826,7 @@ export class Renderer {
       (tiledMap.roomId === 1 || tiledMap.roomId === 2) &&
       tiledMap.worldId === "world-01-mataha"
     ) {
-      if (tiledMap.roomId === 2) {
-        this.renderMatahaBossWakeBackground(time);
-      } else {
-        this.renderFixedBackground(this.room1BackgroundImage);
-      }
+      this.renderFixedBackground(this.room1BackgroundImage);
     }
 
     context.save();

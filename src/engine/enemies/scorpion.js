@@ -2,6 +2,16 @@ import { getAnimationMotion } from "../AnimationMotion.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 
 const PATROL_SPEED = 80;
+const CHASE_SPEED = 150;
+const VIEW_RANGE = 480;
+const LEASH_RANGE = 620;
+const ATTACK_REACH = 44;
+const ATTACK_WINDUP = 0.16;
+const ATTACK_HIT_TIME = 0.32;
+const ATTACK_LUNGE_END = 0.36;
+const ATTACK_DURATION = 0.5;
+const ATTACK_COOLDOWN = 0.35;
+const ATTACK_LUNGE_SPEED = 180;
 const SCORPION_FRAME_WIDTH = 2720 / 8;
 const SCORPION_FRAME_HEIGHT = (1530 - 2) / 8;
 const SCORPION_ASPECT = SCORPION_FRAME_WIDTH / SCORPION_FRAME_HEIGHT;
@@ -45,23 +55,135 @@ export function createScorpionEnemy(enemy) {
     stateTime: 0,
     animationTime: 0,
     patrolSpeed: PATROL_SPEED,
+    chaseSpeed: CHASE_SPEED,
+    attackCooldown: 0,
+    attackHitPending: false,
+    attackHitQueued: false,
     health: 2,
     maxHealth: 2,
     damageTime: 0,
   };
 }
 
-export function updateScorpionEnemy(enemy, _player, deltaSeconds) {
-  enemy.animationTime += deltaSeconds;
+function setScorpionState(enemy, state) {
+  if (enemy.state === state) return;
+  enemy.state = state;
+  enemy.stateTime = 0;
+  if (state === "attack") {
+    enemy.attackHitPending = false;
+    enemy.attackHitQueued = false;
+  }
+}
+
+function playerDistance(enemy, player) {
+  const deltaX =
+    player.x + player.width / 2 - (enemy.x + enemy.width / 2);
+  const deltaY =
+    player.y + player.height / 2 - (enemy.y + enemy.height / 2);
+  return { deltaX, deltaY, squared: deltaX * deltaX + deltaY * deltaY };
+}
+
+function playerInAttackRange(enemy, player, deltaX, deltaY) {
+  return (
+    Math.abs(deltaX) <=
+      (enemy.width + player.width) / 2 + ATTACK_REACH &&
+    Math.abs(deltaY) <= (enemy.height + player.height) / 2 + 20
+  );
+}
+
+function moveScorpion(enemy, distance) {
+  const patrolRight = Math.max(enemy.patrolLeft, enemy.patrolRight - enemy.width);
+  enemy.x = Math.max(
+    enemy.patrolLeft,
+    Math.min(patrolRight, enemy.x + distance),
+  );
+}
+
+export function getScorpionAttackCollisionShape(enemy) {
+  const width = Math.max(36, enemy.width * 0.68);
+  const reach = Math.min(20, enemy.width * 0.14);
+  return {
+    x:
+      enemy.direction > 0
+        ? enemy.x + enemy.width - width + reach
+        : enemy.x - reach,
+    y: enemy.y + enemy.height * 0.12,
+    width,
+    height: enemy.height * 0.76,
+  };
+}
+
+export function updateScorpionEnemy(enemy, player, deltaSeconds) {
+  const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
+  enemy.animationTime += delta;
+  enemy.stateTime += delta;
+  enemy.attackCooldown = Math.max(0, enemy.attackCooldown - delta);
 
   const patrolLeft = enemy.patrolLeft;
   const patrolRight = Math.max(patrolLeft, enemy.patrolRight - enemy.width);
+  const { deltaX, deltaY, squared: distanceSquared } =
+    playerDistance(enemy, player);
+
+  if (enemy.state === "patrol") {
+    if (distanceSquared <= VIEW_RANGE * VIEW_RANGE) {
+      setScorpionState(enemy, "chase");
+    }
+  } else if (distanceSquared > LEASH_RANGE * LEASH_RANGE) {
+    setScorpionState(enemy, "patrol");
+    enemy.attackHitPending = false;
+    enemy.attackHitQueued = false;
+    return;
+  }
+
+  if (enemy.state === "attack") {
+    const previousStateTime = Math.max(0, enemy.stateTime - delta);
+    if (!enemy.attackHitQueued && enemy.stateTime >= ATTACK_HIT_TIME) {
+      enemy.attackHitPending = true;
+      enemy.attackHitQueued = true;
+    }
+    const lungeTime = Math.max(
+      0,
+      Math.min(enemy.stateTime, ATTACK_LUNGE_END) -
+        Math.max(previousStateTime, ATTACK_WINDUP),
+    );
+    if (lungeTime > 0) {
+      moveScorpion(
+        enemy,
+        enemy.direction * ATTACK_LUNGE_SPEED * lungeTime,
+      );
+    }
+    if (enemy.stateTime >= ATTACK_DURATION) {
+      enemy.attackCooldown = ATTACK_COOLDOWN;
+      setScorpionState(enemy, "chase");
+    }
+    return;
+  }
+
+  if (enemy.state === "chase") {
+    if (deltaX !== 0) enemy.direction = Math.sign(deltaX);
+    if (
+      enemy.attackCooldown === 0 &&
+      playerInAttackRange(enemy, player, deltaX, deltaY)
+    ) {
+      setScorpionState(enemy, "attack");
+      return;
+    }
+
+    const stopDistance = (enemy.width + player.width) / 2;
+    const travel = Math.min(
+      Math.max(0, Math.abs(deltaX) - stopDistance),
+      enemy.chaseSpeed * delta,
+    );
+    moveScorpion(enemy, Math.sign(deltaX) * travel);
+    return;
+  }
+
   if (patrolRight <= patrolLeft) {
     enemy.x = patrolLeft;
     return;
   }
 
-  const nextX = enemy.x + enemy.direction * enemy.patrolSpeed * deltaSeconds;
+  const nextX = enemy.x + enemy.direction * enemy.patrolSpeed * delta;
   if (nextX <= patrolLeft) {
     enemy.x = patrolLeft;
     enemy.direction = 1;
@@ -88,10 +210,14 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
   const drawWidth = enemy.width;
   const drawHeight = enemy.height;
   const motion = getAnimationMotion({
-    state: "walk",
-    time: enemy.animationTime,
-    frameCount: SCORPION_WALK_ANIMATION.frameCount,
+    state: enemy.state === "attack" ? "attack" : enemy.state,
+    time: enemy.state === "attack" ? enemy.stateTime : enemy.animationTime,
+    frameCount:
+      enemy.state === "attack"
+        ? ATTACK_DURATION * SCORPION_WALK_ANIMATION.fps
+        : SCORPION_WALK_ANIMATION.frameCount,
     fps: SCORPION_WALK_ANIMATION.fps,
+    loop: enemy.state !== "attack",
   });
 
   context.save();

@@ -50,74 +50,7 @@ test("Room 1 background fills the viewport independently of camera position", ()
   assert.ok(Math.abs(drawCalls[0][4] - 1080) < 1e-8);
 });
 
-test("boss wake background blends frames and completes at double speed", () => {
-  const baseBackground = {};
-  const frames = Array.from({ length: 8 }, () => ({}));
-  const drawCalls = [];
-  const alphaStack = [];
-  const renderer = {
-    context: {
-      globalAlpha: 1,
-      save() {
-        alphaStack.push(this.globalAlpha);
-      },
-      restore() {
-        this.globalAlpha = alphaStack.pop();
-      },
-    },
-    room1BackgroundImage: baseBackground,
-    matahaBossWakeBackgrounds: frames,
-    matahaBossWakeBackgroundStartTime: null,
-    getMatahaBossWakeBackgroundTransition(time) {
-      return Renderer.prototype.getMatahaBossWakeBackgroundTransition.call(
-        this,
-        time,
-      );
-    },
-    renderFixedBackground(image) {
-      drawCalls.push([image, this.context.globalAlpha]);
-    },
-  };
-
-  assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1000),
-    baseBackground,
-  );
-  Renderer.prototype.startMatahaBossWakeBackground.call(renderer, 1000);
-
-  assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1000),
-    frames[0],
-  );
-  assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1125),
-    frames[1],
-  );
-  const transition =
-    Renderer.prototype.getMatahaBossWakeBackgroundTransition.call(
-      renderer,
-      1035,
-    );
-  assert.equal(transition.current, frames[0]);
-  assert.equal(transition.next, frames[1]);
-  assert.ok(Math.abs(transition.blend - 0.49) < 1e-8);
-  Renderer.prototype.renderMatahaBossWakeBackground.call(renderer, 1035);
-  assert.deepEqual(drawCalls, [
-    [frames[0], 1],
-    [frames[1], transition.blend],
-  ]);
-  assert.equal(renderer.context.globalAlpha, 1);
-  assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1500),
-    frames[7],
-  );
-  assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 5000),
-    frames[7],
-  );
-});
-
-test("Mataha Room 2 uses the shared background without ambient overlays", () => {
+test("Mataha Room 2 uses the static shared background without ambient overlays", () => {
   const imageDraws = [];
   const background = {};
   const imageLayer = {
@@ -149,9 +82,6 @@ test("Mataha Room 2 uses the shared background without ambient overlays", () => 
     showCollisionBoxes: false,
     renderSkyBackground() {},
     renderFixedBackground: Renderer.prototype.renderFixedBackground,
-    renderMatahaBossWakeBackground() {
-      this.renderFixedBackground(background);
-    },
     renderMatahaBackdrops() {},
     renderMap: Renderer.prototype.renderMap,
     renderJumpLaunchVfx() {},
