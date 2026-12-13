@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isTileVisible, Renderer } from "../src/engine/Renderer.js";
+import {
+  createRoom3BossEncounter,
+  ROOM3_BOSS_STATE,
+  updateRoom3BossEncounter,
+} from "../src/engine/Room3BossEncounter.js";
 
 test("large tile objects remain visible when their bounds overlap the viewport", () => {
   const background = {
@@ -45,13 +50,33 @@ test("Room 1 background fills the viewport independently of camera position", ()
   assert.ok(Math.abs(drawCalls[0][4] - 1080) < 1e-8);
 });
 
-test("boss wake background advances through frames 2 to 9 and holds the last frame", () => {
+test("boss wake background blends frames and completes at double speed", () => {
   const baseBackground = {};
   const frames = Array.from({ length: 8 }, () => ({}));
+  const drawCalls = [];
+  const alphaStack = [];
   const renderer = {
+    context: {
+      globalAlpha: 1,
+      save() {
+        alphaStack.push(this.globalAlpha);
+      },
+      restore() {
+        this.globalAlpha = alphaStack.pop();
+      },
+    },
     room1BackgroundImage: baseBackground,
     matahaBossWakeBackgrounds: frames,
     matahaBossWakeBackgroundStartTime: null,
+    getMatahaBossWakeBackgroundTransition(time) {
+      return Renderer.prototype.getMatahaBossWakeBackgroundTransition.call(
+        this,
+        time,
+      );
+    },
+    renderFixedBackground(image) {
+      drawCalls.push([image, this.context.globalAlpha]);
+    },
   };
 
   assert.equal(
@@ -68,8 +93,22 @@ test("boss wake background advances through frames 2 to 9 and holds the last fra
     Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1125),
     frames[1],
   );
+  const transition =
+    Renderer.prototype.getMatahaBossWakeBackgroundTransition.call(
+      renderer,
+      1035,
+    );
+  assert.equal(transition.current, frames[0]);
+  assert.equal(transition.next, frames[1]);
+  assert.ok(Math.abs(transition.blend - 0.49) < 1e-8);
+  Renderer.prototype.renderMatahaBossWakeBackground.call(renderer, 1035);
+  assert.deepEqual(drawCalls, [
+    [frames[0], 1],
+    [frames[1], transition.blend],
+  ]);
+  assert.equal(renderer.context.globalAlpha, 1);
   assert.equal(
-    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1875),
+    Renderer.prototype.getMatahaBossWakeBackground.call(renderer, 1500),
     frames[7],
   );
   assert.equal(
@@ -78,9 +117,8 @@ test("boss wake background advances through frames 2 to 9 and holds the last fra
   );
 });
 
-test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", () => {
+test("Mataha Room 2 uses the shared background without ambient overlays", () => {
   const imageDraws = [];
-  const atmosphereTimes = [];
   const background = {};
   const imageLayer = {
     imageUrl: "room2-bg",
@@ -111,8 +149,8 @@ test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", 
     showCollisionBoxes: false,
     renderSkyBackground() {},
     renderFixedBackground: Renderer.prototype.renderFixedBackground,
-    getMatahaBossWakeBackground() {
-      return background;
+    renderMatahaBossWakeBackground() {
+      this.renderFixedBackground(background);
     },
     renderMatahaBackdrops() {},
     renderMap: Renderer.prototype.renderMap,
@@ -124,9 +162,6 @@ test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", 
     renderPlayer() {},
     renderAttackVfx() {},
     renderHitSparkVfx() {},
-    renderMatahaRoom2Atmosphere(time) {
-      atmosphereTimes.push(time);
-    },
     renderBossStatus() {},
   };
 
@@ -150,7 +185,80 @@ test("Mataha Room 2 uses the shared fixed background and keeps its atmosphere", 
 
   assert.equal(imageDraws.length, 1);
   assert.equal(imageDraws[0][0], background);
-  assert.deepEqual(atmosphereTimes, [125]);
+});
+
+test("Menny stays anchored through awakening and keeps the final-hit flash", () => {
+  const boss = createRoom3BossEncounter({
+    x: 1000,
+    y: 500,
+    width: 130,
+    height: 330,
+    properties: { activationDistance: 600 },
+  });
+  const player = { x: 700, y: 500, width: 60, height: 100 };
+  const initialPosition = { x: boss.x, y: boss.y, direction: boss.direction };
+
+  assert.equal(
+    updateRoom3BossEncounter(boss, player, 0.01).activationStarted,
+    true,
+  );
+  updateRoom3BossEncounter(boss, player, 0.4);
+  updateRoom3BossEncounter(boss, player, 0.7);
+
+  assert.equal(boss.state, ROOM3_BOSS_STATE.FIGHTING);
+  assert.deepEqual(
+    { x: boss.x, y: boss.y, direction: boss.direction },
+    initialPosition,
+  );
+
+  const drawCalls = [];
+  const context = {
+    globalAlpha: 1,
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    drawImage(...args) {
+      drawCalls.push({
+        args,
+        alpha: this.globalAlpha,
+        filter: this.filter,
+      });
+    },
+  };
+  const image = {};
+  const deathAnimation = {
+    image,
+    columns: 5,
+    frameCount: 15,
+    frameWidth: 64,
+    frameHeight: 64,
+    fps: 24,
+    loop: false,
+    bottomPadding: Array(15).fill(0),
+  };
+  const renderer = {
+    room3BossAnimationSprites: new Map([
+      ["mataha-guardian-death", deathAnimation],
+    ]),
+  };
+
+  Renderer.prototype.renderRoom3Boss.call(
+    renderer,
+    context,
+    {
+      ...boss,
+      state: ROOM3_BOSS_STATE.DEFEATED,
+      stateTime: 0,
+      animationTime: 0,
+    },
+  );
+
+  assert.equal(drawCalls.length, 2);
+  assert.deepEqual(drawCalls[0].args.slice(-4), [-225, -450, 450, 450]);
+  assert.equal(drawCalls[1].alpha, 0.9);
+  assert.equal(drawCalls[1].filter, "brightness(0) invert(1)");
 });
 
 test("healing effect draws the matching sprite-sheet frame behind the player", () => {

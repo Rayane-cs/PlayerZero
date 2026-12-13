@@ -407,7 +407,6 @@ export class Game {
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await Promise.all([
         this.renderer.loadRoom3Assets(),
-        this.renderer.loadMatahaRoom2Atmosphere(),
         this.renderer.loadMatahaBossWakeBackgrounds(),
       ]);
     }

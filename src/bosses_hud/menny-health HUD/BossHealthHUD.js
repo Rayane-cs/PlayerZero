@@ -193,7 +193,7 @@ export class BossHealthHUD {
     if (Number.isFinite(timerRemaining)) {
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.font = `bold ${Math.max(18, artworkWidth * 0.046)}px Georgia, serif`;
+      context.font = `bold ${Math.max(18, artworkWidth * 0.052)}px Georgia, serif`;
       context.fillStyle = timerRemaining <= 10 ? "#ff3b30" : "#ffffff";
       context.fillText(`${Math.ceil(timerRemaining)}`, logicalWidth / 2, trackY + trackHeight / 2);
     }

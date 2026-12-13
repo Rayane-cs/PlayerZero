@@ -521,6 +521,8 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
   const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
   updateBandageProjectiles(boss, delta);
   if (
+    boss.state !== ROOM3_BOSS_STATE.DORMANT &&
+    boss.state !== ROOM3_BOSS_STATE.AWAKENING &&
     boss.state !== ROOM3_BOSS_STATE.DEFEATED &&
     boss.state !== ROOM3_BOSS_STATE.VICTORY
   ) {
