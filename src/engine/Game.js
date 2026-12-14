@@ -36,6 +36,7 @@ import { getWorldTheme } from "./SystemThemes.js";
 import { PauseMenu } from "../../ui/pause-menu.js";
 import { WorldTaskScreen } from "../../ui/world-task-screen.js";
 import { WorldLobby } from "../../ui/world-lobby.js";
+import { navigateWithFade } from "../../ui/page-transition.js";
 import {
   loadSolvedWorlds,
   loadUnlockedWorlds,
@@ -66,8 +67,6 @@ import "./game.css";
 
 const FADE_DURATION = 0.8 / ANIMATION_SPEED_MULTIPLIER;
 const DOOR_INTERACTION_PADDING = 18;
-const HEAL_ENVIRONMENT_PAUSE_SECONDS =
-  HEALTH_STAMINA_CONFIG.healing.environmentPauseSeconds;
 const SURVIVAL_SPAWN_INTERVAL = 3.5;
 const SURVIVAL_MAX_ACTIVE_ENEMIES = 8;
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
@@ -88,6 +87,13 @@ const WORLD_PUZZLE_SOLVED_OVERRIDES = {
   "world-06-marble-kingdom": false,
   "world-07-forgotten-empire": false,
 };
+
+function easeInOutCubic(progress) {
+  const clampedProgress = Math.max(0, Math.min(1, progress));
+  return clampedProgress < 0.5
+    ? 4 * clampedProgress ** 3
+    : 1 - ((-2 * clampedProgress + 2) ** 3) / 2;
+}
 
 function isPlayerNearDoor(player, door) {
   return player.overlaps({
@@ -209,15 +215,23 @@ export class Game {
     this.pauseMenu = new PauseMenu(this.gameScreen, {
       onResume: () => this.resumeGame(),
       onGoToLobby: () => this.goToLobby(),
-      onQuitToMenu: () => window.location.assign("./?menu"),
+      onQuitToMenu: () => {
+        this.pauseMenu.close();
+        navigateWithFade("./?menu");
+      },
     });
     this.worldTaskScreen = new WorldTaskScreen(this.gameScreen);
     this.transitionDirection = 0;
     this.transitionTarget = null;
     this.loadingScene = false;
+    this.transitionProgress = 0;
+    this.transitionDuration = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+      ? 0.001
+      : FADE_DURATION;
     this.fadeAlpha = 0;
     this.lastFrameTime = 0;
-    this.healingEnvironmentPause = 0;
     this.environmentTime = null;
     this.suppressLandingSound = true;
     this.running = false;
@@ -244,7 +258,10 @@ export class Game {
     });
     gameOverElement.addEventListener("cancel", (event) => event.preventDefault());
     restartButton.addEventListener("click", () => window.location.reload());
-    exitButton.addEventListener("click", () => window.location.assign("./"));
+    exitButton.addEventListener("click", () => {
+      gameOverElement.close();
+      navigateWithFade("./");
+    });
   }
 
   async start() {
@@ -704,14 +721,7 @@ export class Game {
       );
     }
     if (this.environmentTime === null) this.environmentTime = time;
-    let environmentPaused =
-      gameplayActive && this.healingEnvironmentPause > 0;
-    if (environmentPaused && !hitStopped) {
-      this.healingEnvironmentPause = Math.max(
-        0,
-        this.healingEnvironmentPause - deltaTime,
-      );
-    } else if (gameplayActive && !hitStopped) {
+    else if (gameplayActive && !hitStopped) {
       this.environmentTime += deltaTime * 1000;
     }
     if (gameplayActive && !hitStopped) {
@@ -732,18 +742,16 @@ export class Game {
             this.respawnPlayer(this.lastSafePosition);
           }
         }
-        if (!environmentPaused && this.bossEncounter && !this.gameOver) {
+        if (this.bossEncounter && !this.gameOver) {
           this.updateEncounters(deltaTime, this.environmentTime);
         }
       } else {
-        if (!environmentPaused) {
-          updateDynamicPlatforms(
-            this.dynamicPlatforms,
-            this.collisionRects,
-            this.player,
-            deltaTime * 1000,
-          );
-        }
+        updateDynamicPlatforms(
+          this.dynamicPlatforms,
+          this.collisionRects,
+          this.player,
+          deltaTime * 1000,
+        );
         const previousDashCooldown = this.player.dashCooldown;
         const previousAttackCooldown = this.player.attackCooldown;
         const previousAttackId = this.player.attackId;
@@ -756,10 +764,6 @@ export class Game {
         );
         if (movementEvents.healthChanged || movementEvents.staminaChanged) {
           this.updateHealthDisplay();
-        }
-        if (movementEvents.healed) {
-          this.healingEnvironmentPause = HEAL_ENVIRONMENT_PAUSE_SECONDS;
-          environmentPaused = true;
         }
         if (movementEvents.jumped) {
           this.renderer.triggerJumpLaunchVfx(this.player, this.environmentTime);
@@ -795,37 +799,35 @@ export class Game {
         }
         if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("characterDash");
         if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("characterAttack");
-        if (!environmentPaused) {
-          if (this.player.y > this.worldBounds.bottom + this.player.height) {
-            if (this.player.takeDamage(1) > 0) {
-              this.respawnAtCheckpointAfterDamage = true;
-              this.onPlayerDamaged();
-            }
-          } else if (
-            applyDamageHazards(
-              this.player,
-              this.tiledMap.hazards,
-              this.environmentTime,
-            ) > 0
-          ) {
-            // Damage hazards return the player to the last safe grounded spot.
-            this.respawnToSafePlaceAfterDamage = true;
+        if (this.player.y > this.worldBounds.bottom + this.player.height) {
+          if (this.player.takeDamage(1) > 0) {
+            this.respawnAtCheckpointAfterDamage = true;
             this.onPlayerDamaged();
-          } else {
-            this.updateSafePosition();
           }
-          this.updateCheckpoints();
-          this.updateEncounters(deltaTime, this.environmentTime);
-          this.updateQuestTargetDiscoveries(this.environmentTime);
-          this.updateSecretRoomTask();
-          this.suppressLandingSound = false;
+        } else if (
+          applyDamageHazards(
+            this.player,
+            this.tiledMap.hazards,
+            this.environmentTime,
+          ) > 0
+        ) {
+          // Damage hazards return the player to the last safe grounded spot.
+          this.respawnToSafePlaceAfterDamage = true;
+          this.onPlayerDamaged();
+        } else {
+          this.updateSafePosition();
         }
+        this.updateCheckpoints();
+        this.updateEncounters(deltaTime, this.environmentTime);
+        this.updateQuestTargetDiscoveries(this.environmentTime);
+        this.updateSecretRoomTask();
+        this.suppressLandingSound = false;
       }
     }
     this.updateMovementSound(
-      gameplayActive && !hitStopped && !environmentPaused && !this.gameOver,
+      gameplayActive && !hitStopped && !this.gameOver,
     );
-    if (!hitStopped && !environmentPaused) this.updateInteractions();
+    if (!hitStopped) this.updateInteractions();
     this.cameraController.update(
       this.player,
       {
@@ -1260,6 +1262,9 @@ export class Game {
   }
 
   updateMatahaEnemies(enemies, deltaTime, time) {
+    const alreadyAttacking = new Set(
+      enemies.filter((enemy) => enemy.state === "attack"),
+    );
     updateMatahaEncounters(
       enemies,
       this.player,
@@ -1267,6 +1272,15 @@ export class Game {
       this.collisionRects,
       this.worldBounds,
     );
+    for (const enemy of enemies) {
+      if (
+        enemy.active &&
+        enemy.state === "attack" &&
+        !alreadyAttacking.has(enemy)
+      ) {
+        this.soundEffects.playEnemyAttack(enemy.enemyType);
+      }
+    }
     const hits = resolveMatahaAttacks(
       this.player,
       enemies,
@@ -1476,6 +1490,8 @@ export class Game {
     }
 
     this.transitionTarget = target;
+    this.transitionProgress = 0;
+    this.fadeAlpha = 0;
     this.transitionDirection = 1;
     this.cameraController.clearShake();
     this.statusElement.hidden = true;
@@ -1487,16 +1503,26 @@ export class Game {
 
   advanceTransition(deltaTime) {
     if (this.transitionDirection === 1) {
-      this.fadeAlpha = Math.min(1, this.fadeAlpha + deltaTime / FADE_DURATION);
-      if (this.fadeAlpha === 1 && !this.loadingScene) {
+      this.transitionProgress = Math.min(
+        1,
+        this.transitionProgress + deltaTime / this.transitionDuration,
+      );
+      this.fadeAlpha = easeInOutCubic(this.transitionProgress);
+      if (this.transitionProgress === 1 && !this.loadingScene) {
         this.loadingScene = true;
         this.loadTargetScene();
       }
     } else if (this.transitionDirection === -1) {
-      this.fadeAlpha = Math.max(0, this.fadeAlpha - deltaTime / FADE_DURATION);
-      if (this.fadeAlpha === 0) this.transitionDirection = 0;
+      this.transitionProgress = Math.max(
+        0,
+        this.transitionProgress - deltaTime / this.transitionDuration,
+      );
+      this.fadeAlpha = easeInOutCubic(this.transitionProgress);
+      if (this.transitionProgress === 0) this.transitionDirection = 0;
     }
-    this.fadeElement.style.opacity = this.fadeAlpha;
+    if (!this.fadeElement.classList.contains("is-covering")) {
+      this.fadeElement.style.opacity = this.fadeAlpha;
+    }
   }
 
   async loadTargetScene() {
@@ -1510,6 +1536,8 @@ export class Game {
     } finally {
       this.transitionTarget = null;
       this.loadingScene = false;
+      this.transitionProgress = 1;
+      this.fadeAlpha = 1;
       this.transitionDirection = -1;
     }
   }

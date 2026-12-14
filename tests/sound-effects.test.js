@@ -26,3 +26,36 @@ test("menu sound effects skip loading gameplay audio assets", () => {
     globalThis.fetch = previousFetch;
   }
 });
+
+test("Mataha enemy attacks play distinct synthesized cues", () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = {
+    AudioContext: class {
+      state = "running";
+      currentTime = 1;
+    },
+  };
+
+  try {
+    const soundEffects = new SoundEffects(() => {}, { loadAssets: false });
+    const playedNotes = [];
+    soundEffects.playNote = (note) => playedNotes.push(note);
+    const cues = ["Scorpion", "Scarab", "Jackal"].map((enemyType) => {
+      const start = playedNotes.length;
+      soundEffects.playEnemyAttack(enemyType);
+      return playedNotes.slice(start);
+    });
+
+    assert.ok(cues.every((cue) => cue.length > 0));
+    assert.notDeepEqual(cues[0], cues[1]);
+    assert.notDeepEqual(cues[1], cues[2]);
+    assert.notDeepEqual(cues[0], cues[2]);
+
+    const previousNoteCount = playedNotes.length;
+    soundEffects.playEnemyAttack("Guardian");
+    assert.equal(playedNotes.length, previousNoteCount);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});

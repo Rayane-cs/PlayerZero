@@ -9,7 +9,6 @@ export const HEALTH_STAMINA_CONFIG = Object.freeze({
     staminaCost: 3,
     healthAmount: 1,
     cooldownSeconds: 3,
-    environmentPauseSeconds: 1.5,
   }),
 });
 
