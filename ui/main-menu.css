@@ -576,7 +576,8 @@
   gap: clamp(44px, 7vw, 112px);
   width: min(980px, calc(100% / max(1, var(--interface-scale))));
   min-height: 0;
-  margin: auto;
+  margin: 0 auto;
+  align-self: stretch;
   padding: 18px 0;
   overflow-y: auto;
 }
@@ -873,11 +874,11 @@
   display: flex;
   justify-content: center;
   gap: clamp(20px, 4vw, 48px);
-  margin-bottom: 18px;
+  margin-bottom: 10px;
 }
 
 #player-zero-menu .options-keyboard-players {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 #player-zero-menu .options-keyboard-mode,
@@ -906,8 +907,12 @@
 }
 
 #player-zero-menu .options-keyboard-players + .options-note {
-  margin: 0 0 14px;
+  margin: 0 0 8px;
   text-align: center;
+}
+
+#player-zero-menu .options-bindings {
+  gap: 5px;
 }
 
 #player-zero-menu .options-binding-row {
@@ -937,7 +942,7 @@
 
 #player-zero-menu .options-key-binding {
   min-width: 88px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border: 1px solid rgba(255, 250, 250, 0.32);
   text-align: center;
 }

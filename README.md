@@ -57,6 +57,7 @@ redistribution.
 
 | Asset(s) | Recorded source / reference |
 |---|---|
+| `public\assets\audio\bg music\main_ost.wav` | From youtube video : https://www.youtube.com/watch?v=KssFdT1QIl0&list=PLWe6SlwVeXLHc-WuE6ybsQ3AiXkYK3ttA&index=2 |
 | `public/assets/audio/niro_sfx/*.mp3` | Pixabay sound-effects library: [Pixabay Sound Effects](https://pixabay.com/sound-effects/). The individual item URLs, creator names, and license details were not saved; see [the folder README](public/assets/audio/niro_sfx/README.md). |
 | `public/assets/audio/menny_sfx/*.wav` | The folder note says the sounds were extracted from [this YouTube video](https://www.youtube.com/watch?v=bHCr3rXf-bE). The note does not document permission or a license. |
 | `public/assets/audio/enemies/` | Original procedural Web Audio synthesized in `src/engine/SoundEffects.js`; no third-party recordings or samples, as documented in [the folder README](public/assets/audio/enemies/README.md). |
