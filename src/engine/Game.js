@@ -1247,6 +1247,7 @@ export class Game {
       this.player,
       deltaTime,
       this.collisionRects,
+      this.worldBounds,
     );
     const hits = resolveMatahaAttacks(
       this.player,

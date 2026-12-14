@@ -390,23 +390,26 @@ test("breakable walls take one health per attack and mark the last hit for destr
   );
 });
 
-test("scorpion chases inside its view range and gives up beyond its leash", () => {
+test("scorpion pursues the player across the room after detection", () => {
   const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
   const player = { x: 850, y: enemy.y, width: 40, height: 60 };
-  updateMatahaEncounters([enemy], player, 0.1);
+  const worldBounds = { left: 0, right: 2000 };
+  updateMatahaEncounters([enemy], player, 0.1, [], worldBounds);
   assert.equal(enemy.state, "patrol");
 
   const patrolX = enemy.x;
   player.x = 500;
-  updateMatahaEncounters([enemy], player, 0.1);
+  updateMatahaEncounters([enemy], player, 0.1, [], worldBounds);
   assert.equal(enemy.state, "chase");
   assert.ok(enemy.x > patrolX);
 
   player.x = 1500;
-  const chaseX = enemy.x;
-  updateMatahaEncounters([enemy], player, 0.1);
-  assert.equal(enemy.state, "patrol");
-  assert.equal(enemy.x, chaseX);
+  for (let frame = 0; frame < 30; frame += 1) {
+    updateMatahaEncounters([enemy], player, 0.1, [], worldBounds);
+  }
+  assert.equal(enemy.state, "chase");
+  assert.ok(enemy.x > enemy.patrolRight - enemy.width);
+  assert.ok(enemy.x < worldBounds.right - enemy.width);
 });
 
 test("scorpion collision outline follows its silhouette and mirrors with facing", () => {
@@ -454,7 +457,7 @@ test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
     if (enemy.enemyType === "Scorpion") {
       assert.equal(enemy.width, 180);
     } else if (enemy.enemyType === "Jackal") {
-      assert.equal(enemy.width, 150);
+      assert.equal(enemy.width, 550);
     } else if (enemy.enemyType === "Scarab") {
       assert.equal(enemy.width, 250);
     }
@@ -507,7 +510,7 @@ test("World 1 secret-task Scarabs spawn at the floor instead of high in the air"
   }
 });
 
-test("scorpion repeats its lunge attack until the player leaves its leash", () => {
+test("scorpion resumes pursuit after completing an attack on a retreating player", () => {
   const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
   const player = {
     x: 180,
@@ -540,12 +543,17 @@ test("scorpion repeats its lunge attack until the player leaves its leash", () =
 
   player.x = 1500;
   updateMatahaEncounters([enemy], player, 0.02);
-  assert.equal(enemy.state, "patrol");
+  assert.equal(enemy.state, "attack");
   assert.equal(enemy.attackHitPending, false);
+
+  updateMatahaEncounters([enemy], player, 0.5);
+  assert.equal(enemy.state, "chase");
 
   player.x = 80;
   updateMatahaEncounters([enemy], player, 0.1);
   assert.equal(enemy.direction, -1);
+  assert.equal(enemy.state, "chase");
+  updateMatahaEncounters([enemy], player, 0.3);
   assert.equal(enemy.state, "attack");
   updateMatahaEncounters([enemy], player, 0.32);
   assert.equal(applyEncounterContactDamage(player, [enemy], 3000), 1);
@@ -579,6 +587,31 @@ test("Jackal and Scarab use the ancient enemy encounter states", () => {
     updateMatahaEncounters([enemy], player, 0.32);
     assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
     assert.equal(player.hits, 1);
+  }
+});
+
+test("Jackals and Scarabs pursue the player beyond their patrol lanes", () => {
+  const worldBounds = { left: 0, right: 3000 };
+  for (const enemyType of ["Jackal", "Scarab"]) {
+    const [enemy] = createMatahaEncounters([createAncientSpawn(enemyType)]);
+    const player = {
+      x: enemyType === "Jackal" ? 780 : 650,
+      y: enemy.y,
+      width: 60,
+      height: 60,
+    };
+
+    updateMatahaEncounters([enemy], player, 0.1, [], worldBounds);
+    assert.equal(enemy.state, "chase", enemyType);
+
+    player.x = 1500;
+    for (let frame = 0; frame < 30; frame += 1) {
+      updateMatahaEncounters([enemy], player, 0.1, [], worldBounds);
+    }
+
+    assert.equal(enemy.state, "chase", enemyType);
+    assert.ok(enemy.x > enemy.patrolRight - enemy.width, enemyType);
+    assert.ok(enemy.x < worldBounds.right - enemy.width, enemyType);
   }
 });
 

@@ -4,7 +4,6 @@ import { ANIMATION_SPEED_MULTIPLIER } from "../../animation-speed.js";
 const PATROL_SPEED = 80;
 const CHASE_SPEED = 150;
 const VIEW_RANGE = 480;
-const LEASH_RANGE = 620;
 const ATTACK_REACH = 44;
 const ATTACK_WINDUP = 0.16;
 const ATTACK_HIT_TIME = 0.32;
@@ -123,10 +122,16 @@ function playerInAttackRange(enemy, player, deltaX, deltaY) {
   );
 }
 
-function moveScorpion(enemy, distance) {
-  const patrolRight = Math.max(enemy.patrolLeft, enemy.patrolRight - enemy.width);
+function moveScorpion(enemy, distance, worldBounds) {
+  const left = Number.isFinite(worldBounds?.left)
+    ? worldBounds.left
+    : enemy.patrolLeft;
+  const right = Number.isFinite(worldBounds?.right)
+    ? worldBounds.right
+    : enemy.patrolRight;
+  const patrolRight = Math.max(left, right - enemy.width);
   enemy.x = Math.max(
-    enemy.patrolLeft,
+    left,
     Math.min(patrolRight, enemy.x + distance),
   );
 }
@@ -145,7 +150,7 @@ export function getScorpionAttackCollisionShape(enemy) {
   };
 }
 
-export function updateScorpionEnemy(enemy, player, deltaSeconds) {
+export function updateScorpionEnemy(enemy, player, deltaSeconds, worldBounds) {
   const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
   enemy.animationTime += delta;
   enemy.stateTime += delta;
@@ -161,11 +166,6 @@ export function updateScorpionEnemy(enemy, player, deltaSeconds) {
     if (distanceSquared <= VIEW_RANGE * VIEW_RANGE) {
       setScorpionState(enemy, "chase");
     }
-  } else if (distanceSquared > LEASH_RANGE * LEASH_RANGE) {
-    setScorpionState(enemy, "patrol");
-    enemy.attackHitPending = false;
-    enemy.attackHitQueued = false;
-    return;
   }
 
   if (enemy.state === "attack") {
@@ -183,6 +183,7 @@ export function updateScorpionEnemy(enemy, player, deltaSeconds) {
       moveScorpion(
         enemy,
         enemy.direction * ATTACK_LUNGE_SPEED * lungeTime,
+        worldBounds,
       );
     }
     if (enemy.stateTime >= ATTACK_DURATION) {
@@ -207,7 +208,7 @@ export function updateScorpionEnemy(enemy, player, deltaSeconds) {
       Math.max(0, Math.abs(deltaX) - stopDistance),
       enemy.chaseSpeed * delta,
     );
-    moveScorpion(enemy, Math.sign(deltaX) * travel);
+    moveScorpion(enemy, Math.sign(deltaX) * travel, worldBounds);
     return;
   }
 

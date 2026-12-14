@@ -8,6 +8,7 @@ import {
   getCustomizationItems,
   loadCharacterProfile,
   randomizeCustomization,
+  saveCharacterProfile,
 } from "../src/character-customization.js";
 import "./character-select.css";
 
@@ -32,6 +33,7 @@ export function createCharacterSelect({
   onStartGame,
   onReturnToTitle,
   initialCharacterId,
+  showAnimationTab = true,
 }) {
   const root = document.createElement("div");
   root.id = "character-select-screen";
@@ -42,7 +44,7 @@ export function createCharacterSelect({
       <span aria-hidden="true"></span>
     </header>
     <main class="studio-layout">
-      <div class="studio-left-stack">
+      <div class="studio-left-stack${showAnimationTab ? "" : " studio-left-stack-no-motion"}">
         <aside class="studio-identity" aria-label="Character identity">
           <p class="studio-eyebrow">YOUR ADVENTURER</p>
           <div class="character-switcher">
@@ -55,20 +57,22 @@ export function createCharacterSelect({
           <input id="character-name" name="characterName" type="text" maxlength="24" autocomplete="nickname" aria-describedby="character-select-error">
           <p class="studio-hint">This name appears in your health display.</p>
         </aside>
-        <section class="studio-motion" aria-labelledby="motion-title">
-          <div class="animation-control">
-            <p class="studio-eyebrow" id="motion-title">PREVIEW MOTION</p>
-            <div class="animation-options" role="group" aria-label="Preview animation">
-              ${PREVIEW_ANIMATIONS.map(
-                (animation, index) => `
-                  <button class="animation-button" type="button" data-animation="${animation}" aria-pressed="${index === 0}">
-                    ${animation[0].toUpperCase()}${animation.slice(1)}
-                  </button>
-                `,
-              ).join("")}
+        ${showAnimationTab ? `
+          <section class="studio-motion" aria-labelledby="motion-title">
+            <div class="animation-control">
+              <p class="studio-eyebrow" id="motion-title">PREVIEW MOTION</p>
+              <div class="animation-options" role="group" aria-label="Preview animation">
+                ${PREVIEW_ANIMATIONS.map(
+                  (animation, index) => `
+                    <button class="animation-button" type="button" data-animation="${animation}" aria-pressed="${index === 0}">
+                      ${animation[0].toUpperCase()}${animation.slice(1)}
+                    </button>
+                  `,
+                ).join("")}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        ` : ""}
       </div>
 
       <section class="studio-preview" aria-label="Animated character preview">
@@ -349,6 +353,13 @@ export function createCharacterSelect({
         return;
       }
 
+      try {
+        saveCharacterProfile(localStorage, character.id, name, customization);
+      } catch {
+        showMessage("Character profile could not be saved. Check browser storage permissions.");
+        return;
+      }
+
       renderer.destroy();
       onStartGame({
         characterId: character.id,
@@ -389,6 +400,7 @@ export function createCharacterSelect({
   }
 
   loadSelectedProfile();
+  if (!nameInput.disabled) nameInput.focus();
   requestAnimationFrame(drawPreview);
   return root;
 }

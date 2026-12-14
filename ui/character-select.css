@@ -86,6 +86,10 @@
   min-height: 0;
 }
 
+#character-select-screen .studio-left-stack-no-motion {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 #character-select-screen .studio-identity,
 #character-select-screen .studio-customizer,
 #character-select-screen .studio-preview,

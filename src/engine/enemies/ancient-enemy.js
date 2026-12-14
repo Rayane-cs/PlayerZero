@@ -82,10 +82,16 @@ function distanceToPlayer(enemy, player) {
   return { deltaX, deltaY, squared: deltaX * deltaX + deltaY * deltaY };
 }
 
-function moveEnemy(enemy, distance) {
-  const patrolRight = Math.max(enemy.patrolLeft, enemy.patrolRight - enemy.width);
+function moveEnemy(enemy, distance, worldBounds) {
+  const left = Number.isFinite(worldBounds?.left)
+    ? worldBounds.left
+    : enemy.patrolLeft;
+  const right = Number.isFinite(worldBounds?.right)
+    ? worldBounds.right
+    : enemy.patrolRight;
+  const patrolRight = Math.max(left, right - enemy.width);
   enemy.x = Math.max(
-    enemy.patrolLeft,
+    left,
     Math.min(patrolRight, enemy.x + distance),
   );
 }
@@ -103,7 +109,7 @@ export function getAncientEnemyAttackCollisionShape(enemy) {
   };
 }
 
-export function updateAncientEnemy(enemy, player, deltaSeconds) {
+export function updateAncientEnemy(enemy, player, deltaSeconds, worldBounds) {
   const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
   enemy.animationTime += delta;
   enemy.stateTime += delta;
@@ -123,15 +129,6 @@ export function updateAncientEnemy(enemy, player, deltaSeconds) {
   const { deltaX, deltaY, squared } = distanceToPlayer(enemy, player);
   if (enemy.state === "patrol" && squared <= 480 * 480) {
     setState(enemy, "chase");
-  } else if (
-    enemy.state !== "patrol" &&
-    enemy.state !== "idle" &&
-    squared > 620 * 620 &&
-    !playerInScarabField
-  ) {
-    setState(enemy, fieldControlledScarab ? "idle" : "patrol");
-    enemy.attackHitPending = false;
-    enemy.attackHitQueued = false;
   }
 
   if (enemy.state === "idle") return;
@@ -142,7 +139,7 @@ export function updateAncientEnemy(enemy, player, deltaSeconds) {
       enemy.attackHitQueued = true;
     }
     if (enemy.stateTime < ATTACK_HIT_TIME) {
-      moveEnemy(enemy, enemy.direction * ATTACK_LUNGE_SPEED * delta);
+      moveEnemy(enemy, enemy.direction * ATTACK_LUNGE_SPEED * delta, worldBounds);
     }
     if (enemy.stateTime >= ATTACK_DURATION) {
       enemy.attackCooldown = ATTACK_COOLDOWN;
@@ -165,7 +162,7 @@ export function updateAncientEnemy(enemy, player, deltaSeconds) {
       Math.max(0, Math.abs(deltaX) - stopDistance),
       enemy.chaseSpeed * delta,
     );
-    moveEnemy(enemy, Math.sign(deltaX) * travel);
+    moveEnemy(enemy, Math.sign(deltaX) * travel, worldBounds);
     return;
   }
 

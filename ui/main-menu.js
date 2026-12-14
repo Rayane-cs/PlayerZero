@@ -539,7 +539,18 @@ export function createMainMenu({ onStartGame }) {
   }
 
   function showMenuScreen(screen, focusTarget) {
+    const menuScreens = [
+      modeSelectionScreen,
+      survivalWorldScreen,
+      loadScreen,
+      quitScreen,
+    ];
     window.clearTimeout(menuScreenTransitionTimer);
+    for (const otherScreen of menuScreens) {
+      if (otherScreen === screen || otherScreen.hidden) continue;
+      otherScreen.classList.remove("is-active");
+      otherScreen.classList.add("is-leaving");
+    }
     menuContent.inert = true;
     menuContent.classList.add("is-leaving", "is-transitioning");
     screen.hidden = false;
@@ -549,6 +560,11 @@ export function createMainMenu({ onStartGame }) {
     menuScreenTransitionTimer = window.setTimeout(() => {
       menuContent.hidden = true;
       menuContent.classList.remove("is-leaving", "is-transitioning");
+      for (const otherScreen of menuScreens) {
+        if (otherScreen === screen) continue;
+        otherScreen.hidden = true;
+        otherScreen.classList.remove("is-active", "is-leaving");
+      }
     }, 220);
   }
 
@@ -1108,6 +1124,14 @@ export function createMainMenu({ onStartGame }) {
   return {
     show() {
       root.hidden = false;
+      const activeScreen = [
+        survivalWorldScreen,
+        modeSelectionScreen,
+        optionsScreen,
+        loadScreen,
+        quitScreen,
+      ].find((screen) => !screen.hidden);
+      (activeScreen?.querySelector("button:not(:disabled)") || menuNavigation).focus();
     },
     hide() {
       root.hidden = true;

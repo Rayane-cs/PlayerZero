@@ -9,8 +9,8 @@ export function createScarabEnemy(enemy) {
   return createAncientEnemy(enemy, "Scarab");
 }
 
-export function updateScarabEnemy(enemy, player, deltaSeconds) {
-  updateAncientEnemy(enemy, player, deltaSeconds);
+export function updateScarabEnemy(enemy, player, deltaSeconds, worldBounds) {
+  updateAncientEnemy(enemy, player, deltaSeconds, worldBounds);
 }
 
 export function getScarabAttackCollisionShape(enemy) {

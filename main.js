@@ -1,4 +1,5 @@
 import { createMainMenu } from "./ui/main-menu.js";
+import { createCharacterSelect } from "./ui/character-select.js";
 import { createPreScene } from "./ui/pre-scene.js";
 import { getCharacter } from "./src/characters.js";
 import {
@@ -14,6 +15,42 @@ import {
 
 const gameScreen = document.querySelector("#game-screen");
 const params = new URLSearchParams(window.location.search);
+
+function createTitleMenu() {
+  let menu;
+  menu = createMainMenu({
+    onStartGame: ({ mode }) => {
+      if (mode === "survival") {
+        menu.hide();
+        let characterStudio;
+        characterStudio = createCharacterSelect({
+          showAnimationTab: false,
+          onStartGame: ({ characterId, name, customization }) => {
+            characterStudio.remove();
+            gameScreen.hidden = false;
+            startPlayer(
+              { ...getCharacter(characterId), name, customization },
+              "SurvivalWorld1Scene",
+            );
+          },
+          onReturnToTitle: () => {
+            characterStudio.remove();
+            menu.show();
+          },
+        });
+        return;
+      }
+
+      const query = new URLSearchParams({
+        play: "",
+        character: getCharacter().id,
+        name: "Player",
+        scene: TUTORIAL_SCENE,
+      });
+      window.location.assign(`./?${query}`);
+    },
+  });
+}
 
 if (params.has("play")) {
   gameScreen.hidden = false;
@@ -33,30 +70,9 @@ if (params.has("play")) {
     params.get("scene") || INITIAL_GAME_SCENE,
   );
 } else if (params.has("menu")) {
-  createMainMenu({
-    onStartGame: ({ mode }) => {
-      const query = new URLSearchParams({
-        play: "",
-        character: getCharacter().id,
-        name: "Player",
-        scene: mode === "survival" ? "SurvivalWorld1Scene" : TUTORIAL_SCENE,
-      });
-      window.location.assign(`./?${query}`);
-    },
-  });
+  createTitleMenu();
 } else {
   createPreScene({
-    onComplete: () =>
-      createMainMenu({
-        onStartGame: ({ mode }) => {
-          const query = new URLSearchParams({
-            play: "",
-            character: getCharacter().id,
-            name: "Player",
-            scene: mode === "survival" ? "SurvivalWorld1Scene" : TUTORIAL_SCENE,
-          });
-          window.location.assign(`./?${query}`);
-        },
-      }),
+    onComplete: createTitleMenu,
   });
 }

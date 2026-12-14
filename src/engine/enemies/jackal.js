@@ -9,8 +9,8 @@ export function createJackalEnemy(enemy) {
   return createAncientEnemy(enemy, "Jackal");
 }
 
-export function updateJackalEnemy(enemy, player, deltaSeconds) {
-  updateAncientEnemy(enemy, player, deltaSeconds);
+export function updateJackalEnemy(enemy, player, deltaSeconds, worldBounds) {
+  updateAncientEnemy(enemy, player, deltaSeconds, worldBounds);
 }
 
 export function getJackalAttackCollisionShape(enemy) {

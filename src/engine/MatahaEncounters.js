@@ -81,6 +81,7 @@ export function updateMatahaEncounters(
   player,
   deltaSeconds,
   collisionRects = [],
+  worldBounds,
 ) {
   for (const enemy of enemies) {
     if (!enemy.active) continue;
@@ -128,15 +129,15 @@ export function updateMatahaEncounters(
     }
 
     if (enemy.enemyType === "Scorpion") {
-      updateScorpionEnemy(enemy, player, deltaSeconds);
+      updateScorpionEnemy(enemy, player, deltaSeconds, worldBounds);
       continue;
     }
     if (enemy.enemyType === "Jackal") {
-      updateJackalEnemy(enemy, player, deltaSeconds);
+      updateJackalEnemy(enemy, player, deltaSeconds, worldBounds);
       continue;
     }
     if (enemy.enemyType === "Scarab") {
-      updateScarabEnemy(enemy, player, deltaSeconds);
+      updateScarabEnemy(enemy, player, deltaSeconds, worldBounds);
       continue;
     }
 
