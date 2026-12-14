@@ -34,6 +34,7 @@ import {
 } from "./Room3BossEncounter.js";
 import { getWorldTheme } from "./SystemThemes.js";
 import { PauseMenu } from "../../ui/pause-menu.js";
+import { WorldTaskScreen } from "../../ui/world-task-screen.js";
 import { WorldLobby } from "../../ui/world-lobby.js";
 import {
   loadSolvedWorlds,
@@ -56,6 +57,11 @@ import {
   SCENES,
 } from "../scenes/worldScenes.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
+import {
+  createMatahaSecretTaskProgress,
+  isMatahaSecretTaskComplete,
+  recordMatahaSecretTaskDefeat,
+} from "./world-task-progress.js";
 import "./game.css";
 
 const FADE_DURATION = 0.8 / ANIMATION_SPEED_MULTIPLIER;
@@ -155,6 +161,11 @@ export class Game {
     this.climbableRects = [];
     this.dynamicPlatforms = [];
     this.enemies = [];
+    this.worldTaskProgress = createMatahaSecretTaskProgress();
+    this.worldTaskStarted = false;
+    this.worldTaskCompleted = false;
+    this.worldTaskTransitionStarted = false;
+    this.worldClearScreenShown = false;
     this.bossEncounter = null;
     this.room3BossDefeated = false;
     this.checkpoint = null;
@@ -188,6 +199,7 @@ export class Game {
       onGoToLobby: () => this.goToLobby(),
       onQuitToMenu: () => window.location.assign("./?menu"),
     });
+    this.worldTaskScreen = new WorldTaskScreen(this.gameScreen);
     this.transitionDirection = 0;
     this.transitionTarget = null;
     this.loadingScene = false;
@@ -275,9 +287,50 @@ export class Game {
     ) {
       return;
     }
+    if (this.worldTaskScreen.isOpen) {
+      if (
+        this.worldTaskScreen.mode === "task" &&
+        !event.repeat &&
+        (key === "t" || key === "escape")
+      ) {
+        event.preventDefault();
+        this.worldTaskScreen.close();
+        this.resumeGame();
+        return;
+      }
+      if (
+        this.worldTaskScreen.mode === "world-clear" &&
+        key === "e" &&
+        !event.repeat
+      ) {
+        event.preventDefault();
+        this.worldTaskScreen.close();
+        this.paused = false;
+        this.clearPlayerInput();
+        if (!this.startSceneTransition({ sceneName: LOBBY_SCENE })) {
+          this.paused = true;
+          this.worldTaskScreen.showWorldClear();
+        }
+        return;
+      }
+      event.preventDefault();
+      return;
+    }
     if (this.pauseMenu.isOpen) {
       if (this.pauseMenu.handleKeyDown(event)) return;
       this.clearPlayerInput();
+      return;
+    }
+    if (
+      key === "t" &&
+      !event.repeat &&
+      this.worldTaskStarted &&
+      !this.worldTaskCompleted &&
+      this.currentScene === "World1Scene" &&
+      this.currentRoomId === 1
+    ) {
+      event.preventDefault();
+      this.openWorldTaskScreen();
       return;
     }
     if (
@@ -310,6 +363,12 @@ export class Game {
       !this.isLobby &&
       !(
         this.currentScene === "World1Scene" &&
+        this.currentRoomId === 1 &&
+        this.worldTaskStarted &&
+        !this.worldTaskCompleted
+      ) &&
+      !(
+        this.currentScene === "World1Scene" &&
         this.currentRoomId === 2 &&
         !this.room3BossDefeated
       );
@@ -327,6 +386,14 @@ export class Game {
   goToLobby() {
     if (this.isLobby) {
       this.resumeGame();
+      return;
+    }
+    if (
+      this.currentScene === "World1Scene" &&
+      this.currentRoomId === 1 &&
+      this.worldTaskStarted &&
+      !this.worldTaskCompleted
+    ) {
       return;
     }
     if (
@@ -391,12 +458,20 @@ export class Game {
     }
     if (
       sceneName === "World1Scene" &&
-      tiledMap.roomId === 1 &&
+      [1, 2].includes(tiledMap.roomId) &&
       tiledMap.enemySpawns.some(
         (spawn) => spawn.properties.enemyType === "Scorpion",
       )
     ) {
       await this.renderer.loadScorpionSprite();
+    }
+    if (
+      sceneName === "World1Scene" &&
+      tiledMap.enemySpawns.some((spawn) =>
+        ["Jackal", "Scarab"].includes(spawn.properties.enemyType),
+      )
+    ) {
+      await this.renderer.loadAncientEnemySprites();
     }
     if (
       tiledMap.layers.some((layer) =>
@@ -422,10 +497,16 @@ export class Game {
       y: tiledMap.playerSpawn.y - this.player.height * spawnOffset,
     };
     this.tiledMap = tiledMap;
+    this.taskTrigger = tiledMap.taskTrigger;
     this.doorPrompt = null;
     this.currentScene = sceneName;
     this.currentRoomId = tiledMap.roomId;
     this.room3BossDefeated = this.discoveredQuestTargets.has(MATAHA_ROOM3_BOSS_ID);
+    if (this.room3BossDefeated) {
+      this.worldTaskStarted = true;
+      this.worldTaskCompleted = true;
+      this.worldTaskProgress = { scorpion: 3, scarab: 2, jackal: 1 };
+    }
     this.bossEncounter = null;
     this.isLobby = sceneName === LOBBY_SCENE;
     this.currentWorldTheme = getWorldTheme(scene.themeId);
@@ -498,12 +579,24 @@ export class Game {
     }
     const defeatedEncounterIds = new Set();
     if (this.room3BossDefeated) defeatedEncounterIds.add(MATAHA_ROOM3_BOSS_ID);
-    const canSpawnScorpions =
-      sceneName === "World1Scene" && tiledMap.roomId === 1;
-    const enemySpawns = tiledMap.enemySpawns.filter(
-      (spawn) =>
-        spawn.properties.enemyType !== "Scorpion" || canSpawnScorpions,
-    );
+    const canSpawnScorpion =
+      sceneName === "World1Scene" && [1, 2].includes(tiledMap.roomId);
+    const canSpawnAncientEnemies = sceneName === "World1Scene";
+    const enemySpawns = tiledMap.enemySpawns.filter((spawn) => {
+      if (spawn.properties.objectiveEnemy) return false;
+      if (
+        this.room3BossDefeated &&
+        tiledMap.roomId === 2 &&
+        ["Scorpion", "Scarab"].includes(spawn.properties.enemyType)
+      ) {
+        return false;
+      }
+      if (spawn.properties.enemyType === "Scorpion") return canSpawnScorpion;
+      if (["Jackal", "Scarab"].includes(spawn.properties.enemyType)) {
+        return canSpawnAncientEnemies;
+      }
+      return true;
+    });
     this.enemies = createMatahaEncounters(enemySpawns, defeatedEncounterIds);
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
@@ -681,6 +774,7 @@ export class Game {
           this.updateCheckpoints();
           this.updateEncounters(deltaTime, this.environmentTime);
           this.updateQuestTargetDiscoveries(this.environmentTime);
+          this.updateSecretRoomTask();
           this.suppressLandingSound = false;
         }
       }
@@ -1045,6 +1139,93 @@ export class Game {
     this.soundEffects.play("collect");
   }
 
+  openWorldTaskScreen() {
+    if (this.worldTaskScreen.isOpen || this.gameOver) return;
+    this.paused = true;
+    this.clearPlayerInput();
+    this.interactionPromptElement.hidden = true;
+    this.worldTaskScreen.showTask(this.worldTaskProgress);
+  }
+
+  updateSecretRoomTask() {
+    if (
+      this.worldTaskStarted ||
+      this.currentScene !== "World1Scene" ||
+      this.currentRoomId !== 1 ||
+      !this.taskTrigger ||
+      !this.player.overlaps(this.taskTrigger)
+    ) {
+      return;
+    }
+
+    this.worldTaskStarted = true;
+    const taskEnemies = this.tiledMap.enemySpawns.filter(
+      (spawn) => spawn.properties.objectiveEnemy,
+    );
+    this.enemies.push(...createMatahaEncounters(taskEnemies));
+    this.openWorldTaskScreen();
+  }
+
+  updateMatahaEnemies(enemies, deltaTime, time) {
+    updateMatahaEncounters(
+      enemies,
+      this.player,
+      deltaTime,
+      this.collisionRects,
+    );
+    const hits = resolveMatahaAttacks(
+      this.player,
+      enemies,
+      (enemy) => {
+        if (enemy.enemyType === "Guardian") this.bossDefeated = true;
+        if (
+          this.worldTaskStarted &&
+          enemy.properties.objectiveEnemy &&
+          this.currentScene === "World1Scene" &&
+          this.currentRoomId === 1
+        ) {
+          recordMatahaSecretTaskDefeat(
+            this.worldTaskProgress,
+            enemy.enemyType,
+          );
+          this.worldTaskCompleted = isMatahaSecretTaskComplete(
+            this.worldTaskProgress,
+          );
+        }
+      },
+      (position) =>
+        this.renderer.triggerHitSparkVfx(
+          position.x,
+          position.y,
+          time,
+          this.player.height,
+        ),
+    );
+    if (hits) {
+      const staminaGained = this.player.restoreStamina(hits);
+      if (staminaGained) this.updateHealthDisplay(true);
+      this.soundEffects.play("attack");
+    }
+    if (
+      this.worldTaskCompleted &&
+      !this.worldTaskTransitionStarted &&
+      this.currentScene === "World1Scene" &&
+      this.currentRoomId === 1
+    ) {
+      this.worldTaskScreen.close();
+      this.paused = false;
+      this.clearPlayerInput();
+      this.worldTaskTransitionStarted = this.startSceneTransition({
+        sceneName: "World1Scene",
+        roomId: 2,
+      });
+      return;
+    }
+    if (applyEncounterContactDamage(this.player, enemies, time) > 0) {
+      this.onPlayerDamaged();
+    }
+  }
+
   updateSafePosition() {
     // Record the last grounded, hazard-free position as the nearest safe return point.
     if (!this.player.grounded || this.player.climbing) return;
@@ -1054,8 +1235,18 @@ export class Game {
 
   updateEncounters(deltaTime, time) {
     if (this.bossEncounter) {
+      this.updateMatahaEnemies(
+        this.enemies.filter((enemy) => enemy !== this.bossEncounter),
+        deltaTime,
+        time,
+      );
       const boss = this.bossEncounter;
-      const events = updateRoom3BossEncounter(boss, this.player, deltaTime);
+      const events = updateRoom3BossEncounter(
+        boss,
+        this.player,
+        deltaTime,
+        this.collisionRects,
+      );
       if (events.activationStarted) {
         this.renderer.bossHealthHUD.show(boss.health, boss.maxHealth);
         this.soundEffects.setMennyMainLoop(true);
@@ -1108,32 +1299,17 @@ export class Game {
           targetId: MATAHA_ROOM3_BOSS_ID,
           name: "The Guardian's seal",
         });
+        if (!this.worldClearScreenShown) {
+          this.worldClearScreenShown = true;
+          this.paused = true;
+          this.clearPlayerInput();
+          this.worldTaskScreen.showWorldClear();
+        }
       }
       return;
     }
 
-    updateMatahaEncounters(this.enemies, this.player, deltaTime);
-    const hits = resolveMatahaAttacks(
-      this.player,
-      this.enemies,
-      (enemy) => {
-        if (enemy.enemyType === "Guardian") {
-          this.bossDefeated = true;
-        }
-      },
-      (position) =>
-        this.renderer.triggerHitSparkVfx(
-          position.x,
-          position.y,
-          time,
-          this.player.height,
-        ),
-    );
-    if (hits) {
-      const staminaGained = this.player.restoreStamina(hits);
-      if (staminaGained) this.updateHealthDisplay(true);
-      this.soundEffects.play("attack");
-    }
+    this.updateMatahaEnemies(this.enemies, deltaTime, time);
     resolveMatahaBreakableAttacks(
       this.player,
       this.tiledMap.layers,
@@ -1148,9 +1324,6 @@ export class Game {
         if (tile.health === 0) this.soundEffects.play("wallDestroy");
       },
     );
-    if (applyEncounterContactDamage(this.player, this.enemies, time) > 0) {
-      this.onPlayerDamaged();
-    }
   }
 
   updateQuestTargetDiscoveries(time) {

@@ -4,6 +4,7 @@ import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 import { MovePredictor } from "./MovePredictor.js";
 import { PredictiveAiming } from "./PredictiveAiming.js";
 import { createBossAIConfig } from "./BossAIConfig.js";
+import { updateEnemyGrounding } from "./enemies/enemy-grounding.js";
 
 export const ROOM3_BOSS_STATE = Object.freeze({
   DORMANT: "DORMANT",
@@ -17,7 +18,7 @@ export const ROOM3_BOSS_STATE = Object.freeze({
 });
 
 export const ROOM3_BOSS_ATTACK_ORDER = Object.freeze([1, 2, 3, 4]);
-export const ROOM3_BOSS_HEALTH = 6;
+export const ROOM3_BOSS_HEALTH = 20;
 export const ROOM3_BOSS_FIGHT_DURATION = 70;
 export const ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION =
   "mataha-guardian-bandage-projectile";
@@ -49,6 +50,8 @@ const ROOM3_BOSS_SHEET_LAYOUT = Object.freeze({
   trailingBottom: 0,
   frameOffsetXPerColumn: 0,
 });
+const ROOM3_BOSS_GROUND_CONTACT_RATIO =
+  709 / ROOM3_BOSS_SHEET_LAYOUT.frameHeight;
 const ROOM3_BOSS_BANDAGE_LAYOUT = Object.freeze({
   columns: 4,
   rows: 2,
@@ -250,6 +253,7 @@ function startAttack(boss, player, attackOverride = null) {
       : "mataha-guardian-jump-in-place";
   boss.verticalVelocity = 0;
   boss.jumpVelocityX = 0;
+  boss.jumpActive = false;
   boss.attackField =
     attack === 4 ? createGroundShockwaveHitbox(boss) : null;
 }
@@ -438,6 +442,7 @@ function retreatAfterMiss(boss, player) {
 
 function beginBossJump(boss) {
   boss.verticalVelocity = -ROOM3_BOSS_JUMP_SPEED;
+  boss.jumpActive = true;
   boss.jumpVelocityX =
     boss.attackJumpAnimation === "mataha-guardian-jump-forward"
       ? boss.direction *
@@ -447,7 +452,7 @@ function beginBossJump(boss) {
 }
 
 function updateBossJump(boss, delta) {
-  if (boss.verticalVelocity === 0 && boss.jumpVelocityX === 0) return;
+  if (!boss.jumpActive) return;
 
   boss.verticalVelocity += ROOM3_BOSS_JUMP_GRAVITY * delta;
   boss.y += boss.verticalVelocity * delta;
@@ -460,6 +465,7 @@ function updateBossJump(boss, delta) {
     boss.y = boss.groundY - boss.height;
     boss.verticalVelocity = 0;
     boss.jumpVelocityX = 0;
+    boss.jumpActive = false;
   }
 }
 
@@ -518,6 +524,9 @@ export function createRoom3BossEncounter(spawn) {
     isRoom3Boss: true,
     active: true,
     groundY: spawn.y + spawn.height,
+    groundContactRatio: ROOM3_BOSS_GROUND_CONTACT_RATIO,
+    fallVelocityY: 0,
+    grounded: false,
     health: ROOM3_BOSS_HEALTH,
     maxHealth: ROOM3_BOSS_HEALTH,
     state: ROOM3_BOSS_STATE.DORMANT,
@@ -544,6 +553,7 @@ export function createRoom3BossEncounter(spawn) {
     direction: 1,
     verticalVelocity: 0,
     jumpVelocityX: 0,
+    jumpActive: false,
     animationVelocityX: 0,
     attackMoved: false,
     environmentTime: 0,
@@ -565,7 +575,12 @@ export function createRoom3BossEncounter(spawn) {
   };
 }
 
-export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
+export function updateRoom3BossEncounter(
+  boss,
+  player,
+  deltaSeconds,
+  collisionRects = [],
+) {
   const previousX = boss.x;
   boss.aiDebugPlayer = {
     x: player.x,
@@ -584,6 +599,10 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
   boss.groundSlamCooldown = Math.max(0, (boss.groundSlamCooldown || 0) - delta);
   updateBandageProjectiles(boss, delta);
   updateBossJump(boss, delta);
+  if (!boss.jumpActive) {
+    updateEnemyGrounding(boss, collisionRects, delta);
+    if (boss.grounded) boss.groundY = boss.y + boss.height;
+  }
 
   if (boss.ai?.enabled && boss.movePredictor && boss.predictiveAiming) {
     boss.movePredictor.update(delta);

@@ -130,7 +130,7 @@
                      "damage":1,
                      "encounterId":"mataha-room3-boss",
                      "enemyType":"Guardian",
-                     "health":6
+                     "health":20
                     },
                  "propertytypes":
                     {
@@ -148,6 +148,74 @@
                  "width":160,
                  "x":2231,
                  "y":1067
+                },
+                {
+                 "height":56,
+                 "id":9,
+                 "name":"arena-scorpion-west",
+                 "properties":
+                    {
+                     "damage":1,
+                     "enemyType":"Scorpion",
+                     "health":2
+                    },
+                 "rotation":0,
+                 "type":"ScorpSpawn",
+                 "visible":true,
+                 "width":80,
+                 "x":450,
+                 "y":1292
+                },
+                {
+                 "height":56,
+                 "id":10,
+                 "name":"arena-scorpion-east",
+                 "properties":
+                    {
+                     "damage":1,
+                     "enemyType":"Scorpion",
+                     "health":2
+                    },
+                 "rotation":0,
+                 "type":"ScorpSpawn",
+                 "visible":true,
+                 "width":80,
+                 "x":1050,
+                 "y":1292
+                },
+                {
+                 "height":56,
+                 "id":11,
+                 "name":"arena-scarab-west",
+                 "properties":
+                    {
+                     "damage":1,
+                     "enemyType":"Scarab",
+                     "health":3
+                    },
+                 "rotation":0,
+                 "type":"ScarabSpawn",
+                 "visible":true,
+                 "width":80,
+                 "x":700,
+                 "y":1292
+                },
+                {
+                 "height":56,
+                 "id":12,
+                 "name":"arena-scarab-east",
+                 "properties":
+                    {
+                     "damage":1,
+                     "enemyType":"Scarab",
+                     "health":3
+                    },
+                 "rotation":0,
+                 "type":"ScarabSpawn",
+                 "visible":true,
+                 "width":80,
+                 "x":1550,
+                 "y":1292
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -165,7 +233,7 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":9,
+ "nextobjectid":13,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",

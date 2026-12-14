@@ -4,7 +4,79 @@
         {
          "draworder":"topdown",
          "name":"bg",
-         "objects":[],
+         "objects":[
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":294,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":6502,
+                 "y":1418
+                }, 
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":295,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":8550,
+                 "y":1416
+                }, 
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":296,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":10598,
+                 "y":1416
+                }, 
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":297,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":10598,
+                 "y":-633
+                }, 
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":298,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":8550,
+                 "y":-633
+                }, 
+                {
+                 "gid":2,
+                 "height":2048,
+                 "id":299,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2048,
+                 "x":6502,
+                 "y":-631
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -16,15 +88,15 @@
          "name":"WorldBounds",
          "objects":[
                 {
-                 "height":4602,
+                 "height":4402,
                  "id":3,
                  "name":"world_bounds",
                  "rotation":0,
                  "type":"WorldBounds",
                  "visible":true,
-                 "width":11642,
+                 "width":12466,
                  "x":0,
-                 "y":-2874
+                 "y":-2674
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -80,6 +152,338 @@
          "draworder":"topdown",
          "name":"Ground corners",
          "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "name":"platforms",
+         "objects":[
+                {
+                 "gid":4,
+                 "height":260.01386572026,
+                 "id":302,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":403.865692729132,
+                 "x":5787,
+                 "y":1318.28446626363
+                }, 
+                {
+                 "gid":4,
+                 "height":260.01386572026,
+                 "id":305,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":403.865692729132,
+                 "x":5058,
+                 "y":1153.28446626363
+                }, 
+                {
+                 "gid":4,
+                 "height":260.01386572026,
+                 "id":307,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":403.865692729132,
+                 "x":4492,
+                 "y":976.284466263626
+                }, 
+                {
+                 "gid":4,
+                 "height":260.01386572026,
+                 "id":309,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":308,
+                     "first_x":3574,
+                     "first_y":1459,
+                     "last_x":3574,
+                     "last_y":-139,
+                     "move_in_touch":1,
+                     "moving":1,
+                     "speed":250
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "move_in_touch":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":403.865692729132,
+                 "x":3574,
+                 "y":1460.28446626363
+                }, 
+                {
+                 "gid":4,
+                 "height":276.947116752029,
+                 "id":312,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":430.167209916138,
+                 "x":5052,
+                 "y":638.43499013032
+                }, 
+                {
+                 "gid":4,
+                 "height":276.947116752029,
+                 "id":313,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":430.167209916138,
+                 "x":4101,
+                 "y":224.43499013032
+                }, 
+                {
+                 "gid":4,
+                 "height":276.947116752029,
+                 "id":315,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":430.167209916138,
+                 "x":4609,
+                 "y":-35.5650098696799
+                }, 
+                {
+                 "gid":4,
+                 "height":276.947116752029,
+                 "id":317,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":430.167209916138,
+                 "x":5179,
+                 "y":-295.56500986968
+                }, 
+                {
+                 "gid":4,
+                 "height":276.947116752029,
+                 "id":319,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":303,
+                     "first_x":0,
+                     "first_y":0,
+                     "last_x":0,
+                     "last_y":0,
+                     "moving":0,
+                     "speed":0
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":430.167209916138,
+                 "x":5731,
+                 "y":-563.56500986968
+                }, 
+                {
+                 "ellipse":true,
+                 "height":199,
+                 "id":321,
+                 "name":"fly",
+                 "properties":
+                    {
+                     "fieldID":325
+                    },
+                 "propertytypes":
+                    {
+                     "fieldID":"int"
+                    },
+                 "rotation":0,
+                 "type":"ScarabSpawn",
+                 "visible":true,
+                 "width":199,
+                 "x":2018,
+                 "y":-1375
+                }, 
+                {
+                 "ellipse":true,
+                 "height":1919,
+                 "id":325,
+                 "name":"scarab_field",
+                 "rotation":0,
+                 "type":"scarab_field",
+                 "visible":true,
+                 "width":1919,
+                 "x":1158,
+                 "y":-2235
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -149,6 +553,30 @@
                  "width":2689,
                  "x":9881,
                  "y":1728
+                }, 
+                {
+                 "gid":1,
+                 "height":396,
+                 "id":323,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2689,
+                 "x":640,
+                 "y":118
+                }, 
+                {
+                 "gid":1,
+                 "height":396,
+                 "id":324,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":2689,
+                 "x":-1888,
+                 "y":118
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -158,18 +586,90 @@
         }, 
         {
          "draworder":"topdown",
-         "name":"platforms",
-         "objects":[],
-         "opacity":1,
-         "type":"objectgroup",
-         "visible":true,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "draworder":"topdown",
          "name":"ground path",
-         "objects":[],
+         "objects":[
+                {
+                 "gid":3,
+                 "height":1135.48886532344,
+                 "id":300,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":376.878782934987,
+                 "x":6187.77412513256,
+                 "y":1415
+                }, 
+                {
+                 "gid":3,
+                 "height":1135.48886532344,
+                 "id":301,
+                 "name":"",
+                 "rotation":-180,
+                 "type":"",
+                 "visible":true,
+                 "width":376.878782934987,
+                 "x":6590.22587486744,
+                 "y":-844
+                }, 
+                {
+                 "gid":3,
+                 "height":1135.48886532344,
+                 "id":327,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":376.878782934987,
+                 "x":6187,
+                 "y":-1212
+                }, 
+                {
+                 "gid":3,
+                 "height":1135.48886532344,
+                 "id":328,
+                 "name":"",
+                 "rotation":-180,
+                 "type":"",
+                 "visible":true,
+                 "width":376.878782934987,
+                 "x":6589.45174973489,
+                 "y":-3471
+                }, 
+                {
+                 "gid":5,
+                 "height":276.473333333333,
+                 "id":330,
+                 "name":"",
+                 "properties":
+                    {
+                     "collision":311,
+                     "first_x":6704,
+                     "first_y":546,
+                     "last_x":8204,
+                     "last_y":1454,
+                     "move_in_touch":1,
+                     "moving":1,
+                     "speed":350
+                    },
+                 "propertytypes":
+                    {
+                     "collision":"int",
+                     "first_x":"int",
+                     "first_y":"int",
+                     "last_x":"int",
+                     "last_y":"int",
+                     "move_in_touch":"int",
+                     "moving":"int",
+                     "speed":"int"
+                    },
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":452,
+                 "x":6704,
+                 "y":-546
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -216,8 +716,8 @@
                  "type":"ScorpSpawn",
                  "visible":true,
                  "width":286.96551724138,
-                 "x":2243.48275862069,
-                 "y":1225
+                 "x":2257,
+                 "y":1260
                 }, 
                 {
                  "height":146,
@@ -235,8 +735,8 @@
                  "type":"ScorpSpawn",
                  "visible":true,
                  "width":286.96551724138,
-                 "x":4193,
-                 "y":1221
+                 "x":4181,
+                 "y":1256
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -267,7 +767,90 @@
         {
          "draworder":"topdown",
          "name":"secret room",
-         "objects":[],
+         "objects":[
+                {
+                 "height":0,
+                 "id":334,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"scorpions-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":6736,
+                 "y":664
+                }, 
+                {
+                 "height":0,
+                 "id":338,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"scarab-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":8038,
+                 "y":-483
+                }, 
+                {
+                 "height":0,
+                 "id":343,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"scarab-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":9971,
+                 "y":-459
+                }, 
+                {
+                 "height":0,
+                 "id":344,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"scorpions-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":6781,
+                 "y":364
+                }, 
+                {
+                 "height":0,
+                 "id":346,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"scorpions-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":7030,
+                 "y":364
+                },
+                {
+                 "height":0,
+                 "id":347,
+                 "name":"",
+                 "point":true,
+                 "rotation":0,
+                 "type":"jackal-spawn",
+                 "visible":true,
+                 "width":0,
+                 "x":7280,
+                 "y":364
+                },
+                {
+                 "height":420,
+                 "id":345,
+                 "name":"entrence",
+                 "rotation":0,
+                 "type":"entrence",
+                 "visible":true,
+                 "width":190,
+                 "x":6354,
+                 "y":-1220
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -320,7 +903,7 @@
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":12106,
+                 "width":12530,
                  "x":-32,
                  "y":1396
                 }, 
@@ -331,20 +914,141 @@
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":3556,
-                 "x":-189,
-                 "y":-340
+                 "width":3438,
+                 "x":-109,
+                 "y":-230
                 }, 
                 {
-                 "height":2048,
+                 "height":2167,
                  "id":225,
                  "name":"ground-west",
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":594,
-                 "x":5932,
-                 "y":-1134
+                 "width":242,
+                 "x":6266,
+                 "y":-797
+                }, 
+                {
+                 "height":89.7479317175848,
+                 "id":303,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":375.524240607789,
+                 "x":5801.17072606067,
+                 "y":1101
+                }, 
+                {
+                 "height":89.7479317175848,
+                 "id":304,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":375.524240607789,
+                 "x":5072.17072606067,
+                 "y":936
+                }, 
+                {
+                 "height":89.7479317175848,
+                 "id":306,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":375.524240607789,
+                 "x":4506.17072606067,
+                 "y":759
+                }, 
+                {
+                 "height":89.7479317175848,
+                 "id":308,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":375.524240607789,
+                 "x":3588.17072606067,
+                 "y":1243
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":310,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":5067.09358631285,
+                 "y":407
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":311,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":4116.09358631285,
+                 "y":-7
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":314,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":4624.09358631285,
+                 "y":-267
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":316,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":5194.09358631285,
+                 "y":-527
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":318,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":5746.09358631285,
+                 "y":-795
+                }, 
+                {
+                 "height":2167,
+                 "id":329,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":242,
+                 "x":6265.22587486744,
+                 "y":-3424
+                }, 
+                {
+                 "height":95.5927133146974,
+                 "id":331,
+                 "name":"ground-west",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":399.980037290444,
+                 "x":6731,
+                 "y":-783
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -352,7 +1056,7 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":293,
+ "nextobjectid":348,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",
@@ -361,6 +1065,22 @@
         {
          "firstgid":1,
          "source":"..\/assets\/tsx\/ground.tsx"
+        }, 
+        {
+         "firstgid":2,
+         "source":"..\/assets\/tsx\/bg.tsx"
+        }, 
+        {
+         "firstgid":3,
+         "source":"..\/assets\/tsx\/pillar_1.tsx"
+        }, 
+        {
+         "firstgid":4,
+         "source":"..\/assets\/tsx\/platform_1.tsx"
+        }, 
+        {
+         "firstgid":5,
+         "source":"..\/assets\/tsx\/platform_2.tsx"
         }],
  "tilewidth":32,
  "type":"map",

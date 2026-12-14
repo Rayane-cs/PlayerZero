@@ -55,6 +55,32 @@ function isClimbableObject(object) {
   );
 }
 
+function isScarabFieldObject(object) {
+  return (
+    normalizeName(object.name) === "scarabfield" ||
+    normalizeName(object.type) === "scarabfield"
+  );
+}
+
+function isSecretRoomTaskTrigger(object) {
+  const triggerNames = ["entrence", "entrance"];
+  return (
+    triggerNames.includes(normalizeName(object.name)) ||
+    triggerNames.includes(normalizeName(object.type))
+  );
+}
+
+function isSecretTaskEnemySpawn(object) {
+  return [
+    "scorpion",
+    "scorpions",
+    "scarab",
+    "scarabs",
+    "jackal",
+    "jackals",
+  ].some((enemy) => normalizeName(object.type) === `${enemy}spawn`);
+}
+
 function getObjectPolygon(object) {
   if (Array.isArray(object.polygon)) {
     if (object.polygon.length < 3) {
@@ -160,6 +186,8 @@ function isCollisionObject(object) {
       (Array.isArray(object.polygon) && object.polygon.length >= 3) ||
       (Array.isArray(object.polyline) && object.polyline.length >= 2)) &&
     !["enemy", "scorpspawn"].includes(normalizeName(object.type)) &&
+    !isSecretRoomTaskTrigger(object) &&
+    !isScarabFieldObject(object) &&
     !isClimbableObject(object)
   );
 }
@@ -804,7 +832,7 @@ export class TiledMapLoader {
         layers,
         "EnemySpawns",
         (object) =>
-          ["enemyspawn", "bossspawn", "scorpspawn"].includes(
+          ["enemyspawn", "bossspawn", "scorpspawn", "jackalspawn", "scarabspawn"].includes(
             normalizeName(object.type),
           ),
       ),
@@ -815,14 +843,27 @@ export class TiledMapLoader {
           const type = normalizeName(object.type);
           return (
             type === "scorpspawn" ||
+            type === "jackalspawn" ||
+            type === "scarabspawn" ||
             (type === "enemy" && !Array.isArray(object.polyline))
           );
         },
       ).map((object) => {
         const hasRectangle = object.width > 0 && object.height > 0;
-        const isScorpion = normalizeName(object.type) === "scorpspawn";
-        const width = hasRectangle ? object.width : isScorpion ? 88 : 80;
-        const height = hasRectangle ? object.height : isScorpion ? 56 : 120;
+        const type = normalizeName(object.type);
+        const isScorpion = type === "scorpspawn";
+        const isJackal = type === "jackalspawn";
+        const isScarab = type === "scarabspawn";
+        const width = hasRectangle
+          ? object.width
+          : isScorpion || isJackal || isScarab
+            ? 88
+            : 80;
+        const height = hasRectangle
+          ? object.height
+          : isScorpion || isJackal || isScarab
+            ? 56
+            : 120;
         const properties = normalizeProperties(object.properties);
         return {
           ...object,
@@ -832,11 +873,66 @@ export class TiledMapLoader {
           height,
           properties: {
             ...properties,
-            enemyType: properties.enemyType || (isScorpion ? "Scorpion" : null),
+            enemyType: properties.enemyType ||
+              (isScorpion ? "Scorpion" : isJackal ? "Jackal" : isScarab ? "Scarab" : null),
           },
         };
       }),
+      ...getLayerObjects(layers, "secret room", isSecretTaskEnemySpawn).map(
+        (object) => {
+          const type = normalizeName(object.type);
+          const enemyType =
+            type.startsWith("scorpion") || type.startsWith("scorp")
+              ? "Scorpion"
+              : type.startsWith("scarab")
+                ? "Scarab"
+                : "Jackal";
+          const width = 88;
+          const height = 56;
+          return {
+            ...object,
+            x: object.width > 0 ? object.x : object.x - width / 2,
+            y: object.height > 0 ? object.y : object.y - height,
+            width: object.width > 0 ? object.width : width,
+            height: object.height > 0 ? object.height : height,
+            properties: {
+              ...object.properties,
+              enemyType,
+              objectiveEnemy: true,
+            },
+          };
+        },
+      ),
     ];
+    const taskTriggers = getLayerObjects(
+      layers,
+      "secret room",
+      isSecretRoomTaskTrigger,
+    );
+    if (taskTriggers.length > 1) {
+      throw new Error('Tiled secret room must have only one "entrence" task trigger.');
+    }
+    const taskTrigger = taskTriggers[0] || null;
+    if (taskTrigger) requireRectangle(taskTrigger, "Secret room task trigger");
+    const scarabFields = layers
+      .filter(
+        (layer) => layer.type === "objectgroup" && layer.visible !== false,
+      )
+      .flatMap((layer) => layer.objects || [])
+      .filter(
+        (object) =>
+          object.visible !== false && isScarabFieldObject(object),
+      )
+      .map((object) => {
+        const points = getObjectPolygon(object);
+        const field = {
+          ...object,
+          properties: normalizeProperties(object.properties),
+          ...(points ? { ...getPointBounds(points), points } : {}),
+        };
+        requireRectangle(field, "Scarab field");
+        return field;
+      });
     const regions = getLayerObjects(
       layers,
       "RegionBackdrops",
@@ -910,11 +1006,15 @@ export class TiledMapLoader {
         spawn.properties.enemyType ||
         (normalizeName(spawn.type) === "scorpspawn"
           ? "Scorpion"
-          : null);
+          : normalizeName(spawn.type) === "jackalspawn"
+            ? "Jackal"
+            : normalizeName(spawn.type) === "scarabspawn"
+              ? "Scarab"
+              : null);
       if (typeof enemyType !== "string" || !enemyType) {
         throw new Error(`Tiled enemy spawn "${spawn.name || spawn.id}" needs an enemyType.`);
       }
-      if (!["Guardian", "Scorpion"].includes(enemyType)) {
+      if (!["Guardian", "Scorpion", "Jackal", "Scarab"].includes(enemyType)) {
         throw new Error(
           `Tiled enemy spawn "${spawn.name || spawn.id}" has unsupported enemyType "${enemyType}".`,
         );
@@ -928,7 +1028,7 @@ export class TiledMapLoader {
       spawn.properties.enemyType = enemyType;
       spawn.properties.damage = damage;
 
-      if (enemyType === "Scorpion") {
+      if (["Scorpion", "Jackal", "Scarab"].includes(enemyType)) {
         const platform = collisionRects.find(
           (rect) =>
             normalizeName(rect.type) === "platform" &&
@@ -941,6 +1041,45 @@ export class TiledMapLoader {
           spawn.properties.patrolRight ??= platform.x + platform.width;
         }
       }
+    }
+    for (const spawn of enemySpawns) {
+      if (
+        spawn.properties.enemyType !== "Scarab" ||
+        spawn.properties.objectiveEnemy
+      ) {
+        continue;
+      }
+
+      const fieldId = spawn.properties.fieldID;
+      if (fieldId !== undefined && fieldId !== null && fieldId !== "") {
+        const numericFieldId = Number(fieldId);
+        const linkedField = scarabFields.find(
+          (field) => Number(field.id) === numericFieldId,
+        );
+        if (!Number.isInteger(numericFieldId) || !linkedField) {
+          throw new Error(
+            `Tiled Scarab spawn "${spawn.name || spawn.id}" references an invalid scarab_field ID "${fieldId}".`,
+          );
+        }
+        spawn.scarabField = linkedField;
+        continue;
+      }
+
+      if (!scarabFields.length) continue;
+      const spawnCenterX = spawn.x + spawn.width / 2;
+      const spawnCenterY = spawn.y + spawn.height / 2;
+      let nearestField = null;
+      let nearestDistanceSquared = Infinity;
+      for (const field of scarabFields) {
+        const deltaX = spawnCenterX - (field.x + field.width / 2);
+        const deltaY = spawnCenterY - (field.y + field.height / 2);
+        const distanceSquared = deltaX * deltaX + deltaY * deltaY;
+        if (distanceSquared < nearestDistanceSquared) {
+          nearestField = field;
+          nearestDistanceSquared = distanceSquared;
+        }
+      }
+      spawn.scarabField = nearestField;
     }
     const hazards = layers
       .filter(
@@ -1201,6 +1340,7 @@ export class TiledMapLoader {
       movingPlatforms,
       temporaryPlatforms,
       enemySpawns,
+      taskTrigger,
       regions,
       decorations,
       bounds,

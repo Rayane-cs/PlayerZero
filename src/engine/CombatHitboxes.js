@@ -103,8 +103,8 @@ function getVerticalSlashCollisionShape(
   const bottomY = player.y + player.height;
 
   // Tall forward rectangle (independent of sprite transparency), mirrored by facing.
-  const reach = 300 * scale;
-  const width = 300 * scale;
+  const reach = 700 * scale;
+  const width = 750 * scale;
   const top = bottomY - renderHeight + 10 * scale;
   const height = renderHeight - 20 * scale;
 

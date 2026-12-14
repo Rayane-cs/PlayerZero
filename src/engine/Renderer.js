@@ -9,9 +9,13 @@ import { getAnimationMotion } from "./AnimationMotion.js";
 import { getPlayerSwordCollisionShape } from "./CombatHitboxes.js";
 import { renderGuardianEnemy } from "./enemies/guardian.js";
 import {
+  getScorpionCollisionShape,
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
 } from "./enemies/scorpion.js";
+import { ANCIENT_ENEMY_ANIMATION } from "./enemies/ancient-enemy.js";
+import { renderJackalEnemy } from "./enemies/jackal.js";
+import { renderScarabEnemy } from "./enemies/scarab.js";
 import { BossHealthHUD } from "../bosses_hud/menny-health HUD/index.js";
 import {
   ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION,
@@ -361,7 +365,24 @@ function getNiroAnimationOvershoot(player, animationName, animationTime, animati
   }
 }
 const SCORPION_WALK_SPRITE_URL =
-  "/assets/worlds/world-1/enemies/SCORPION/walk.png";
+  "/assets/worlds/world-1/enemies/Scorp/scorp_walk_4x2.png";
+const SCORPION_DAMAGE_SPRITE_URL =
+  "/assets/worlds/world-1/enemies/Scorp/scorp_damage_4x2.png";
+const SCORPION_EXPLODE_SPRITE_URL =
+  "/assets/worlds/world-1/enemies/Scorp/scorp_expload_4x2.png";
+const JACKAL_SPRITE_URLS = Object.freeze({
+  idle: "/assets/worlds/world-1/enemies/Jackal/Jackal_idle_4x2.png",
+  walk: "/assets/worlds/world-1/enemies/Jackal/Jackal_walk_4x2.png",
+  attack: "/assets/worlds/world-1/enemies/Jackal/Jackal_attack_4x2.png",
+  damage: "/assets/worlds/world-1/enemies/Jackal/Jackal_damage_4x2.png",
+  explode: "/assets/worlds/world-1/enemies/Jackal/Jackal_expload_4x2.png",
+});
+const SCARAB_SPRITE_URLS = Object.freeze({
+  idle: "/assets/worlds/world-1/enemies/Scarab/Scarab_idle_4x2.png",
+  attack: "/assets/worlds/world-1/enemies/Scarab/Scarab_attack_4x2.png",
+  damage: "/assets/worlds/world-1/enemies/Scarab/Scarab_damage_4x2.png",
+  explode: "/assets/worlds/world-1/enemies/Scarab/Scarab_expload_4x2.png",
+});
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
   "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
   "mataha-guardian-sleeping": "/assets/worlds/world-1/boss/sleeping.png",
@@ -457,6 +478,8 @@ export class Renderer {
     this.room1BackgroundImage = null;
     this.room3BossAnimationSprites = new Map();
     this.scorpionWalkSprite = null;
+    this.jackalSprites = null;
+    this.scarabSprites = null;
     this.bossHealthHUD = new BossHealthHUD();
     this.showCollisionBoxes = false;
     this.showMovementDebug = false;
@@ -682,29 +705,76 @@ export class Renderer {
 
   async loadScorpionSprite() {
     if (this.scorpionWalkSprite) return;
-    const image = await this.loadImage(
-      SCORPION_WALK_SPRITE_URL,
-      "World 1 scorpion walk sprite",
-    );
-    await image.decode();
-
-    const frameHeight =
-      (image.naturalHeight - SCORPION_WALK_ANIMATION.trailingPadding) /
-      SCORPION_WALK_ANIMATION.rows;
-    if (
-      image.naturalWidth % SCORPION_WALK_ANIMATION.columns !== 0 ||
-      !Number.isInteger(frameHeight) ||
-      SCORPION_WALK_ANIMATION.frameCount !==
-        SCORPION_WALK_ANIMATION.columns * SCORPION_WALK_ANIMATION.rows
-    ) {
-      throw new Error("Scorpion walk sprite sheet has invalid dimensions.");
+    const entries = await Promise.all([
+      [this.loadImage(SCORPION_WALK_SPRITE_URL, "World 1 scorpion walk sprite"), "walk"],
+      [this.loadImage(SCORPION_DAMAGE_SPRITE_URL, "World 1 scorpion damage sprite"), "damage"],
+      [this.loadImage(SCORPION_EXPLODE_SPRITE_URL, "World 1 scorpion explode sprite"), "explode"],
+    ].map(async ([promise, name]) => {
+      const image = await promise;
+      await image.decode();
+      return [name, image];
+    }));
+    const sprites = Object.fromEntries(entries);
+    for (const [name, image] of entries) {
+      if (
+        image.naturalWidth !== 2688 ||
+        image.naturalHeight !== 1512
+      ) {
+        throw new Error(`Scorpion ${name} sprite sheet has invalid dimensions.`);
+      }
     }
-
     this.scorpionWalkSprite = {
-      image,
-      frameWidth: image.naturalWidth / SCORPION_WALK_ANIMATION.columns,
-      frameHeight,
+      walk: {
+        image: sprites.walk,
+        frameWidth: 2688 / SCORPION_WALK_ANIMATION.columns,
+        frameHeight: 1512 / SCORPION_WALK_ANIMATION.rows,
+      },
+      damage: {
+        image: sprites.damage,
+        frameWidth: 2688 / SCORPION_WALK_ANIMATION.columns,
+        frameHeight: 1512 / SCORPION_WALK_ANIMATION.rows,
+      },
+      explode: {
+        image: sprites.explode,
+        frameWidth: 2688 / SCORPION_WALK_ANIMATION.columns,
+        frameHeight: 1512 / SCORPION_WALK_ANIMATION.rows,
+      },
     };
+  }
+
+  async loadAncientEnemySprites() {
+    const families = [
+      ["jackal", JACKAL_SPRITE_URLS],
+      ["scarab", SCARAB_SPRITE_URLS],
+    ];
+    for (const [name, urls] of families) {
+      const entries = await Promise.all(
+        Object.entries(urls).map(async ([state, url]) => {
+          const image = await this.loadImage(
+            url,
+            `World 1 ${name} ${state} sprite`,
+          );
+          await image.decode();
+          if (
+            image.naturalWidth !== 2688 ||
+            image.naturalHeight !== 1512
+          ) {
+            throw new Error(`${name} ${state} sprite sheet has invalid dimensions.`);
+          }
+          return [
+            state,
+            {
+              image,
+              frameWidth:
+                2688 / ANCIENT_ENEMY_ANIMATION.columns,
+              frameHeight:
+                1512 / ANCIENT_ENEMY_ANIMATION.rows,
+            },
+          ];
+        }),
+      );
+      this[`${name}Sprites`] = Object.fromEntries(entries);
+    }
   }
 
   async loadRoom3Assets() {
@@ -982,7 +1052,7 @@ export class Renderer {
     }
     for (const enemy of enemies) {
       if (enemy.active && enemy.enemyType === "Scorpion") {
-        renderCollisionShape(context, enemy, "#ff3b4e");
+        renderCollisionShape(context, getScorpionCollisionShape(enemy), "#ff3b4e");
       }
     }
     context.restore();
@@ -1116,6 +1186,10 @@ export class Renderer {
       if (enemy.enemyType === "Guardian") renderGuardianEnemy(context, enemy, sprite);
       else if (enemy.enemyType === "Scorpion") {
         renderScorpionEnemy(context, enemy, this.scorpionWalkSprite);
+      } else if (enemy.enemyType === "Jackal") {
+        renderJackalEnemy(context, enemy, this.jackalSprites);
+      } else if (enemy.enemyType === "Scarab") {
+        renderScarabEnemy(context, enemy, this.scarabSprites);
       } else {
         throw new Error(`Unsupported Mataha enemy type: ${enemy.enemyType}`);
       }

@@ -3,6 +3,12 @@ import test from "node:test";
 import { isTileVisible, Renderer } from "../src/engine/Renderer.js";
 import { PLAYER_RENDER_SCALE } from "../src/player-animations.js";
 import {
+  renderScorpionEnemy,
+  SCORPION_WALK_ANIMATION,
+} from "../src/engine/enemies/scorpion.js";
+import { renderJackalEnemy } from "../src/engine/enemies/jackal.js";
+import { renderScarabEnemy } from "../src/engine/enemies/scarab.js";
+import {
   createRoom3BossEncounter,
   getRoom3BossAttackHitbox,
   getRoom3BossGuardianAnimationFrame,
@@ -296,6 +302,8 @@ test("Menny stays anchored through awakening and keeps the final-hit flash", () 
     height: 330,
     properties: { activationDistance: 600 },
   });
+  assert.equal(boss.health, 20);
+  assert.equal(boss.maxHealth, 20);
   const player = { x: 700, y: 500, width: 60, height: 100 };
   const initialPosition = { x: boss.x, y: boss.y, direction: boss.direction };
 
@@ -652,6 +660,31 @@ test("Menny is nudged away from the player after a nonlethal hit", () => {
 
   assert.equal(boss.x, 118);
   assert.equal(boss.state, ROOM3_BOSS_STATE.DAMAGED);
+});
+
+test("Menny falls to the floor before starting its encounter", () => {
+  const boss = createRoom3BossEncounter({
+    x: 100,
+    y: 50,
+    width: 160,
+    height: 280,
+    properties: { arenaLeft: 0, arenaRight: 1000 },
+  });
+  const floor = { x: 0, y: 500, width: 1000, height: 100 };
+
+  updateRoom3BossEncounter(
+    boss,
+    { x: 2000, y: 1000, width: 60, height: 100 },
+    0.5,
+    [floor],
+  );
+
+  assert.equal(boss.state, ROOM3_BOSS_STATE.DORMANT);
+  assert.equal(boss.grounded, true);
+  assert.ok(
+    Math.abs(boss.y + boss.height * boss.groundContactRatio - floor.y) < 1e-6,
+  );
+  assert.equal(boss.groundY, boss.y + boss.height);
 });
 
 test("Menny alternates close punches and uses a forward jump at far range", () => {
@@ -1276,4 +1309,158 @@ test("blood splat plays once at the player and follows knockback direction", () 
   Renderer.prototype.triggerBloodSplatVfx.call(renderer, player, 2000);
   Renderer.prototype.renderBloodSplatVfx.call(renderer, 2000);
   assert.deepEqual(scales[3], [-1, 1]);
+});
+
+test("scorpion loader uses the updated 4x2 walk, damage, and explode sheets", async () => {
+  const requests = [];
+  const renderer = {
+    async loadImage(url, label) {
+      requests.push({ url, label });
+      return {
+        naturalWidth: 2688,
+        naturalHeight: 1512,
+        async decode() {},
+      };
+    },
+  };
+
+  await Renderer.prototype.loadScorpionSprite.call(renderer);
+
+  assert.deepEqual(requests.map(({ url }) => url), [
+    "/assets/worlds/world-1/enemies/Scorp/scorp_walk_4x2.png",
+    "/assets/worlds/world-1/enemies/Scorp/scorp_damage_4x2.png",
+    "/assets/worlds/world-1/enemies/Scorp/scorp_expload_4x2.png",
+  ]);
+  assert.equal(renderer.scorpionWalkSprite.walk.frameWidth, 672);
+  assert.equal(renderer.scorpionWalkSprite.walk.frameHeight, 756);
+});
+
+test("scorpion rendering selects damage and explode sheets at the 4x2 frame positions", () => {
+  const drawCalls = [];
+  const context = {
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    drawImage: (...args) => drawCalls.push(args),
+  };
+  const sprites = {
+    walk: { image: { name: "walk" }, frameWidth: 672, frameHeight: 756 },
+    damage: { image: { name: "damage" }, frameWidth: 672, frameHeight: 756 },
+    explode: { image: { name: "explode" }, frameWidth: 672, frameHeight: 756 },
+  };
+  const enemy = {
+    enemyType: "Scorpion",
+    x: 100,
+    y: 200,
+    width: 120,
+    height: 135,
+    direction: 1,
+    state: "chase",
+    stateTime: 0,
+    animationTime: 0.6,
+    damageTime: 0.2,
+    damageAnimationTime: 0.1,
+    deathAnimationTime: 0,
+  };
+
+  renderScorpionEnemy(context, enemy, sprites);
+  assert.equal(drawCalls[0][0].name, "damage");
+  const damageFrame = Math.floor(
+    enemy.damageAnimationTime * SCORPION_WALK_ANIMATION.fps,
+  ) % SCORPION_WALK_ANIMATION.frameCount;
+  assert.deepEqual(drawCalls[0].slice(1, 5), [
+    (damageFrame % 4) * 672,
+    Math.floor(damageFrame / 4) * 756,
+    672,
+    756,
+  ]);
+
+  enemy.damageTime = 0;
+  enemy.dying = true;
+  enemy.fadeTime = 0.8;
+  enemy.deathAnimationTime = 0.7;
+  drawCalls.length = 0;
+  renderScorpionEnemy(context, enemy, sprites);
+  assert.equal(drawCalls[0][0].name, "explode");
+  const explodeFrame = Math.min(
+    7,
+    Math.floor(enemy.deathAnimationTime * SCORPION_WALK_ANIMATION.fps),
+  );
+  assert.deepEqual(drawCalls[0].slice(1, 5), [
+    (explodeFrame % 4) * 672,
+    Math.floor(explodeFrame / 4) * 756,
+    672,
+    756,
+  ]);
+  assert.equal(SCORPION_WALK_ANIMATION.frameCount, 8);
+  assert.deepEqual(
+    [SCORPION_WALK_ANIMATION.columns, SCORPION_WALK_ANIMATION.rows],
+    [4, 2],
+  );
+});
+
+test("Jackal and Scarab loaders use their 4x2 animation sheets", async () => {
+  const requests = [];
+  const renderer = {
+    async loadImage(url, label) {
+      requests.push({ url, label });
+      return {
+        naturalWidth: 2688,
+        naturalHeight: 1512,
+        async decode() {},
+      };
+    },
+  };
+
+  await Renderer.prototype.loadAncientEnemySprites.call(renderer);
+
+  assert.equal(requests.length, 9);
+  assert.ok(requests.some(({ url }) => url.endsWith("/Jackal/Jackal_idle_4x2.png")));
+  assert.ok(requests.some(({ url }) => url.endsWith("/Jackal/Jackal_walk_4x2.png")));
+  assert.ok(requests.some(({ url }) => url.endsWith("/Jackal/Jackal_attack_4x2.png")));
+  assert.ok(requests.some(({ url }) => url.endsWith("/Scarab/Scarab_idle_4x2.png")));
+  assert.ok(requests.some(({ url }) => url.endsWith("/Scarab/Scarab_attack_4x2.png")));
+  assert.equal(renderer.jackalSprites.idle.frameWidth, 672);
+  assert.equal(renderer.scarabSprites.idle.frameHeight, 756);
+});
+
+test("Jackal attack and Scarab idle render their matching state sheets", () => {
+  const drawCalls = [];
+  const context = {
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    drawImage: (...args) => drawCalls.push(args),
+  };
+  const makeSprites = (name) => ({
+    idle: { image: { name: `${name}-idle` }, frameWidth: 672, frameHeight: 756 },
+    walk: { image: { name: `${name}-walk` }, frameWidth: 672, frameHeight: 756 },
+    attack: { image: { name: `${name}-attack` }, frameWidth: 672, frameHeight: 756 },
+    damage: { image: { name: `${name}-damage` }, frameWidth: 672, frameHeight: 756 },
+    explode: { image: { name: `${name}-explode` }, frameWidth: 672, frameHeight: 756 },
+  });
+  const enemy = {
+    enemyType: "Jackal",
+    x: 100,
+    y: 200,
+    width: 120,
+    height: 86,
+    direction: 1,
+    state: "attack",
+    animationTime: 0.1,
+    damageTime: 0,
+  };
+
+  renderJackalEnemy(context, enemy, makeSprites("Jackal"));
+  assert.equal(drawCalls[0][0].name, "Jackal-attack");
+
+  enemy.enemyType = "Scarab";
+  enemy.state = "chase";
+  enemy.animationTime = 0.2;
+  drawCalls.length = 0;
+  renderScarabEnemy(context, enemy, makeSprites("Scarab"));
+  assert.equal(drawCalls[0][0].name, "Scarab-idle");
 });

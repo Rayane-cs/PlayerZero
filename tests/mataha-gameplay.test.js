@@ -13,8 +13,14 @@ import {
   getCollisionShapeCenter,
   getPlayerSwordCollisionShape,
 } from "../src/engine/CombatHitboxes.js";
+import { getScorpionCollisionShape } from "../src/engine/enemies/scorpion.js";
 import { PLAYER_ANIMATIONS } from "../src/player-animations.js";
 import { TiledMapLoader } from "../src/engine/TiledMapLoader.js";
+import {
+  createMatahaSecretTaskProgress,
+  isMatahaSecretTaskComplete,
+  recordMatahaSecretTaskDefeat,
+} from "../src/engine/world-task-progress.js";
 import {
   createDynamicPlatforms,
   updateDynamicPlatforms,
@@ -36,6 +42,23 @@ function createScorpionSpawn(overrides = {}) {
       damage: 1,
     },
     ...overrides,
+  };
+}
+
+function createAncientSpawn(enemyType) {
+  return {
+    id: enemyType === "Jackal" ? 10 : 11,
+    name: enemyType,
+    type: `${enemyType}Spawn`,
+    x: 100,
+    y: 100,
+    width: 100,
+    height: 64,
+    properties: {
+      enemyType,
+      health: 2,
+      damage: 1,
+    },
   };
 }
 
@@ -123,6 +146,207 @@ test("Tiled breakable objects start with three health", async () => {
   }
 });
 
+test("Tiled Scarab fields trigger Scarab AI without becoming solid collision", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 20,
+    height: 20,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        properties: { room: 1 },
+        objects: [
+          { id: 1, name: "PlayerSpawn", type: "PlayerSpawn", x: 0, y: 0 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "EnemySpawns",
+        objects: [
+          {
+            id: 2,
+            name: "Scarab",
+            type: "ScarabSpawn",
+            x: 100,
+            y: 100,
+            width: 80,
+            height: 60,
+            properties: { fieldID: 4 },
+          },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "Collision",
+        objects: [
+          { id: 3, name: "Ground", type: "Platform", x: 0, y: 300, width: 500, height: 32 },
+          {
+            id: 4,
+            name: "scarab_field",
+            type: "scarab_field",
+            ellipse: true,
+            x: 50,
+            y: 50,
+            width: 300,
+            height: 200,
+          },
+          {
+            id: 5,
+            name: "scarab_field",
+            type: "scarab_field",
+            x: 120,
+            y: 110,
+            width: 50,
+            height: 50,
+          },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const map = await new TiledMapLoader().load("/room-1.json");
+    const [spawn] = map.enemySpawns;
+    assert.equal(spawn.properties.enemyType, "Scarab");
+    assert.equal(spawn.scarabField.name, "scarab_field");
+    assert.equal(spawn.scarabField.id, 4);
+    assert.equal(map.collisionRects.some((rect) => rect.id === 4), false);
+    assert.equal(map.collisionRects.some((rect) => rect.id === 5), false);
+
+    const [scarab] = createMatahaEncounters([spawn]);
+    const player = { x: 500, y: scarab.y, width: 50, height: 60 };
+    updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
+    assert.equal(scarab.state, "idle");
+
+    player.x = 260;
+    updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
+    assert.equal(scarab.state, "chase");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("Tiled secret-room trigger and enemy markers load the task roster", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 20,
+    height: 20,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        properties: { room: 1 },
+        objects: [
+          { id: 1, name: "PlayerSpawn", type: "PlayerSpawn", x: 0, y: 0 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "secret room",
+        objects: [
+          { id: 2, type: "scorpions-spawn", point: true, x: 100, y: 200 },
+          { id: 3, type: "scorpions-spawn", point: true, x: 200, y: 200 },
+          { id: 4, type: "scorpions-spawn", point: true, x: 300, y: 200 },
+          { id: 5, type: "scarab-spawn", point: true, x: 400, y: 200 },
+          { id: 6, type: "scarab-spawn", point: true, x: 500, y: 200 },
+          { id: 7, type: "jackal-spawn", point: true, x: 600, y: 200 },
+          {
+            id: 8,
+            name: "entrence",
+            type: "entrence",
+            x: 20,
+            y: 40,
+            width: 180,
+            height: 300,
+          },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "Collision",
+        objects: [
+          {
+            id: 9,
+            name: "scarab_field",
+            type: "scarab_field",
+            x: 350,
+            y: 100,
+            width: 500,
+            height: 200,
+          },
+          { id: 10, name: "floor", type: "Ground", x: 0, y: 400, width: 900, height: 32 },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const map = await new TiledMapLoader().load("/room-1.json");
+    assert.deepEqual(
+      map.enemySpawns.map((spawn) => spawn.properties.enemyType),
+      ["Scorpion", "Scorpion", "Scorpion", "Scarab", "Scarab", "Jackal"],
+    );
+    assert.ok(map.enemySpawns.every((spawn) => spawn.properties.objectiveEnemy));
+    assert.equal(map.enemySpawns[3].scarabField, undefined);
+    assert.deepEqual(
+      { x: map.taskTrigger.x, y: map.taskTrigger.y, width: map.taskTrigger.width, height: map.taskTrigger.height },
+      { x: 20, y: 40, width: 180, height: 300 },
+    );
+    assert.equal(map.collisionRects.some((shape) => shape.id === 8), false);
+    assert.equal(map.collisionRects.some((shape) => shape.id === 9), false);
+
+    const enemies = createMatahaEncounters(map.enemySpawns);
+    assert.deepEqual(
+      enemies.map((enemy) => enemy.maxHealth),
+      [2, 2, 2, 3, 3, 5],
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("Mataha secret task progress counts each required enemy type and caps at target", () => {
+  const progress = createMatahaSecretTaskProgress();
+  assert.equal(isMatahaSecretTaskComplete(progress), false);
+  for (let index = 0; index < 5; index += 1) {
+    recordMatahaSecretTaskDefeat(progress, "Scorpion");
+  }
+  recordMatahaSecretTaskDefeat(progress, "Scarab");
+  recordMatahaSecretTaskDefeat(progress, "Scarab");
+  recordMatahaSecretTaskDefeat(progress, "Jackal");
+  assert.deepEqual(progress, { scorpion: 3, scarab: 2, jackal: 1 });
+  assert.equal(isMatahaSecretTaskComplete(progress), true);
+  assert.equal(recordMatahaSecretTaskDefeat(progress, "Jackal"), false);
+  assert.equal(recordMatahaSecretTaskDefeat(progress, "Guardian"), false);
+});
+
 test("breakable walls take one health per attack and mark the last hit for destruction", () => {
   const player = {
     x: 100,
@@ -185,6 +409,51 @@ test("scorpion chases inside its view range and gives up beyond its leash", () =
   assert.equal(enemy.x, chaseX);
 });
 
+test("scorpion collision outline follows its silhouette and mirrors with facing", () => {
+  const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
+  const rightFacingShape = getScorpionCollisionShape(enemy);
+
+  assert.equal(rightFacingShape.points.length, 13);
+  assert.equal(rightFacingShape.points[0].x, enemy.x + enemy.width * 0.02);
+  assert.equal(rightFacingShape.points[0].y, enemy.y + enemy.height * 0.7);
+
+  enemy.direction = -1;
+  const leftFacingShape = getScorpionCollisionShape(enemy);
+  assert.equal(leftFacingShape.points[0].x, enemy.x + enemy.width * 0.98);
+  assert.equal(leftFacingShape.points[0].y, rightFacingShape.points[0].y);
+});
+
+test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
+  const floor = { x: 0, y: 400, width: 2400, height: 100, type: "Ground" };
+  const enemies = createMatahaEncounters(
+    ["Scorpion", "Jackal", "Scarab", "Guardian"].map(
+      (enemyType, index) => ({
+        ...createScorpionSpawn(),
+        id: index + 1,
+        x: 100 + index * 400,
+        y: 100,
+        width: 100,
+        height: 64,
+        properties: { enemyType, health: 2, damage: 1 },
+      }),
+    ),
+  );
+
+  updateMatahaEncounters(
+    enemies,
+    { x: 3000, y: 0, width: 60, height: 100 },
+    0.5,
+    [floor],
+  );
+
+  for (const enemy of enemies) {
+    const footY = enemy.y + enemy.height * (enemy.groundContactRatio ?? 1);
+    assert.equal(enemy.grounded, true, enemy.enemyType);
+    assert.ok(Math.abs(footY - floor.y) < 1e-6, enemy.enemyType);
+    assert.equal(enemy.fallVelocityY, 0, enemy.enemyType);
+  }
+});
+
 test("scorpion repeats its lunge attack until the player leaves its leash", () => {
   const [enemy] = createMatahaEncounters([createScorpionSpawn()]);
   const player = {
@@ -234,6 +503,32 @@ test("scorpion repeats its lunge attack until the player leaves its leash", () =
   assert.equal(applyEncounterContactDamage(player, [enemy], 5000), 0);
 });
 
+test("Jackal and Scarab use the ancient enemy encounter states", () => {
+  for (const enemyType of ["Jackal", "Scarab"]) {
+    const [enemy] = createMatahaEncounters([createAncientSpawn(enemyType)]);
+    const player = {
+      x: 170,
+      y: enemy.y,
+      width: 60,
+      height: 60,
+      damageTime: 0,
+      invulnerabilityTime: 0,
+      hits: 0,
+      takeDamage(damage) {
+        this.hits += damage;
+        return damage;
+      },
+    };
+
+    updateMatahaEncounters([enemy], player, 0.01);
+    assert.equal(enemy.enemyType, enemyType);
+    assert.equal(enemy.state, "attack");
+    updateMatahaEncounters([enemy], player, 0.32);
+    assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
+    assert.equal(player.hits, 1);
+  }
+});
+
 test("player attacks reduce enemy health and remove defeated enemies", () => {
   const player = {
     x: 100,
@@ -263,10 +558,18 @@ test("player attacks reduce enemy health and remove defeated enemies", () => {
   enemy.state = "recover";
 
   const hitPositions = [];
+  let defeats = 0;
   assert.equal(
-    resolveMatahaAttacks(player, [enemy], undefined, (position) => {
-      hitPositions.push(position);
-    }),
+    resolveMatahaAttacks(
+      player,
+      [enemy],
+      () => {
+        defeats += 1;
+      },
+      (position) => {
+        hitPositions.push(position);
+      },
+    ),
     1,
   );
   assert.deepEqual(hitPositions, [getCollisionShapeCenter(enemy)]);
@@ -280,9 +583,12 @@ test("player attacks reduce enemy health and remove defeated enemies", () => {
   assert.equal(hitPositions.length, 1);
 
   player.attackId = 2;
-  assert.equal(resolveMatahaAttacks(player, [enemy]), 1);
+  assert.equal(resolveMatahaAttacks(player, [enemy], () => {
+    defeats += 1;
+  }), 1);
   assert.equal(enemy.health, 0);
   assert.equal(enemy.dying, true);
+  assert.equal(defeats, 1);
 
   updateMatahaEncounters([enemy], player, 1);
   assert.equal(enemy.active, false);

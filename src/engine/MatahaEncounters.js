@@ -6,9 +6,29 @@ import {
 import {
   createScorpionEnemy,
   getScorpionAttackCollisionShape,
+  getScorpionCollisionShape,
+  SCORPION_DEATH_DURATION,
   updateScorpionEnemy,
 } from "./enemies/scorpion.js";
+import { ANCIENT_ENEMY_DEATH_DURATION } from "./enemies/ancient-enemy.js";
+import {
+  createJackalEnemy,
+  getJackalAttackCollisionShape,
+  updateJackalEnemy,
+} from "./enemies/jackal.js";
+import {
+  createScarabEnemy,
+  getScarabAttackCollisionShape,
+  updateScarabEnemy,
+} from "./enemies/scarab.js";
+import { updateEnemyGrounding } from "./enemies/enemy-grounding.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
+
+const DEFAULT_ENEMY_HEALTH = Object.freeze({
+  Scorpion: 2,
+  Scarab: 3,
+  Jackal: 5,
+});
 
 function numberProperty(object, name, fallback) {
   const value = Number(object.properties[name]);
@@ -22,12 +42,20 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
       return !encounterId || !defeatedEncounterIds.has(encounterId);
     })
     .map((spawn) => {
+      const health = Math.max(
+        1,
+        numberProperty(
+          spawn,
+          "health",
+          DEFAULT_ENEMY_HEALTH[spawn.properties.enemyType] || 1,
+        ),
+      );
       const enemy = {
         ...spawn,
         enemyType: spawn.properties.enemyType,
         damage: numberProperty(spawn, "damage", 1),
-        health: Math.max(1, numberProperty(spawn, "health", 1)),
-        maxHealth: Math.max(1, numberProperty(spawn, "health", 1)),
+        health,
+        maxHealth: health,
         direction: 1,
         patrolLeft: numberProperty(spawn, "patrolLeft", spawn.x),
         patrolRight: numberProperty(spawn, "patrolRight", spawn.x + spawn.width),
@@ -37,19 +65,35 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
         stateTime: 0,
         nextDamageTime: 0,
         lastHitAttackId: -1,
+        fallVelocityY: 0,
+        grounded: false,
         active: true,
       };
       if (enemy.enemyType === "Scorpion") return createScorpionEnemy(enemy);
+      if (enemy.enemyType === "Jackal") return createJackalEnemy(enemy);
+      if (enemy.enemyType === "Scarab") return createScarabEnemy(enemy);
       return enemy;
     });
 }
 
-export function updateMatahaEncounters(enemies, player, deltaSeconds) {
+export function updateMatahaEncounters(
+  enemies,
+  player,
+  deltaSeconds,
+  collisionRects = [],
+) {
   for (const enemy of enemies) {
     if (!enemy.active) continue;
 
     if (enemy.dying) {
       enemy.fadeTime = Math.max(0, enemy.fadeTime - deltaSeconds);
+      if (enemy.enemyType === "Scorpion") {
+        enemy.deathAnimationTime =
+          (enemy.deathAnimationTime || 0) + deltaSeconds;
+      } else if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
+        enemy.deathAnimationTime =
+          (enemy.deathAnimationTime || 0) + deltaSeconds;
+      }
       if (enemy.fadeTime === 0) {
         enemy.active = false;
       }
@@ -60,12 +104,16 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
       enemy.damageTime = Math.max(0, enemy.damageTime - deltaSeconds);
     }
 
+    updateEnemyGrounding(enemy, collisionRects, deltaSeconds);
+
     if (enemy.knockbackTime > 0) {
       const step = Math.min(deltaSeconds, enemy.knockbackTime);
       const minimumX =
-        enemy.enemyType === "Scorpion" ? enemy.patrolLeft : enemy.arenaLeft;
+        ["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
+          ? enemy.patrolLeft
+          : enemy.arenaLeft;
       const maximumX =
-        (enemy.enemyType === "Scorpion"
+        (["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
           ? enemy.patrolRight
           : enemy.arenaRight) - enemy.width;
       enemy.x = Math.max(
@@ -81,6 +129,14 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
 
     if (enemy.enemyType === "Scorpion") {
       updateScorpionEnemy(enemy, player, deltaSeconds);
+      continue;
+    }
+    if (enemy.enemyType === "Jackal") {
+      updateJackalEnemy(enemy, player, deltaSeconds);
+      continue;
+    }
+    if (enemy.enemyType === "Scarab") {
+      updateScarabEnemy(enemy, player, deltaSeconds);
       continue;
     }
 
@@ -164,7 +220,13 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
       continue;
     }
 
-    const collisionShape = hitboxesOverlap(attack, enemy) ? enemy : null;
+    const enemyCollisionShape =
+      enemy.enemyType === "Scorpion"
+        ? getScorpionCollisionShape(enemy)
+        : enemy;
+    const collisionShape = hitboxesOverlap(attack, enemyCollisionShape)
+      ? enemyCollisionShape
+      : null;
     if (!collisionShape) continue;
 
     enemy.lastHitAttackId = player.attackId;
@@ -172,6 +234,13 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
     enemy.health = Math.max(0, enemy.health - 1);
     player.applyAttackRecoil?.();
     enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
+    if (enemy.enemyType === "Scorpion") {
+      enemy.damageTime = 0.4;
+      enemy.damageAnimationTime = 0;
+    } else if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
+      enemy.damageTime = 0.4;
+      enemy.damageAnimationTime = 0;
+    }
     if (enemy.health > 0) applyEnemyHitKnockback(enemy, player);
     hits += 1;
     if (player.animation === "downAttack") {
@@ -179,7 +248,20 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
     }
     if (enemy.health === 0) {
       enemy.dying = true;
-      enemy.fadeTime = ENEMY_FADE_DURATION;
+      enemy.fadeTime =
+        enemy.enemyType === "Scorpion"
+          ? SCORPION_DEATH_DURATION
+          : enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab"
+            ? ANCIENT_ENEMY_DEATH_DURATION
+            : ENEMY_FADE_DURATION;
+      if (
+        enemy.enemyType === "Scorpion" ||
+        enemy.enemyType === "Jackal" ||
+        enemy.enemyType === "Scarab"
+      ) {
+        enemy.deathAnimationTime = 0;
+      }
+      onDefeat?.(enemy);
     }
   }
 
@@ -198,6 +280,25 @@ export function applyEncounterContactDamage(player, enemies, time) {
         player.invulnerabilityTime > 0 ||
         time < enemy.nextDamageTime ||
         !hitboxesOverlap(player, getScorpionAttackCollisionShape(enemy))
+      ) {
+        continue;
+      }
+      enemy.nextDamageTime = time + 900;
+      const knockbackX =
+        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+      return player.takeDamage(enemy.damage, knockbackX, -200);
+    }
+    if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
+      const attackShape = enemy.enemyType === "Jackal"
+        ? getJackalAttackCollisionShape(enemy)
+        : getScarabAttackCollisionShape(enemy);
+      if (!enemy.attackHitPending) continue;
+      enemy.attackHitPending = false;
+      if (
+        player.damageTime > 0 ||
+        player.invulnerabilityTime > 0 ||
+        time < enemy.nextDamageTime ||
+        !hitboxesOverlap(player, attackShape)
       ) {
         continue;
       }

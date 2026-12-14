@@ -22,6 +22,9 @@ export function renderGuardianEnemy(context, enemy, sprite) {
     if (enemy.dying && enemy.fadeTime > 0) {
       context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;
     }
+    if (enemy.damageTime > 0) {
+      context.filter = "brightness(0) invert(1)";
+    }
     context.drawImage(sprite, -enemy.width / 2, 0, enemy.width, enemy.height);
     context.restore();
   } else {
@@ -29,7 +32,14 @@ export function renderGuardianEnemy(context, enemy, sprite) {
     if (enemy.dying && enemy.fadeTime > 0) {
       context.globalAlpha = enemy.fadeTime / ENEMY_FADE_DURATION;
     }
+    if (enemy.damageTime > 0) {
+      context.save();
+      context.filter = "brightness(0) invert(1)";
+    }
     context.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+    if (enemy.damageTime > 0) {
+      context.restore();
+    }
   }
 
   context.strokeStyle = "#f0d99b";
