@@ -1,12 +1,10 @@
 #character-select-screen {
-  --gold: #d7b66b;
-  --gold-bright: #f0d99b;
-  --teal: #86aaa1;
-  --text: #f5f0e2;
-  --muted: #b8b2a2;
+  --accent: #fffafa;
+  --text: #fffafa;
+  --muted: #c4bdab;
   --surface: rgba(15, 15, 18, 0.76);
   --surface-raised: rgba(15, 15, 18, 0.38);
-  --line: rgba(215, 182, 107, 0.2);
+  --line: rgba(255, 250, 250, 0.2);
   --curve: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   z-index: 20;
@@ -14,8 +12,8 @@
   overflow: auto;
   color: var(--text);
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(35, 67, 63, 0.2), transparent 58%),
-    radial-gradient(ellipse at 50% 100%, rgba(215, 182, 107, 0.045), transparent 55%),
+    radial-gradient(ellipse at 50% 42%, rgba(255, 250, 250, 0.08), transparent 58%),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 250, 250, 0.045), transparent 55%),
     linear-gradient(145deg, rgba(16, 20, 22, 0.28), rgba(9, 11, 13, 0.42) 72%),
     url("../src/scenes/studio/character_studio.png") center / cover no-repeat;
   font-family: "Mideltank", Georgia, serif;
@@ -46,7 +44,7 @@
 
 #character-select-screen .studio-title {
   margin: 0;
-  color: var(--gold-bright);
+  color: var(--accent);
   font-size: clamp(20px, 2.4vw, 36px);
   font-weight: 400;
   letter-spacing: 0.18em;
@@ -132,7 +130,7 @@
 
 #character-select-screen .studio-eyebrow {
   margin: 0;
-  color: var(--gold);
+  color: var(--accent);
   font-size: 13px;
   line-height: 20px;
   letter-spacing: 0.16em;
@@ -182,7 +180,7 @@
   min-height: 46px;
   padding: 8px 2px;
   border: 0;
-  border-bottom: 1px solid rgba(215, 182, 107, 0.32);
+  border-bottom: 1px solid rgba(255, 250, 250, 0.32);
   border-radius: 0;
   color: var(--text);
   background: rgba(5, 8, 9, 0.22);
@@ -193,8 +191,8 @@
 
 #character-select-screen #character-name:focus-visible {
   outline: none;
-  border-bottom-color: var(--gold-bright);
-  box-shadow: 0 2px 0 rgba(240, 217, 155, 0.28);
+  border-bottom-color: var(--accent);
+  box-shadow: 0 2px 0 rgba(255, 250, 250, 0.28);
 }
 
 #character-select-screen .studio-hint {
@@ -237,7 +235,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  color: var(--teal);
+  color: var(--accent);
   white-space: nowrap;
 }
 
@@ -259,7 +257,7 @@
   border: 0;
   border-radius: 12px;
   background:
-    radial-gradient(ellipse at 50% 58%, rgba(35, 67, 63, 0.14), transparent 58%),
+    radial-gradient(ellipse at 50% 58%, rgba(255, 250, 250, 0.08), transparent 58%),
     rgba(5, 8, 9, 0.38);
   box-shadow: inset 0 0 52px rgba(0, 0, 0, 0.2);
 }
@@ -290,13 +288,13 @@
 }
 
 #character-select-screen .coming-soon-card > span {
-  color: var(--gold);
+  color: var(--accent);
   font-size: 13px;
   letter-spacing: 0.16em;
 }
 
 #character-select-screen .coming-soon-card strong {
-  color: var(--gold-bright);
+  color: var(--accent);
   font-size: 30px;
   font-weight: 400;
   line-height: 1.25;
@@ -339,7 +337,7 @@
 }
 
 #character-select-screen .locked-slot-panel > span {
-  color: var(--gold);
+  color: var(--accent);
   font-size: 24px;
 }
 
@@ -354,7 +352,7 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  border: 1px solid rgba(215, 182, 107, 0.13);
+  border: 1px solid rgba(255, 250, 250, 0.13);
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -429,8 +427,8 @@
 
 #character-select-screen .animation-button[aria-pressed="true"],
 #character-select-screen .category-button[aria-pressed="true"] {
-  color: var(--gold-bright);
-  text-shadow: 0 0 12px rgba(240, 217, 155, 0.3);
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(255, 250, 250, 0.3);
 }
 
 #character-select-screen .animation-button:hover:not(:disabled),
@@ -438,8 +436,8 @@
 #character-select-screen .palette-option:hover,
 #character-select-screen .studio-button:hover,
 #character-select-screen .icon-button:hover {
-  color: var(--gold-bright);
-  text-shadow: 0 0 12px rgba(240, 217, 155, 0.3);
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(255, 250, 250, 0.3);
 }
 
 #character-select-screen .animation-button[aria-pressed="true"]::after {
@@ -448,7 +446,7 @@
   left: calc(50% - 9px);
   width: 18px;
   height: 1px;
-  background: var(--gold);
+  background: var(--accent);
   content: "";
 }
 
@@ -475,7 +473,7 @@
 #character-select-screen .lock-badge {
   display: inline-flex;
   align-items: center;
-  color: var(--teal);
+  color: var(--accent);
   font-size: 10px;
   line-height: 14px;
   letter-spacing: 0.15em;
@@ -544,7 +542,7 @@
   gap: 12px;
   min-height: 42px;
   padding: 9px 2px;
-  border-bottom: 1px solid rgba(215, 182, 107, 0.13);
+  border-bottom: 1px solid rgba(255, 250, 250, 0.13);
   color: var(--muted);
   font-size: 15px;
   line-height: 22px;
@@ -555,7 +553,7 @@
 
 #character-select-screen .category-button::before {
   width: 18px;
-  color: var(--gold);
+  color: var(--accent);
   content: "";
 }
 
@@ -564,7 +562,7 @@
 }
 
 #character-select-screen .category-count {
-  color: var(--teal);
+  color: var(--accent);
   font-size: 12px;
   letter-spacing: 0.08em;
 }
@@ -578,7 +576,7 @@
 
 #character-select-screen .item-panel h3 {
   margin: 0 0 8px;
-  color: var(--gold-bright);
+  color: var(--accent);
   font-size: 18px;
   line-height: 26px;
   font-weight: 400;
@@ -607,12 +605,12 @@
   gap: 10px;
   min-height: 56px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(215, 182, 107, 0.12);
+  border-bottom: 1px solid rgba(255, 250, 250, 0.12);
   text-align: left;
 }
 
 #character-select-screen .palette-option.is-selected {
-  color: var(--gold-bright);
+  color: var(--accent);
 }
 
 #character-select-screen .palette-swatch {
@@ -645,7 +643,7 @@
 }
 
 #character-select-screen .palette-price {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -666,7 +664,7 @@
 #character-select-screen .studio-button {
   min-height: 40px;
   padding: 8px 10px;
-  color: var(--gold);
+  color: var(--accent);
   font-size: 15px;
   line-height: 20px;
   letter-spacing: 0.1em;
@@ -676,7 +674,7 @@
 #character-select-screen .icon-button {
   width: 40px;
   height: 40px;
-  color: var(--gold);
+  color: var(--accent);
   font-size: 34px;
   line-height: 1;
 }
@@ -687,8 +685,8 @@
 
 #character-select-screen button:focus-visible {
   outline: none;
-  color: var(--gold-bright);
-  text-shadow: 0 0 14px rgba(240, 217, 155, 0.4);
+  color: var(--accent);
+  text-shadow: 0 0 14px rgba(255, 250, 250, 0.4);
 }
 
 #character-select-screen .studio-footer {
@@ -704,14 +702,14 @@
 #character-select-screen .studio-button-primary {
   min-height: 48px;
   padding: 10px 24px;
-  color: var(--gold-bright);
+  color: var(--accent);
   font-size: clamp(17px, 1.5vw, 21px);
   letter-spacing: 0.16em;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 
 #character-select-screen .studio-button-primary:hover {
-  text-shadow: 0 0 16px rgba(240, 217, 155, 0.46), 0 2px 10px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 0 16px rgba(255, 250, 250, 0.46), 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 
 #character-select-screen .studio-button:disabled {
