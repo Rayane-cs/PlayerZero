@@ -643,7 +643,7 @@
                  "name":"",
                  "properties":
                     {
-                     "collision":311,
+                     "collision":331,
                      "first_x":6704,
                      "first_y":546,
                      "last_x":8204,
@@ -790,7 +790,7 @@
                  "visible":true,
                  "width":0,
                  "x":8038,
-                 "y":-483
+                 "y":1396
                 }, 
                 {
                  "height":0,
@@ -802,7 +802,7 @@
                  "visible":true,
                  "width":0,
                  "x":9971,
-                 "y":-459
+                 "y":1396
                 }, 
                 {
                  "height":0,
@@ -827,7 +827,7 @@
                  "width":0,
                  "x":7030,
                  "y":364
-                },
+                }, 
                 {
                  "height":0,
                  "id":347,
@@ -839,7 +839,7 @@
                  "width":0,
                  "x":7280,
                  "y":364
-                },
+                }, 
                 {
                  "height":420,
                  "id":345,

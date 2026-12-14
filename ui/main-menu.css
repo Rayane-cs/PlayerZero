@@ -502,7 +502,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: clamp(28px, 5vh, 56px) clamp(24px, 5vw, 72px) 28px;
-  background: #131209 url("../src/scenes/main-menu/settings.png") center / cover no-repeat;
+  background: transparent;
   animation: options-reveal 110ms var(--curve) both;
 }
 
@@ -957,12 +957,218 @@
   transition: opacity 100ms var(--curve);
 }
 
-#player-zero-menu .quit-screen {
-  background: #131209 url("../src/scenes/main-menu/quit.png") center / cover no-repeat;
+#player-zero-menu .mode-selection-screen,
+#player-zero-menu .survival-world-screen {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: clamp(20px, 4vh, 40px);
+  isolation: isolate;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--curve),
+    transform 220ms var(--curve);
+  transform: translateY(10px);
 }
 
-#player-zero-menu .load-screen {
-  background: #131209 url("../src/scenes/main-menu/load_game.png") center / cover no-repeat;
+#player-zero-menu .mode-selection-screen::before,
+#player-zero-menu .survival-world-screen::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  content: "";
+  pointer-events: none;
+}
+
+#player-zero-menu .mode-selection-screen > *,
+#player-zero-menu .survival-world-screen > * {
+  position: relative;
+  z-index: 1;
+}
+
+#player-zero-menu .mode-selection-screen.is-active,
+#player-zero-menu .survival-world-screen.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+#player-zero-menu .mode-selection-screen.is-leaving,
+#player-zero-menu .survival-world-screen.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+
+#player-zero-menu .mode-selection-content,
+#player-zero-menu .survival-world-content {
+  width: min(820px, 100%);
+  text-align: center;
+}
+
+#player-zero-menu .mode-selection-content h1,
+#player-zero-menu .survival-world-content h1 {
+  margin: 0;
+  color: var(--gold-bright);
+  font-family: "Mideltank", Georgia, serif;
+  font-size: clamp(34px, 6vw, 58px);
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+#player-zero-menu .mode-selection-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(460px, 90%);
+  margin: 14px auto 28px;
+  color: var(--gold-bright);
+}
+
+#player-zero-menu .mode-selection-divider span {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+
+#player-zero-menu .mode-selection-divider span:last-child {
+  transform: scaleX(-1);
+}
+
+#player-zero-menu .mode-selection-options {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+#player-zero-menu .mode-selection-options .menu-button {
+  margin-left: 0;
+  text-align: center;
+}
+
+#player-zero-menu .mode-selection-back {
+  margin-top: 18px;
+  padding: 10px 24px;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+}
+
+#player-zero-menu .mode-selection-back:hover,
+#player-zero-menu .mode-selection-back:focus-visible {
+  color: var(--gold-bright);
+}
+
+#player-zero-menu .survival-world-content > p {
+  margin: 8px 0 18px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+#player-zero-menu .survival-world-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 8px 24px;
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+
+#player-zero-menu .survival-world-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+  padding: 8px 32px;
+  border: 0;
+  color: var(--world-accent);
+  background: transparent;
+  font-family: "Mideltank", Georgia, serif;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+  transition:
+    color 180ms var(--curve),
+    text-shadow 180ms var(--curve),
+    transform 180ms var(--curve);
+}
+
+#player-zero-menu .survival-world-card[data-world="1"] { --world-accent: #d7b66b; }
+#player-zero-menu .survival-world-card[data-world="2"] { --world-accent: #e68aa8; }
+#player-zero-menu .survival-world-card[data-world="3"] { --world-accent: #e7895d; }
+#player-zero-menu .survival-world-card[data-world="4"] { --world-accent: #92b876; }
+#player-zero-menu .survival-world-card[data-world="5"] { --world-accent: #66c7b8; }
+#player-zero-menu .survival-world-card[data-world="6"] { --world-accent: #9db6d0; }
+#player-zero-menu .survival-world-card[data-world="7"] { --world-accent: #b39ae8; }
+
+#player-zero-menu .survival-world-card:last-child {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: center;
+  width: 50%;
+}
+
+#player-zero-menu .survival-world-card:not(:disabled):hover,
+#player-zero-menu .survival-world-card:not(:disabled):focus-visible {
+  color: var(--world-accent);
+  text-shadow:
+    0 0 12px color-mix(in srgb, var(--world-accent), transparent 50%),
+    0 2px 8px rgba(0, 0, 0, 0.8);
+  transform: translateY(-2px);
+}
+
+#player-zero-menu .survival-world-card:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+#player-zero-menu .survival-world-card:hover .menu-flourish,
+#player-zero-menu .survival-world-card:focus-visible .menu-flourish {
+  opacity: 1;
+}
+
+#player-zero-menu .survival-world-card:hover .menu-flourish-left,
+#player-zero-menu .survival-world-card:focus-visible .menu-flourish-left {
+  transform: translate(0, -50%);
+}
+
+#player-zero-menu .survival-world-card:hover .menu-flourish-right,
+#player-zero-menu .survival-world-card:focus-visible .menu-flourish-right {
+  transform: translate(0, -50%) scaleX(-1);
+}
+
+#player-zero-menu .survival-world-number,
+#player-zero-menu .survival-world-status {
+  color: var(--world-accent);
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+}
+
+#player-zero-menu .survival-world-name {
+  max-width: 100%;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 #player-zero-menu .quit-screen.is-active,
@@ -1496,6 +1702,22 @@
 
   #player-zero-menu .options-screen {
     padding: 24px 18px 18px;
+  }
+
+  #player-zero-menu .survival-world-list {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  #player-zero-menu .survival-world-card {
+    min-height: 76px;
+  }
+
+  #player-zero-menu .survival-world-card:last-child {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
   }
 
   #player-zero-menu .options-footer {

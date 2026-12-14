@@ -34,12 +34,12 @@ if (params.has("play")) {
   );
 } else if (params.has("menu")) {
   createMainMenu({
-    onStartGame: ({ soundEffects }) => {
+    onStartGame: ({ mode }) => {
       const query = new URLSearchParams({
         play: "",
         character: getCharacter().id,
         name: "Player",
-        scene: TUTORIAL_SCENE,
+        scene: mode === "survival" ? "SurvivalWorld1Scene" : TUTORIAL_SCENE,
       });
       window.location.assign(`./?${query}`);
     },
@@ -48,12 +48,12 @@ if (params.has("play")) {
   createPreScene({
     onComplete: () =>
       createMainMenu({
-        onStartGame: ({ soundEffects }) => {
+        onStartGame: ({ mode }) => {
           const query = new URLSearchParams({
             play: "",
             character: getCharacter().id,
             name: "Player",
-            scene: TUTORIAL_SCENE,
+            scene: mode === "survival" ? "SurvivalWorld1Scene" : TUTORIAL_SCENE,
           });
           window.location.assign(`./?${query}`);
         },

@@ -13,6 +13,8 @@ export const ANCIENT_ENEMY_DEATH_DURATION =
 const ANCIENT_ENEMY_FRAME_HEIGHT = 1512 / ANCIENT_ENEMY_ANIMATION.rows;
 const JACKAL_GROUND_CONTACT_RATIO = 744 / ANCIENT_ENEMY_FRAME_HEIGHT;
 const SCARAB_GROUND_CONTACT_RATIO = 661 / ANCIENT_ENEMY_FRAME_HEIGHT;
+const JACKAL_SIZE_MULTIPLIER = 5.5;
+const SCARAB_SIZE_MULTIPLIER = 2.5;
 const ATTACK_DURATION = 0.5;
 const ATTACK_COOLDOWN = 0.35;
 const ATTACK_HIT_TIME = 0.32;
@@ -20,7 +22,12 @@ const ATTACK_LUNGE_SPEED = 180;
 
 export function createAncientEnemy(enemy, enemyType) {
   const baseWidth = enemy.width > 0 ? enemy.width : 120;
-  const width = Math.round(baseWidth * 1.2);
+  const width = Math.round(
+    baseWidth *
+      (enemyType === "Scarab"
+        ? SCARAB_SIZE_MULTIPLIER
+        : JACKAL_SIZE_MULTIPLIER),
+  );
   const height = Math.round(width * 0.72);
   const baseLeft = Number.isFinite(enemy.patrolLeft) ? enemy.patrolLeft : enemy.x;
   const baseRight = Number.isFinite(enemy.patrolRight)

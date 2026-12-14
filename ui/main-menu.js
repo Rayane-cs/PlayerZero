@@ -190,6 +190,83 @@ export function createMainMenu({ onStartGame }) {
       </footer>
       <p class="menu-error" role="alert" hidden></p>
     </main>
+    <main class="mode-selection-screen" aria-labelledby="mode-selection-title" hidden>
+      <section class="mode-selection-content">
+        <h1 id="mode-selection-title">CHOOSE YOUR PATH</h1>
+        <div class="mode-selection-divider" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <nav class="mode-selection-options" aria-label="Game modes">
+          <button class="menu-button" type="button" data-action="story-mode">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            STORY MODE
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="menu-button" type="button" data-action="survival-mode">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            SURVIVAL MODE
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="mode-selection-back" type="button" data-action="mode-back">BACK</button>
+        </nav>
+      </section>
+    </main>
+    <main class="survival-world-screen" aria-labelledby="survival-world-title" hidden>
+      <section class="survival-world-content">
+        <h1 id="survival-world-title">SURVIVAL MODE</h1>
+        <p>Choose a world</p>
+        <nav class="survival-world-list" aria-label="Survival worlds">
+          <button class="survival-world-card" type="button" data-action="survival-world" data-world="1">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 01</span>
+            <span class="survival-world-name">MATAHA</span>
+            <span class="survival-world-status">AVAILABLE</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="2" disabled aria-label="World 2, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 02</span>
+            <span class="survival-world-name">ROSE CITY</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="3" disabled aria-label="World 3, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 03</span>
+            <span class="survival-world-name">DRAGON'S WALL</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="4" disabled aria-label="World 4, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 04</span>
+            <span class="survival-world-name">GARDEN OF HAMMA</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="5" disabled aria-label="World 5, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 05</span>
+            <span class="survival-world-name">PALACE OF A THOUSAND ARCHES</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="6" disabled aria-label="World 6, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 06</span>
+            <span class="survival-world-name">MARBLE KINGDOM</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+          <button class="survival-world-card" type="button" data-world="7" disabled aria-label="World 7, locked">
+            <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+            <span class="survival-world-number">WORLD 07</span>
+            <span class="survival-world-name">FORGOTTEN EMPIRE</span>
+            <span class="survival-world-status">LOCKED</span>
+            <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+          </button>
+        </nav>
+        <button class="mode-selection-back" type="button" data-action="worlds-back">BACK</button>
+      </section>
+    </main>
     <main class="options-screen" aria-labelledby="options-title" hidden>
       <header class="options-header">
         <h1 id="options-title">SETTINGS</h1>
@@ -317,6 +394,8 @@ export function createMainMenu({ onStartGame }) {
     initialSettings.music,
   );
   const optionsScreen = root.querySelector(".options-screen");
+  const modeSelectionScreen = root.querySelector(".mode-selection-screen");
+  const survivalWorldScreen = root.querySelector(".survival-world-screen");
   const loadScreen = root.querySelector(".load-screen");
   const loadStatus = root.querySelector(".load-status");
   const noSavedGames = root.querySelector(".load-empty-state");
@@ -557,6 +636,34 @@ export function createMainMenu({ onStartGame }) {
     showMenuScreen(loadScreen, loadScreen.querySelector("[data-save-slot]"));
   }
 
+  function showModeSelectionScreen() {
+    showMenuScreen(
+      modeSelectionScreen,
+      modeSelectionScreen.querySelector('[data-action="story-mode"]'),
+    );
+  }
+
+  function hideModeSelectionScreen() {
+    returnToMenu(
+      modeSelectionScreen,
+      root.querySelector('[data-action="new"]'),
+    );
+  }
+
+  function showSurvivalWorldScreen() {
+    showMenuScreen(
+      survivalWorldScreen,
+      survivalWorldScreen.querySelector('[data-action="survival-world"]'),
+    );
+  }
+
+  function hideSurvivalWorldScreen() {
+    returnToMenu(
+      survivalWorldScreen,
+      modeSelectionScreen.querySelector('[data-action="survival-mode"]'),
+    );
+  }
+
   function hideLoadScreen() {
     returnToMenu(loadScreen, root.querySelector('[data-action="load"]'));
   }
@@ -608,7 +715,7 @@ export function createMainMenu({ onStartGame }) {
       return;
     }
     dialogs.overwrite.close();
-    onStartGame({ soundEffects: menuSoundEffects });
+    showModeSelectionScreen();
   }
 
   root.addEventListener("keydown", (event) => {
@@ -634,6 +741,36 @@ export function createMainMenu({ onStartGame }) {
       } else if (quitOption && (event.key === "Home" || event.key === "End")) {
         event.preventDefault();
         selectQuitOption(event.key === "Home" ? "yes" : "no", true);
+      }
+      return;
+    }
+
+    if (!survivalWorldScreen.hidden || !modeSelectionScreen.hidden) {
+      const screen = !survivalWorldScreen.hidden
+        ? survivalWorldScreen
+        : modeSelectionScreen;
+      const items = [...screen.querySelectorAll("button:not(:disabled)")];
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (screen === survivalWorldScreen) hideSurvivalWorldScreen();
+        else hideModeSelectionScreen();
+      } else if (
+        ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+      ) {
+        event.preventDefault();
+        const currentIndex = items.indexOf(event.target.closest("button"));
+        const nextIndex =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? items.length - 1
+              : currentIndex < 0
+                ? 0
+                : (currentIndex +
+                    (event.key === "ArrowDown" ? 1 : -1) +
+                    items.length) %
+                  items.length;
+        items[nextIndex]?.focus();
       }
       return;
     }
@@ -839,12 +976,31 @@ export function createMainMenu({ onStartGame }) {
           if (localStorage.getItem(SAVE_KEY) !== null) {
             openDialog("overwrite");
           } else {
-            onStartGame({ soundEffects: menuSoundEffects });
+            showModeSelectionScreen();
           }
         } catch {
           menuError.textContent = "Saved game data could not be checked. Allow browser storage and try again.";
           menuError.hidden = false;
         }
+        break;
+      case "story-mode":
+        onStartGame({ mode: "story", soundEffects: menuSoundEffects });
+        break;
+      case "survival-mode":
+        showSurvivalWorldScreen();
+        break;
+      case "survival-world":
+        onStartGame({
+          mode: "survival",
+          world: Number(button.dataset.world),
+          soundEffects: menuSoundEffects,
+        });
+        break;
+      case "mode-back":
+        hideModeSelectionScreen();
+        break;
+      case "worlds-back":
+        hideSurvivalWorldScreen();
         break;
       case "confirm-overwrite":
         startFresh();

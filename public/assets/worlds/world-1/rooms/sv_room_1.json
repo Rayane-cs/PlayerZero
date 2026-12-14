@@ -1,0 +1,145 @@
+{
+  "type": "map",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "width": 100,
+  "height": 45,
+  "tilewidth": 32,
+  "tileheight": 32,
+  "infinite": false,
+  "tilesets": [],
+  "properties": {
+    "worldId": "world-01-mataha"
+  },
+  "layers": [
+    {
+      "type": "objectgroup",
+      "name": "PlayerSpawn",
+      "visible": true,
+      "properties": {
+        "room": 1
+      },
+      "objects": [
+        {
+          "id": 1,
+          "name": "player_spawn",
+          "type": "PlayerSpawn",
+          "point": true,
+          "x": 1600,
+          "y": 1050,
+          "width": 0,
+          "height": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "type": "objectgroup",
+      "name": "WorldBounds",
+      "visible": true,
+      "objects": [
+        {
+          "id": 2,
+          "name": "survival_bounds",
+          "type": "WorldBounds",
+          "x": 0,
+          "y": 0,
+          "width": 3200,
+          "height": 1440,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "type": "objectgroup",
+      "name": "Collision",
+      "visible": true,
+      "objects": [
+        {
+          "id": 3,
+          "name": "survival_floor",
+          "type": "Ground",
+          "x": 0,
+          "y": 1250,
+          "width": 3200,
+          "height": 190,
+          "visible": true
+        },
+        {
+          "id": 4,
+          "name": "survival_west_wall",
+          "type": "Ground",
+          "x": 0,
+          "y": 0,
+          "width": 32,
+          "height": 1250,
+          "visible": true
+        },
+        {
+          "id": 5,
+          "name": "survival_east_wall",
+          "type": "Ground",
+          "x": 3168,
+          "y": 0,
+          "width": 32,
+          "height": 1250,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "type": "objectgroup",
+      "name": "EnemySpawns",
+      "visible": true,
+      "objects": [
+        {
+          "id": 6,
+          "name": "survival-scorpion-west",
+          "type": "EnemySpawn",
+          "x": 200,
+          "y": 1194,
+          "width": 88,
+          "height": 56,
+          "properties": {
+            "enemyType": "Scorpion",
+            "health": 2,
+            "damage": 1
+          },
+          "visible": true
+        },
+        {
+          "id": 7,
+          "name": "survival-scarab-east",
+          "type": "EnemySpawn",
+          "x": 2912,
+          "y": 1194,
+          "width": 88,
+          "height": 56,
+          "properties": {
+            "enemyType": "Scarab",
+            "health": 3,
+            "damage": 1
+          },
+          "visible": true
+        },
+        {
+          "id": 8,
+          "name": "survival-jackal-west",
+          "type": "EnemySpawn",
+          "x": 600,
+          "y": 1194,
+          "width": 88,
+          "height": 56,
+          "properties": {
+            "enemyType": "Jackal",
+            "health": 5,
+            "damage": 1
+          },
+          "visible": true
+        }
+      ]
+    }
+  ],
+  "nextlayerid": 5,
+  "nextobjectid": 9
+}

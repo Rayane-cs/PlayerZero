@@ -68,6 +68,8 @@ const FADE_DURATION = 0.8 / ANIMATION_SPEED_MULTIPLIER;
 const DOOR_INTERACTION_PADDING = 18;
 const HEAL_ENVIRONMENT_PAUSE_SECONDS =
   HEALTH_STAMINA_CONFIG.healing.environmentPauseSeconds;
+const SURVIVAL_SPAWN_INTERVAL = 3.5;
+const SURVIVAL_MAX_ACTIVE_ENEMIES = 8;
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-01-mataha": true,
   "world-02-rose-city": false,
@@ -107,6 +109,7 @@ export class Game {
     restartButton,
     exitButton,
     fadeElement,
+    survivalHudElement,
     character = CHARACTERS[0],
     initialScene = INITIAL_GAME_SCENE,
   }) {
@@ -161,6 +164,15 @@ export class Game {
     this.climbableRects = [];
     this.dynamicPlatforms = [];
     this.enemies = [];
+    this.isSurvivalMode = false;
+    this.survivalSpawnPoints = [];
+    this.survivalSpawnTimer = 0;
+    this.survivalSpawnIndex = 0;
+    this.survivalElapsed = 0;
+    this.survivalKills = 0;
+    this.survivalHudElement = survivalHudElement;
+    this.survivalTimeElement = survivalHudElement?.querySelector("#survival-time");
+    this.survivalKillsElement = survivalHudElement?.querySelector("#survival-kills");
     this.worldTaskProgress = createMatahaSecretTaskProgress();
     this.worldTaskStarted = false;
     this.worldTaskCompleted = false;
@@ -451,14 +463,20 @@ export class Game {
       );
     }
     if (
-      sceneName === "World1Scene" &&
+      sceneName === "SurvivalWorld1Scene" &&
+      tiledMap.enemySpawns.length === 0
+    ) {
+      throw new Error("Mataha survival room needs at least one enemy spawn point.");
+    }
+    if (
+      ["World1Scene", "SurvivalWorld1Scene"].includes(sceneName) &&
       (tiledMap.roomId === 1 || tiledMap.roomId === 2)
     ) {
       await this.renderer.loadRoom1Background();
     }
     if (
-      sceneName === "World1Scene" &&
-      [1, 2].includes(tiledMap.roomId) &&
+      ["World1Scene", "SurvivalWorld1Scene"].includes(sceneName) &&
+      tiledMap.roomId === 1 &&
       tiledMap.enemySpawns.some(
         (spawn) => spawn.properties.enemyType === "Scorpion",
       )
@@ -466,7 +484,7 @@ export class Game {
       await this.renderer.loadScorpionSprite();
     }
     if (
-      sceneName === "World1Scene" &&
+      ["World1Scene", "SurvivalWorld1Scene"].includes(sceneName) &&
       tiledMap.enemySpawns.some((spawn) =>
         ["Jackal", "Scarab"].includes(spawn.properties.enemyType),
       )
@@ -501,6 +519,18 @@ export class Game {
     this.doorPrompt = null;
     this.currentScene = sceneName;
     this.currentRoomId = tiledMap.roomId;
+    this.isSurvivalMode = sceneName === "SurvivalWorld1Scene";
+    this.survivalSpawnPoints = this.isSurvivalMode
+      ? tiledMap.enemySpawns
+      : [];
+    this.survivalSpawnTimer = 0;
+    this.survivalSpawnIndex = 0;
+    this.survivalElapsed = 0;
+    this.survivalKills = 0;
+    if (this.survivalHudElement) {
+      this.survivalHudElement.hidden = !this.isSurvivalMode;
+    }
+    this.updateSurvivalHUD();
     this.room3BossDefeated = this.discoveredQuestTargets.has(MATAHA_ROOM3_BOSS_ID);
     if (this.room3BossDefeated) {
       this.worldTaskStarted = true;
@@ -597,7 +627,9 @@ export class Game {
       }
       return true;
     });
-    this.enemies = createMatahaEncounters(enemySpawns, defeatedEncounterIds);
+    this.enemies = this.isSurvivalMode
+      ? []
+      : createMatahaEncounters(enemySpawns, defeatedEncounterIds);
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
     if (sceneName === "World1Scene" && this.currentRoomId === 2) {
@@ -654,6 +686,9 @@ export class Game {
       !this.isLobby &&
       this.transitionDirection === 0;
     const hitStopped = gameplayActive && this.player.hitStopTime > 0;
+    if (gameplayActive && !hitStopped && this.isSurvivalMode) {
+      this.updateSurvivalRun(deltaTime);
+    }
     if (hitStopped) {
       this.player.hitStopTime = Math.max(
         0,
@@ -892,6 +927,13 @@ export class Game {
   }
 
   showGameOver(details) {
+    if (!details && this.isSurvivalMode) {
+      const time = this.survivalTimeElement?.value || "00:00";
+      details = {
+        title: "Survival Ended",
+        message: `You survived ${time} and defeated ${this.survivalKills} enemies.`,
+      };
+    }
     const firstGameOver = !this.gameOver;
     this.gameOver = true;
     if (firstGameOver) this.soundEffects.play("characterGameOver");
@@ -1147,6 +1189,39 @@ export class Game {
     this.worldTaskScreen.showTask(this.worldTaskProgress);
   }
 
+  updateSurvivalRun(deltaTime) {
+    this.survivalElapsed += deltaTime;
+    this.survivalSpawnTimer += deltaTime;
+    this.updateSurvivalHUD();
+    if (this.survivalSpawnTimer < SURVIVAL_SPAWN_INTERVAL) return;
+
+    const activeEnemies = this.enemies.filter(
+      (enemy) => enemy.active && !enemy.dying,
+    ).length;
+    if (activeEnemies >= SURVIVAL_MAX_ACTIVE_ENEMIES) {
+      this.survivalSpawnTimer = SURVIVAL_SPAWN_INTERVAL;
+      return;
+    }
+
+    const spawn =
+      this.survivalSpawnPoints[
+        this.survivalSpawnIndex % this.survivalSpawnPoints.length
+      ];
+    this.survivalSpawnIndex += 1;
+    this.enemies.push(...createMatahaEncounters([spawn]));
+    this.survivalSpawnTimer -= SURVIVAL_SPAWN_INTERVAL;
+  }
+
+  updateSurvivalHUD() {
+    if (!this.survivalTimeElement || !this.survivalKillsElement) return;
+    const totalSeconds = Math.floor(this.survivalElapsed);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    this.survivalTimeElement.value =
+      `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    this.survivalKillsElement.value = String(this.survivalKills);
+  }
+
   updateSecretRoomTask() {
     if (
       this.worldTaskStarted ||
@@ -1178,6 +1253,10 @@ export class Game {
       enemies,
       (enemy) => {
         if (enemy.enemyType === "Guardian") this.bossDefeated = true;
+        if (this.isSurvivalMode) {
+          this.survivalKills += 1;
+          this.updateSurvivalHUD();
+        }
         if (
           this.worldTaskStarted &&
           enemy.properties.objectiveEnemy &&
@@ -1444,6 +1523,7 @@ export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GA
     restartButton: document.querySelector("#game-over-restart"),
     exitButton: document.querySelector("#game-over-exit"),
     fadeElement: document.querySelector("#screen-fade"),
+    survivalHudElement: document.querySelector("#survival-hud"),
     character,
     initialScene,
   });

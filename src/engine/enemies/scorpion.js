@@ -57,7 +57,7 @@ export function getScorpionCollisionShape(enemy) {
 export function createScorpionEnemy(enemy) {
   // Keep collision/render size aligned to the visible scorpion sprite.
   const baseWidth = enemy.width > 0 ? enemy.width : 120;
-  const width = Math.round(baseWidth * 1.1);
+  const width = Math.round(baseWidth * 1.8);
   const height = Math.max(1, Math.round(width / SCORPION_ASPECT));
   const baseLeft = Number.isFinite(enemy.patrolLeft) ? enemy.patrolLeft : enemy.x;
   const baseRight = Number.isFinite(enemy.patrolRight)

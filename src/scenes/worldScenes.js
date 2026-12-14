@@ -47,6 +47,13 @@ export const SCENES = Object.fromEntries([
   }),
 ]);
 
+SCENES.SurvivalWorld1Scene = {
+  label: "World 01 - Mataha Survival",
+  mapUrl: "/assets/worlds/world-1/rooms/sv_room_1.json",
+  themeId: WORLD_THEMES[0].id,
+  worldId: WORLD_THEMES[0].id,
+};
+
 export const WORLD_ENTRIES = WORLD_THEMES.map((theme, index) => ({
   ...theme,
   sceneName: IMPLEMENTED_WORLD_IDS.has(theme.id) ? `World${index + 1}Scene` : null,

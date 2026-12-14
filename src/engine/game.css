@@ -97,6 +97,44 @@ body {
   display: none;
 }
 
+#survival-hud {
+  position: fixed;
+  top: clamp(12px, 2.5vh, 24px);
+  right: clamp(12px, 2.5vw, 28px);
+  z-index: 2;
+  display: flex;
+  gap: clamp(16px, 2.5vw, 30px);
+  padding: 10px 16px;
+  border: 1px solid rgb(240 217 155 / 55%);
+  background: rgb(16 14 12 / 82%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 45%);
+  color: #f7f3ed;
+  font-family: "Mideltank", Georgia, serif;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 85%);
+}
+
+#survival-hud[hidden] {
+  display: none;
+}
+
+#survival-hud > div {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+}
+
+#survival-hud span {
+  color: #f0d99b;
+  font-size: 11px;
+}
+
+#survival-hud output {
+  color: #fff;
+  font-size: clamp(17px, 2vw, 23px);
+  font-variant-numeric: tabular-nums;
+}
+
 #boss-name-banner {
   position: fixed;
   right: clamp(1rem, 3vw, 2.5rem);

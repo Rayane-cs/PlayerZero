@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import {
@@ -230,9 +230,9 @@ test("Tiled Scarab fields trigger Scarab AI without becoming solid collision", a
     updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
     assert.equal(scarab.state, "idle");
 
-    player.x = 260;
+    player.x = 280;
     updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
-    assert.equal(scarab.state, "chase");
+    assert.ok(["chase", "attack"].includes(scarab.state));
   } finally {
     globalThis.fetch = previousFetch;
     if (previousWindow === undefined) delete globalThis.window;
@@ -451,6 +451,59 @@ test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
     assert.equal(enemy.grounded, true, enemy.enemyType);
     assert.ok(Math.abs(footY - floor.y) < 1e-6, enemy.enemyType);
     assert.equal(enemy.fallVelocityY, 0, enemy.enemyType);
+    if (enemy.enemyType === "Scorpion") {
+      assert.equal(enemy.width, 180);
+    } else if (enemy.enemyType === "Jackal") {
+      assert.equal(enemy.width, 150);
+    } else if (enemy.enemyType === "Scarab") {
+      assert.equal(enemy.width, 250);
+    }
+  }
+});
+
+test("World 1 secret-task Scarabs spawn at the floor instead of high in the air", () => {
+  const mapPath = resolve(
+    "public",
+    "assets",
+    "worlds",
+    "world-1",
+    "rooms",
+    "room-1.json",
+  );
+  const map = JSON.parse(readFileSync(mapPath, "utf8"));
+  const collisionLayer = map.layers.find((layer) => layer.name === "Collision");
+  const floor = collisionLayer.objects.find(
+    (object) => object.type === "ground" && object.name === "ground-west",
+  );
+  const secretRoom = map.layers.find((layer) => layer.name === "secret room");
+  const markers = secretRoom.objects.filter(
+    (object) => object.type === "scarab-spawn",
+  );
+
+  assert.ok(floor);
+  assert.equal(markers.length, 2);
+  for (const marker of markers) {
+    assert.equal(marker.y, floor.y);
+    const [scarab] = createMatahaEncounters([{
+      id: marker.id,
+      x: marker.x - 44,
+      y: marker.y - 56,
+      width: 88,
+      height: 56,
+      properties: { enemyType: "Scarab", objectiveEnemy: true },
+    }]);
+
+    updateMatahaEncounters(
+      [scarab],
+      { x: 20000, y: 0, width: 60, height: 100 },
+      0.2,
+      [floor],
+    );
+
+    assert.equal(scarab.grounded, true);
+    assert.ok(
+      Math.abs(scarab.y + scarab.height * scarab.groundContactRatio - floor.y) < 1e-6,
+    );
   }
 });
 

@@ -13,6 +13,10 @@
       <canvas id="game-canvas" tabindex="0" aria-label="World 1 — Room 1"></canvas>
       <div id="game-status" role="status" aria-live="polite" hidden></div>
       <div id="interaction-prompt" role="status" aria-live="polite" hidden></div>
+      <aside id="survival-hud" aria-label="Survival run statistics" hidden>
+        <div><span>TIME</span><output id="survival-time">00:00</output></div>
+        <div><span>KILLS</span><output id="survival-kills">0</output></div>
+      </aside>
       <div id="screen-fade" aria-hidden="true"></div>
       <div id="boss-name-banner" role="status" aria-live="polite" aria-hidden="true">Menny</div>
       <dialog id="world-info-panel" aria-labelledby="world-info-title">
