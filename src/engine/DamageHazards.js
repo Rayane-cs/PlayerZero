@@ -1,3 +1,8 @@
+import {
+  getPlayerSwordCollisionShape,
+  hitboxesOverlap,
+} from "./CombatHitboxes.js";
+
 function pointOnSegment(point, start, end) {
   const cross =
     (point.x - start.x) * (end.y - start.y) -
@@ -108,6 +113,46 @@ function overlapsHazard(player, hazard) {
     );
 }
 
+export function hitboxOverlapsHazard(hitbox, hazard) {
+  const polygons = hazard.polygons || (hazard.points ? [hazard.points] : null);
+  if (polygons) {
+    return polygons.some((points) => polygonOverlapsRectangle(points, hitbox));
+  }
+  return (
+    hitbox.x < hazard.x + hazard.width &&
+    hitbox.x + hitbox.width > hazard.x &&
+    hitbox.y < hazard.y + hazard.height &&
+    hitbox.y + hitbox.height > hazard.y
+  );
+}
+
+export function resolveDownAttackPogo(player, hazards, collisionRects) {
+  if (player.animation !== "downAttack") return false;
+  const attack = getPlayerSwordCollisionShape(player);
+  if (!attack) return false;
+
+  const surfaceAttack = {
+    ...attack,
+    y: attack.y - 2,
+    height: attack.height + 2,
+  };
+  const hitHazard = hazards.some((hazard) =>
+    hitboxOverlapsHazard(attack, hazard),
+  );
+  const hitBounceableSurface = collisionRects.some(
+    (rect) =>
+      rect.type !== "Door" &&
+      (rect.bounceable === true ||
+        rect.properties?.bounceable === true ||
+        String(rect.type).toLowerCase() === "bounceable") &&
+      hitboxesOverlap(surfaceAttack, rect),
+  );
+  return (
+    (hitHazard || hitBounceableSurface) &&
+    player.bounceFromDownAttackHit()
+  );
+}
+
 export function isPlayerOnHazard(player, hazards) {
   return hazards.some((hazard) => overlapsHazard(player, hazard));
 }
@@ -115,8 +160,14 @@ export function isPlayerOnHazard(player, hazards) {
 export function applyDamageHazards(player, hazards, time) {
   let hits = 0;
   for (const hazard of hazards) {
-    if (!overlapsHazard(player, hazard) || time < (hazard.nextDamageTime ?? 0)) continue;
-    player.takeDamage(hazard.damage);
+    if (
+      player.invulnerabilityTime > 0 ||
+      !overlapsHazard(player, hazard) ||
+      time < (hazard.nextDamageTime ?? 0)
+    ) {
+      continue;
+    }
+    if (player.takeDamage(hazard.damage) === 0) continue;
     hazard.nextDamageTime = time + hazard.damageCooldown;
     hits += 1;
   }

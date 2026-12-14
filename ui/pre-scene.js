@@ -12,12 +12,16 @@ export function createPreScene({ onComplete }) {
       <source src="/assets/pre_scene.webm" type='video/webm; codecs="vp9, opus"'>
       <source src="/assets/pre_scene-vp8.webm" type='video/webm; codecs="vp8, vorbis"'>
     </video>
-    <button class="pre-scene-play" type="button">PLAY</button>
+    <div class="pre-scene-actions">
+      <button class="pre-scene-play pre-scene-action" type="button">PLAY</button>
+      <button class="pre-scene-skip pre-scene-action" type="button">SKIP</button>
+    </div>
     <p class="pre-scene-status" role="status" aria-live="polite" hidden></p>
   `;
 
   const video = root.querySelector(".pre-scene-video");
   const playButton = root.querySelector(".pre-scene-play");
+  const skipButton = root.querySelector(".pre-scene-skip");
   const status = root.querySelector(".pre-scene-status");
   let transitioning = false;
   let cleanupTimer = 0;
@@ -31,6 +35,7 @@ export function createPreScene({ onComplete }) {
   }
 
   async function playVideo() {
+    if (transitioning) return;
     status.hidden = true;
     playButton.disabled = true;
     if (video.error) video.load();
@@ -62,6 +67,7 @@ export function createPreScene({ onComplete }) {
   function transitionToMenu() {
     if (transitioning) return;
     transitioning = true;
+    video.pause();
     root.inert = true;
     root.classList.add("is-transitioning");
     root.addEventListener("transitionend", (event) => {
@@ -72,6 +78,7 @@ export function createPreScene({ onComplete }) {
   }
 
   playButton.addEventListener("click", playVideo);
+  skipButton.addEventListener("click", transitionToMenu);
   video.addEventListener("error", () => {
     showPlaybackError("The opening video could not be loaded. Try again.");
   });

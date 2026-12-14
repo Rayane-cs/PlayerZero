@@ -1,0 +1,45 @@
+{
+  "schema": "game-vfx-manifest/1",
+  "assets": [
+    {
+      "files": [
+        "frame-01.png",
+        "frame-02.png",
+        "frame-03.png",
+        "frame-04.png",
+        "frame-05.png",
+        "frame-06.png",
+        "frame-07.png",
+        "frame-08.png",
+        "frame-09.png",
+        "frame-10.png",
+        "frame-11.png",
+        "frame-12.png",
+        "frame-13.png",
+        "frame-14.png",
+        "frame-15.png",
+        "frame-16.png"
+      ],
+      "size": "128x120 each",
+      "frameCount": 16,
+      "pivot": [28, 62],
+      "frameDurationMs": 35,
+      "sourceFrameDurationMs": 70,
+      "loop": false,
+      "source": {
+        "kind": "licensed-pack",
+        "name": "PVFX Foundry",
+        "version": "1.0.0",
+        "asset": "impacts/blood-splat/lit/grid/sprite-sheet.png",
+        "revision": "sha256:14ae70921068da84a7b670dacc53f24857566c236deb3d70955110330b648798"
+      },
+      "license": {
+        "name": "CC0 1.0 Universal per pack README",
+        "reference": "PVFX Foundry README.md and LICENSE.txt",
+        "note": "The bundled LICENSE.txt does not explicitly list legacy/1.0.0; verify its scope before redistribution."
+      },
+      "approval": "Integrated; license scope verification pending",
+      "technical_checks_passed": true
+    }
+  ]
+}

@@ -4,7 +4,11 @@ import {
   isPuzzleSolved,
   swapPuzzleTiles,
 } from "../src/world-gates.js";
-import { WORLD_ENTRIES, LOBBY_SCENE } from "../src/scenes/worldScenes.js";
+import {
+  IMPLEMENTED_WORLD_IDS,
+  WORLD_ENTRIES,
+  LOBBY_SCENE,
+} from "../src/scenes/worldScenes.js";
 import { createWorldSealSvg } from "./system-theme-art.js";
 import "./world-lobby.css";
 
@@ -161,7 +165,9 @@ export class WorldLobby {
       const locked = state === "locked";
       const label =
         state === "locked"
-          ? "Locked · Find its key"
+          ? IMPLEMENTED_WORLD_IDS.has(world.id)
+            ? "Locked · Find its key"
+            : "Locked · Not available yet"
           : state === "puzzle"
             ? "Open · Solve the puzzle"
             : "Puzzle solved · Enter";
@@ -179,6 +185,10 @@ export class WorldLobby {
     const world = WORLD_ENTRIES.find((entry) => entry.id === worldId);
     if (!world) return;
     this.activeDoor = doorButton;
+    if (!IMPLEMENTED_WORLD_IDS.has(world.id)) {
+      this.hint.textContent = `${world.name} is not available yet.`;
+      return;
+    }
     const state = getWorldCardState(world.id, this.getUnlockedWorlds(), this.getSolvedWorlds());
     if (state === "locked") {
       this.hint.textContent = `${world.name} is locked. Find its key in a previous world.`;

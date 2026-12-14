@@ -1,35 +1,21 @@
 import { PLAYER_ANIMATION_SHEETS } from "./player-animation-sheets.js";
 import { HEALTH_STAMINA_CONFIG } from "./health-stamina HUD/HealthStaminaConfig.js";
+import { PLAYER_MOVEMENT_CONFIG } from "./PlayerMovementConfig.js";
+import {
+  DEFAULT_KEYBOARD_BINDINGS,
+  normalizeKeyboardBindings,
+} from "./game-settings.js";
 
-const MOVE_SPEED = 450;
-const RUN_SPEED = MOVE_SPEED * 1.5;
-const GROUND_ACCELERATION = 4500;
-const AIR_ACCELERATION = 2400;
-const GROUND_DECELERATION = 4600;
-const AIR_DECELERATION = 1200;
-
-const PHYSICS_STEP = 1 / 120;
-const COYOTE_TICKS = 12;
-const JUMP_BUFFER_TICKS = 15;
-const GRAVITY = 1500;
-
-const JUMP_SPEED = 900;
-const MAX_JUMP_SPEED = 920;
-const JUMP_HOLD_ACCELERATION = 720;
-const MAX_JUMP_HOLD = 0.16;
-const JUMP_CUT_SPEED = 450;
-const MAX_COLLISION_STEP = 8;
-
-const DASH_SPEED = 1000;
-const DASH_DURATION = 0.32;
-const DASH_COOLDOWN = 0.65;
+const PHYSICS_STEP = 1 / PLAYER_MOVEMENT_CONFIG.tickRate;
+const COYOTE_TICKS = Math.round(
+  PLAYER_MOVEMENT_CONFIG.coyoteSeconds * PLAYER_MOVEMENT_CONFIG.tickRate,
+);
+const JUMP_BUFFER_TICKS = Math.round(
+  PLAYER_MOVEMENT_CONFIG.jumpBufferSeconds * PLAYER_MOVEMENT_CONFIG.tickRate,
+);
 const ATTACK_ANIMATION =
   PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.attack;
 const ATTACK_DURATION = ATTACK_ANIMATION.totalFrames / ATTACK_ANIMATION.fps;
-const ATTACK_COOLDOWN = 0.4;
-const MAX_FALL_SPEED = 1200;
-const MIDAIR_VERTICAL_SPEED = 120;
-const CLIMB_SPEED = 230;
 const DAMAGE_ANIMATION =
   PLAYER_ANIMATION_SHEETS.characters["character-one"].animations.damage;
 const DAMAGE_ANIMATION_DURATION =
@@ -47,24 +33,14 @@ const PLAYER_COLLISION_BOXES = [
   { x: 0.25, y: 0.05, width: 0.5, height: 0.9, foot: true },
 ];
 
-export const PLAYER_CONTROL_BINDINGS = {
-  movement: ["arrowleft", "arrowright"],
-  jump: ["w", " "],
-  climbUp: ["w", "arrowup"],
-  climbDown: ["s", "arrowdown"],
-  run: ["shift"],
-  dash: ["c"],
-  attack: ["x"],
-  heal: ["q"],
-};
+export const PLAYER_CONTROL_BINDINGS = DEFAULT_KEYBOARD_BINDINGS;
 
-const RUN_KEY = PLAYER_CONTROL_BINDINGS.run[0];
-const MOVEMENT_KEYS = new Set(PLAYER_CONTROL_BINDINGS.movement);
-const JUMP_KEYS = new Set(PLAYER_CONTROL_BINDINGS.jump);
-const CLIMB_DOWN_KEYS = new Set(PLAYER_CONTROL_BINDINGS.climbDown);
-const DASH_KEYS = new Set(PLAYER_CONTROL_BINDINGS.dash);
-const ATTACK_KEYS = new Set(PLAYER_CONTROL_BINDINGS.attack);
-const HEAL_KEYS = new Set(PLAYER_CONTROL_BINDINGS.heal);
+function hasPressedKey(keys, pressedKeys) {
+  for (const key of keys) {
+    if (pressedKeys.has(key)) return true;
+  }
+  return false;
+}
 
 function approach(value, target, amount) {
   if (value < target) return Math.min(value + amount, target);
@@ -158,7 +134,8 @@ function resolvePolygonVertical(player, shape, previousY, wasGrounded) {
           wasGrounded &&
           shape.type === "ground" &&
           previousY + player.height > top &&
-          previousY + player.height - top <= MAX_COLLISION_STEP
+          previousY + player.height -
+            top <= PLAYER_MOVEMENT_CONFIG.maxCollisionStep
         ) {
           landingY = Math.min(landingY, top);
         }
@@ -196,6 +173,35 @@ function resolvePolygonVertical(player, shape, previousY, wasGrounded) {
   return true;
 }
 
+function getWallContactDirection(player, collisionRects) {
+  const maxGap =
+    PLAYER_MOVEMENT_CONFIG.maxCollisionStep + COLLISION_EPSILON;
+  for (const direction of [-1, 1]) {
+    for (const box of PLAYER_COLLISION_BOXES) {
+      const boxX = player.x + box.x * player.width;
+      const boxY = player.y + box.y * player.height;
+      const boxRight = boxX + box.width * player.width;
+      const boxBottom = boxY + box.height * player.height;
+      for (const rect of collisionRects) {
+        if (rect.type === "Door") continue;
+        if (!rect.points) {
+          if (boxY >= rect.y + rect.height || boxBottom <= rect.y) continue;
+          const gap = direction > 0 ? rect.x - boxRight : boxX - rect.x - rect.width;
+          if (gap >= -COLLISION_EPSILON && gap <= maxGap) return direction;
+          continue;
+        }
+
+        const sample = boxY + (boxBottom - boxY) / 2;
+        for (const [left, right] of getPolygonSpans(rect.points, sample, false)) {
+          const gap = direction > 0 ? left - boxRight : boxX - right;
+          if (gap >= -COLLISION_EPSILON && gap <= maxGap) return direction;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 export class Player {
   constructor(x, y, width = PLAYER_WIDTH, height = PLAYER_HEIGHT) {
     this.x = x;
@@ -214,11 +220,22 @@ export class Player {
     this.climbing = false;
     this.climbDirection = 0;
     this.keys = new Set();
+    this.setControlBindings(DEFAULT_KEYBOARD_BINDINGS);
     this.jumpHeld = false;
     this.jumpQueued = false;
     this.jumpHoldTime = 0;
     this.jumpBufferTicks = 0;
     this.coyoteTicks = 0;
+    this.doubleJumpAvailable = true;
+    this.airDashAvailable = true;
+    this.wallSliding = false;
+    this.wallContactDirection = 0;
+    this.wallJumpDirection = 0;
+    this.wallJumpLockTime = 0;
+    this.movementState = "idle";
+    this.onAction = null;
+    this.hitStopTime = 0;
+    this.invulnerabilityTime = 0;
     this.physicsAccumulator = 0;
     this.previousX = x;
     this.previousY = y;
@@ -248,17 +265,62 @@ export class Player {
     window.addEventListener("blur", this.onBlur);
   }
 
-  takeDamage(amount, knockbackX = 0, knockbackY = 0) {
+  setControlBindings(bindings) {
+    this.controlBindings = normalizeKeyboardBindings(bindings);
+    this.moveLeftKeys = new Set(this.controlBindings.moveLeft);
+    this.moveRightKeys = new Set(this.controlBindings.moveRight);
+    this.jumpKeys = new Set(this.controlBindings.jump);
+    this.climbUpKeys = new Set(this.controlBindings.climbUp);
+    this.climbDownKeys = new Set(this.controlBindings.climbDown);
+    this.runKeys = new Set(this.controlBindings.run);
+    this.dashKeys = new Set(this.controlBindings.dash);
+    this.attackKeys = new Set(this.controlBindings.attack);
+    this.healKeys = new Set(this.controlBindings.heal);
+    this.boundKeys = new Set(Object.values(this.controlBindings).flat());
+  }
+
+  takeDamage(
+    amount,
+    knockbackX = -this.facing * PLAYER_MOVEMENT_CONFIG.damageKnockbackX,
+    knockbackY = -PLAYER_MOVEMENT_CONFIG.damageKnockbackY,
+  ) {
     if (!Number.isFinite(amount) || amount <= 0) return 0;
+    if (this.invulnerabilityTime > 0) return 0;
     this.clearJumpState();
     const previousHealth = this.health;
     this.health = Math.max(0, this.health - amount);
     this.damageTime = DAMAGE_ANIMATION_DURATION;
+    this.invulnerabilityTime = PLAYER_MOVEMENT_CONFIG.invulnerabilitySeconds;
+    this.hitStopTime = PLAYER_MOVEMENT_CONFIG.hitStopSeconds;
     this.velocityX = knockbackX;
     this.velocityY = knockbackY;
     this.animation = "hurt";
+    this.movementState = "hurt";
+    this.dashTime = 0;
+    this.dashVelocity = 0;
+    this.attackTime = 0;
+    this.healTime = 0;
+    this.emitAction("hurt");
     this.animationTime = 0;
     return previousHealth - this.health;
+  }
+
+  emitAction(action) {
+    if (typeof this.onAction === "function") this.onAction(action);
+  }
+
+  resetMovementResources() {
+    this.airDashAvailable = true;
+    this.doubleJumpAvailable = true;
+    this.dashCooldown = 0;
+    this.wallSliding = false;
+    this.wallContactDirection = 0;
+    this.wallJumpDirection = 0;
+    this.wallJumpLockTime = 0;
+  }
+
+  applyAttackRecoil() {
+    this.velocityX = -this.facing * PLAYER_MOVEMENT_CONFIG.attackRecoilSpeed;
   }
 
   bounceFromDownAttackHit() {
@@ -271,13 +333,23 @@ export class Player {
     }
 
     this.lastDownAttackBounceId = this.attackId;
-    this.velocityY = -JUMP_SPEED;
+    this.velocityY = -PLAYER_MOVEMENT_CONFIG.pogoBounceSpeed;
     this.grounded = false;
     this.jumpHeld = false;
     this.jumpQueued = false;
     this.jumpHoldTime = 0;
     this.jumpBufferTicks = 0;
     this.coyoteTicks = 0;
+    this.dashTime = 0;
+    this.dashVelocity = 0;
+    this.dashCooldown = 0;
+    this.resetMovementResources();
+    this.invulnerabilityTime = Math.max(
+      this.invulnerabilityTime,
+      PLAYER_MOVEMENT_CONFIG.pogoInvulnerabilitySeconds,
+    );
+    this.movementState = "jump";
+    this.emitAction("pogo");
     return true;
   }
 
@@ -294,35 +366,33 @@ export class Player {
   onKeyDown(event) {
     if (event.target.closest?.("input, textarea, select, button")) return;
     const key = event.key.toLowerCase();
-    if (
-      MOVEMENT_KEYS.has(key) ||
-      JUMP_KEYS.has(key) ||
-      CLIMB_DOWN_KEYS.has(key) ||
-      key === RUN_KEY
-    ) {
-      event.preventDefault();
-    }
-    if (ATTACK_KEYS.has(key)) {
+    if (this.boundKeys.has(key)) event.preventDefault();
+    if (this.attackKeys.has(key)) {
       event.preventDefault();
       if (!event.repeat) this.attackQueued = true;
     }
-    if (HEAL_KEYS.has(key) && !event.repeat) {
+    if (this.healKeys.has(key) && !event.repeat) {
       this.healQueued = true;
     }
-    if (JUMP_KEYS.has(key)) {
+    if (this.jumpKeys.has(key)) {
       this.jumpHeld = true;
       if (!event.repeat) this.jumpQueued = true;
     }
-    if (DASH_KEYS.has(key) && !event.repeat) this.dashQueued = true;
+    if (this.dashKeys.has(key) && !event.repeat) this.dashQueued = true;
     this.keys.add(key);
   }
 
   onKeyUp(event) {
     const key = event.key.toLowerCase();
     this.keys.delete(key);
-    if (JUMP_KEYS.has(key) && ![...JUMP_KEYS].some((jumpKey) => this.keys.has(jumpKey))) {
+    if (this.jumpKeys.has(key) && !hasPressedKey(this.jumpKeys, this.keys)) {
       this.jumpHeld = false;
-      if (this.velocityY < 0) this.velocityY = Math.max(this.velocityY, -JUMP_CUT_SPEED);
+      if (this.damageTime <= 0 && this.velocityY < 0) {
+        this.velocityY = Math.max(
+          this.velocityY,
+          this.velocityY * PLAYER_MOVEMENT_CONFIG.jumpCutMultiplier,
+        );
+      }
     }
   }
 
@@ -344,6 +414,130 @@ export class Player {
     this.physicsAccumulator = 0;
     this.previousX = this.renderX = this.x;
     this.previousY = this.renderY = this.y;
+  }
+
+  updateDamageMotion(deltaTime, collisionRects, screenWidth, worldBounds) {
+    this.invulnerabilityTime = Math.max(
+      0,
+      this.invulnerabilityTime - deltaTime,
+    );
+    this.physicsAccumulator += deltaTime;
+    while (this.physicsAccumulator + 1e-10 >= PHYSICS_STEP) {
+      this.previousX = this.x;
+      this.previousY = this.y;
+      const steps = Math.max(
+        1,
+        Math.ceil(
+          (Math.max(Math.abs(this.velocityX), Math.abs(this.velocityY)) *
+            PHYSICS_STEP) /
+            PLAYER_MOVEMENT_CONFIG.maxCollisionStep,
+        ),
+      );
+      const stepTime = PHYSICS_STEP / steps;
+      for (let step = 0; step < steps; step += 1) {
+        const previousX = this.x;
+        const minX = worldBounds ? worldBounds.left : 0;
+        const maxX = worldBounds
+          ? worldBounds.right - this.width
+          : screenWidth - this.width;
+        this.x = Math.max(
+          minX,
+          Math.min(maxX, this.x + this.velocityX * stepTime),
+        );
+        for (const rect of collisionRects) {
+          if (rect.type === "Door") continue;
+          if (rect.points) {
+            if (
+              this.velocityX &&
+              resolvePolygonHorizontal(this, rect, this.velocityX)
+            ) {
+              this.velocityX = 0;
+            }
+          } else if (this.velocityX && this.overlaps(rect)) {
+            this.x = previousX;
+            this.velocityX = 0;
+          }
+        }
+
+        const previousY = this.y;
+        const gravity =
+          this.velocityY >= 0
+            ? PLAYER_MOVEMENT_CONFIG.gravityFall
+            : PLAYER_MOVEMENT_CONFIG.gravityRise;
+        this.velocityY = Math.min(
+          this.velocityY +
+            gravity *
+              PLAYER_MOVEMENT_CONFIG.damageGravityMultiplier *
+              stepTime,
+          PLAYER_MOVEMENT_CONFIG.maxFallSpeed,
+        );
+        this.y += this.velocityY * stepTime;
+        const landingVelocityY = this.velocityY;
+        const wasGrounded = this.grounded;
+        this.grounded = false;
+        for (const rect of collisionRects) {
+          if (rect.type === "Door") continue;
+          if (rect.points) {
+            resolvePolygonVertical(this, rect, previousY, wasGrounded);
+          } else if (
+            this.velocityY >= 0 &&
+            this.overlapsFeet(rect) &&
+            previousY + this.height <= rect.y + COLLISION_EPSILON &&
+            this.y + this.height >= rect.y
+          ) {
+            this.y = rect.y - this.height;
+            this.velocityY = 0;
+            this.grounded = true;
+          } else if (
+            this.velocityY < 0 &&
+            previousY +
+              PLAYER_COLLISION_BOXES[0].y * this.height >=
+              rect.y + rect.height &&
+            this.y +
+              PLAYER_COLLISION_BOXES[0].y * this.height <=
+              rect.y + rect.height &&
+            this.x +
+              PLAYER_COLLISION_BOXES[0].x * this.width <
+              rect.x + rect.width &&
+            this.x +
+              (PLAYER_COLLISION_BOXES[0].x +
+                PLAYER_COLLISION_BOXES[0].width) *
+                this.width >
+              rect.x
+          ) {
+            this.y =
+              rect.y +
+              rect.height -
+              PLAYER_COLLISION_BOXES[0].y * this.height;
+            this.velocityY = 0;
+          }
+        }
+        if (!wasGrounded && this.grounded) {
+          this.airDashAvailable = true;
+          this.doubleJumpAvailable = true;
+          this.landingTime =
+            PLAYER_ANIMATION_SHEETS.characters[this.characterId || "character-one"]
+              .animations.land.totalFrames /
+            PLAYER_ANIMATION_SHEETS.characters[this.characterId || "character-one"]
+              .animations.land.fps;
+          this.velocityX = 0;
+        }
+        this.velocityX = approach(
+          this.velocityX,
+          0,
+          PLAYER_MOVEMENT_CONFIG.damageDeceleration * stepTime,
+        );
+      }
+      this.animationTime += PHYSICS_STEP;
+      this.physicsAccumulator = Math.max(
+        0,
+        this.physicsAccumulator - PHYSICS_STEP,
+      );
+    }
+
+    const alpha = this.physicsAccumulator / PHYSICS_STEP;
+    this.renderX = this.previousX + (this.x - this.previousX) * alpha;
+    this.renderY = this.previousY + (this.y - this.previousY) * alpha;
   }
 
   update(deltaTime, collisionRects, screenWidth, climbableRects = [], worldBounds = null) {
@@ -400,6 +594,8 @@ export class Player {
     this.attackCooldown = Math.max(0, this.attackCooldown - deltaTime);
     this.attackTime = Math.max(0, this.attackTime - deltaTime);
     this.healCooldown = Math.max(0, this.healCooldown - deltaTime);
+    this.invulnerabilityTime = Math.max(0, this.invulnerabilityTime - deltaTime);
+    this.wallJumpLockTime = Math.max(0, this.wallJumpLockTime - deltaTime);
 
     if (this.healTime > 0) {
       this.healTime = Math.max(0, this.healTime - deltaTime);
@@ -420,6 +616,7 @@ export class Player {
       this.climbDirection = 0;
       this.velocityX = 0;
       this.velocityY = 0;
+      this.movementState = "heal";
       if (this.animation !== "heal") {
         this.animation = "heal";
         this.animationTime = 0;
@@ -454,6 +651,7 @@ export class Player {
       this.velocityX = 0;
       this.velocityY = 0;
       this.animation = "heal";
+      this.movementState = "heal";
       this.animationTime = 0;
       events.healthChanged = true;
       events.staminaChanged = true;
@@ -465,14 +663,16 @@ export class Player {
 
     const wasGrounded = this.grounded;
     let direction =
-      Number(this.keys.has("d") || this.keys.has("arrowright")) -
-      Number(this.keys.has("a") || this.keys.has("arrowleft"));
-    const targetSpeed = this.keys.has(RUN_KEY) ? RUN_SPEED : MOVE_SPEED;
+      Number(hasPressedKey(this.moveRightKeys, this.keys)) -
+      Number(hasPressedKey(this.moveLeftKeys, this.keys));
+    let targetSpeed = hasPressedKey(this.runKeys, this.keys)
+      ? PLAYER_MOVEMENT_CONFIG.runSpeed
+      : PLAYER_MOVEMENT_CONFIG.moveSpeed;
     if (direction) this.facing = direction;
     const climbArea = climbableRects.find((rect) => this.overlaps(rect));
     const verticalInput =
-      Number(this.keys.has("s") || this.keys.has("arrowdown")) -
-      Number(this.keys.has("w") || this.keys.has("arrowup"));
+      Number(hasPressedKey(this.climbDownKeys, this.keys)) -
+      Number(hasPressedKey(this.climbUpKeys, this.keys));
     const wasClimbing = this.climbing;
     this.climbing = Boolean(climbArea && verticalInput);
     this.climbDirection = this.climbing ? verticalInput : 0;
@@ -480,7 +680,8 @@ export class Player {
       direction = 0;
       this.x = climbArea.x + (climbArea.width - this.width) / 2;
       this.velocityX = 0;
-      this.velocityY = this.climbDirection * CLIMB_SPEED;
+      this.velocityY =
+        this.climbDirection * PLAYER_MOVEMENT_CONFIG.climbSpeed;
       this.grounded = false;
       this.jumpHeld = false;
       this.jumpQueued = false;
@@ -508,8 +709,14 @@ export class Player {
         this.attackAnimation === "attack"
           ? ATTACK_DURATION
           : attackAnimation.totalFrames / attackAnimation.fps;
-      this.attackCooldown = Math.max(ATTACK_COOLDOWN, this.attackTime);
+      this.attackCooldown = Math.max(
+        PLAYER_MOVEMENT_CONFIG.attackCooldownSeconds,
+        this.attackTime,
+      );
       this.attackId += 1;
+      this.emitAction(
+        this.attackAnimation === "attack" ? "attack" : this.attackAnimation,
+      );
     }
     this.attackQueued = false;
 
@@ -521,35 +728,82 @@ export class Player {
     } else {
       if (this.grounded) this.coyoteTicks = COYOTE_TICKS;
       if (jumpPressed) this.jumpBufferTicks = JUMP_BUFFER_TICKS;
-      if (
-        this.jumpBufferTicks > 0 &&
-        (this.grounded || this.coyoteTicks > 0)
-      ) {
-        this.velocityY = this.jumpHeld ? -JUMP_SPEED : -JUMP_CUT_SPEED;
+      this.wallContactDirection = getWallContactDirection(this, collisionRects);
+      if (this.jumpBufferTicks > 0 && (this.grounded || this.coyoteTicks > 0)) {
+        this.velocityY = this.jumpHeld
+          ? -PLAYER_MOVEMENT_CONFIG.jumpSpeed
+          : -PLAYER_MOVEMENT_CONFIG.jumpSpeed *
+            PLAYER_MOVEMENT_CONFIG.jumpCutMultiplier;
         this.jumpHoldTime = 0;
         this.grounded = false;
         this.jumpBufferTicks = 0;
         this.coyoteTicks = 0;
+        this.emitAction("jump");
+        events.jumped = true;
+      } else if (
+        this.jumpBufferTicks > 0 &&
+        PLAYER_MOVEMENT_CONFIG.wallJumpEnabled &&
+        this.wallContactDirection
+      ) {
+        this.wallJumpDirection = -this.wallContactDirection;
+        this.velocityX =
+          this.wallJumpDirection *
+          PLAYER_MOVEMENT_CONFIG.wallJumpHorizontalSpeed;
+        this.velocityY = -PLAYER_MOVEMENT_CONFIG.jumpSpeed;
+        this.wallJumpLockTime = PLAYER_MOVEMENT_CONFIG.wallJumpLockSeconds;
+        this.grounded = false;
+        this.jumpHoldTime = 0;
+        this.jumpBufferTicks = 0;
+        this.coyoteTicks = 0;
+        this.emitAction("wallJump");
+        events.jumped = true;
+      } else if (
+        this.jumpBufferTicks > 0 &&
+        PLAYER_MOVEMENT_CONFIG.doubleJumpEnabled &&
+        this.doubleJumpAvailable
+      ) {
+        this.velocityY = -PLAYER_MOVEMENT_CONFIG.doubleJumpSpeed;
+        this.doubleJumpAvailable = false;
+        this.jumpHoldTime = 0;
+        this.grounded = false;
+        this.jumpBufferTicks = 0;
+        this.coyoteTicks = 0;
+        this.emitAction("doubleJump");
         events.jumped = true;
       }
     }
 
-    if (!this.climbing && this.dashQueued && this.dashTime === 0 && this.dashCooldown === 0) {
-      this.dashTime = DASH_DURATION;
-      this.dashCooldown = DASH_COOLDOWN;
-      this.dashVelocity = this.facing * DASH_SPEED;
+    if (
+      !this.climbing &&
+      this.dashQueued &&
+      this.dashTime === 0 &&
+      this.dashCooldown === 0 &&
+      (this.grounded || this.airDashAvailable)
+    ) {
+      this.dashTime = PLAYER_MOVEMENT_CONFIG.dashDuration;
+      this.dashCooldown = PLAYER_MOVEMENT_CONFIG.dashCooldown;
+      this.dashVelocity =
+        (this.facing * PLAYER_MOVEMENT_CONFIG.dashDistance) /
+        PLAYER_MOVEMENT_CONFIG.dashDuration;
+      if (!this.grounded) this.airDashAvailable = false;
       this.velocityX = this.dashVelocity;
+      this.velocityY = 0;
+      this.emitAction(this.grounded ? "dash" : "airDash");
     }
     this.dashQueued = false;
 
     if (this.dashTime === 0) {
+      if (this.wallJumpLockTime > 0) {
+        direction = this.wallJumpDirection;
+        targetSpeed = PLAYER_MOVEMENT_CONFIG.wallJumpHorizontalSpeed;
+      }
       const acceleration = direction
         ? this.grounded
-          ? GROUND_ACCELERATION
-          : AIR_ACCELERATION
+          ? PLAYER_MOVEMENT_CONFIG.groundAcceleration
+          : PLAYER_MOVEMENT_CONFIG.airAcceleration
         : this.grounded
-          ? GROUND_DECELERATION
-          : AIR_DECELERATION;
+          ? PLAYER_MOVEMENT_CONFIG.groundDeceleration
+          : PLAYER_MOVEMENT_CONFIG.airDeceleration;
       this.velocityX = approach(this.velocityX, direction * targetSpeed, acceleration * deltaTime);
     }
 
@@ -561,7 +815,7 @@ export class Player {
           Math.abs(this.velocityY),
         ) *
           deltaTime) /
-        MAX_COLLISION_STEP,
+        PLAYER_MOVEMENT_CONFIG.maxCollisionStep,
       ),
     );
     const stepTime = deltaTime / steps;
@@ -620,11 +874,30 @@ export class Player {
         }
       }
 
-      if (!this.climbing && this.jumpHeld && this.velocityY < 0 && this.jumpHoldTime < MAX_JUMP_HOLD) {
-        const holdTime = Math.min(stepTime, MAX_JUMP_HOLD - this.jumpHoldTime);
+      this.wallContactDirection = getWallContactDirection(this, collisionRects);
+      this.wallSliding =
+        PLAYER_MOVEMENT_CONFIG.wallSlideEnabled &&
+        !this.grounded &&
+        this.velocityY > 0 &&
+        direction !== 0 &&
+        direction === this.wallContactDirection;
+      if (this.wallSliding) this.velocityY = PLAYER_MOVEMENT_CONFIG.wallSlideSpeed;
+
+      if (
+        !this.climbing &&
+        !dashing &&
+        this.jumpHeld &&
+        this.velocityY < 0 &&
+        this.jumpHoldTime < PLAYER_MOVEMENT_CONFIG.maxJumpHoldSeconds
+      ) {
+        const holdTime = Math.min(
+          stepTime,
+          PLAYER_MOVEMENT_CONFIG.maxJumpHoldSeconds - this.jumpHoldTime,
+        );
         this.velocityY = Math.max(
-          -MAX_JUMP_SPEED,
-          this.velocityY - JUMP_HOLD_ACCELERATION * holdTime,
+          -PLAYER_MOVEMENT_CONFIG.maxJumpSpeed,
+          this.velocityY -
+            PLAYER_MOVEMENT_CONFIG.jumpHoldAcceleration * holdTime,
         );
         this.jumpHoldTime += holdTime;
       }
@@ -636,7 +909,22 @@ export class Player {
         this.y = Math.max(minY, Math.min(maxY, this.y + this.velocityY * stepTime));
         this.grounded = false;
       } else {
-        this.velocityY = Math.min(this.velocityY + GRAVITY * stepTime, MAX_FALL_SPEED);
+        if (!dashing) {
+          const gravity =
+            this.velocityY >= 0
+              ? PLAYER_MOVEMENT_CONFIG.gravityFall
+              : PLAYER_MOVEMENT_CONFIG.gravityRise;
+          this.velocityY = Math.min(
+            this.velocityY + gravity * stepTime,
+            PLAYER_MOVEMENT_CONFIG.maxFallSpeed,
+          );
+        }
+        if (this.wallSliding) {
+          this.velocityY = Math.min(
+            this.velocityY,
+            PLAYER_MOVEMENT_CONFIG.wallSlideSpeed,
+          );
+        }
         this.y += this.velocityY * stepTime;
         const landingVelocityY = this.velocityY;
         this.grounded = false;
@@ -678,12 +966,18 @@ export class Player {
         this.dashTime = Math.max(0, this.dashTime - stepTime);
         if (this.dashTime === 0) {
           this.dashVelocity = 0;
-          this.velocityX = direction * targetSpeed;
+          this.velocityX =
+            direction *
+            (hasPressedKey(this.runKeys, this.keys)
+              ? PLAYER_MOVEMENT_CONFIG.runSpeed
+              : PLAYER_MOVEMENT_CONFIG.moveSpeed);
         }
       }
     }
 
     if (!wasGrounded && this.grounded && !this.climbing) {
+      this.airDashAvailable = true;
+      this.doubleJumpAvailable = true;
       const landAnimation =
         PLAYER_ANIMATION_SHEETS.characters[this.characterId]?.animations.land;
       if (!landAnimation) {
@@ -705,14 +999,19 @@ export class Player {
     else if (this.dashTime > 0) animation = this.grounded ? "dash" : "airdash";
     else if (this.climbing) animation = this.climbDirection < 0 ? "climb" : "climbDown";
     else if (!this.grounded) {
-      if (Math.abs(this.velocityY) < MIDAIR_VERTICAL_SPEED) animation = "midair";
-      else if (this.velocityY < -MIDAIR_VERTICAL_SPEED) animation = "jumpAscent";
+      if (
+        Math.abs(this.velocityY) <
+        PLAYER_MOVEMENT_CONFIG.midairVerticalSpeed
+      ) animation = "midair";
+      else if (
+        this.velocityY < -PLAYER_MOVEMENT_CONFIG.midairVerticalSpeed
+      ) animation = "jumpAscent";
       else animation = "fall";
     }
     else if (this.grounded && this.landingTime > 0) animation = "land";
-    else if ((this.keys.has("w") || this.keys.has("arrowup")) && !this.attackTime && !this.dashTime) animation = "lookUp";
-    else if ((this.keys.has("s") || this.keys.has("arrowdown")) && !this.attackTime && !this.dashTime) animation = "lookDown";
-    else if (this.keys.has(RUN_KEY) && Math.abs(this.velocityX) > 20) animation = "run";
+    else if (hasPressedKey(this.climbUpKeys, this.keys) && !this.attackTime && !this.dashTime) animation = "lookUp";
+    else if (hasPressedKey(this.climbDownKeys, this.keys) && !this.attackTime && !this.dashTime) animation = "lookDown";
+    else if (hasPressedKey(this.runKeys, this.keys) && Math.abs(this.velocityX) > 20) animation = "run";
     else if (Math.abs(this.velocityX) > 20) animation = "walk";
     if (animation !== this.animation) {
       this.animation = animation;
@@ -720,7 +1019,41 @@ export class Player {
     } else {
       this.animationTime += deltaTime;
     }
+    this.updateMovementState();
     return events;
+  }
+
+  updateMovementState() {
+    let state = "idle";
+    if (this.damageTime > 0) state = "hurt";
+    else if (this.healTime > 0) state = "heal";
+    else if (this.attackTime > 0) state = this.attackAnimation;
+    else if (this.dashTime > 0) state = "dash";
+    else if (this.climbing) state = "climb";
+    else if (this.wallSliding) state = "wallSlide";
+    else if (!this.grounded) state = this.velocityY < 0 ? "jump" : "fall";
+    else if (this.landingTime > 0) state = "land";
+    else if (hasPressedKey(this.runKeys, this.keys) && Math.abs(this.velocityX) > 20) state = "run";
+    else if (Math.abs(this.velocityX) > 20) state = "walk";
+
+    if (state !== this.movementState) {
+      this.movementState = state;
+      if (["idle", "walk", "run"].includes(state)) this.emitAction(state);
+    }
+  }
+
+  getMovementDebugInfo() {
+    return {
+      state: this.movementState,
+      velocityX: this.velocityX,
+      velocityY: this.velocityY,
+      grounded: this.grounded,
+      coyoteTicks: this.coyoteTicks,
+      jumpBufferTicks: this.jumpBufferTicks,
+      dashAvailable: this.grounded || this.airDashAvailable,
+      doubleJumpAvailable: this.doubleJumpAvailable,
+      wallSliding: this.wallSliding,
+    };
   }
 
   overlaps(rect) {

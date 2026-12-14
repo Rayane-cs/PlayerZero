@@ -108,14 +108,43 @@ const SOUNDS = {
     { start: 660, end: 900, duration: 0.13, type: "sine", volume: 0.055 },
     { start: 900, end: 1180, duration: 0.17, type: "sine", volume: 0.045, delay: 0.09 },
   ],
+  menuNavigate: {
+    cooldown: 0.05,
+    notes: [
+      { kind: "noise", start: 1600, end: 850, filterType: "highpass", Q: 0.8, duration: 0.025, volume: 0.035 },
+    ],
+  },
+  menuSelect: {
+    cooldown: 0.1,
+    notes: [
+      { kind: "noise", start: 1100, end: 420, filterType: "lowpass", Q: 1, duration: 0.05, volume: 0.045 },
+      { start: 210, end: 160, duration: 0.045, type: "sine", volume: 0.025 },
+    ],
+  },
+  typewriter: {
+    cooldown: 0.025,
+    variance: 0.08,
+    notes: [
+      { kind: "noise", start: 2400, end: 1200, filterType: "bandpass", Q: 1.4, duration: 0.022, volume: 0.02 },
+    ],
+  },
   collect: [
     { start: 520, end: 840, duration: 0.12, type: "triangle", volume: 0.1 },
     { start: 840, end: 1260, duration: 0.18, type: "sine", volume: 0.08, delay: 0.08 },
   ],
+  wallDestroy: {
+    cooldown: 0,
+    variance: 0.04,
+    notes: [
+      { kind: "noise", start: 850, end: 90, filterType: "lowpass", Q: 0.8, duration: 0.55, volume: 0.15 },
+      { start: 145, end: 42, duration: 0.7, type: "sawtooth", volume: 0.07 },
+      { kind: "noise", start: 1600, end: 320, filterType: "bandpass", Q: 1.4, duration: 0.22, volume: 0.06, delay: 0.08 },
+    ],
+  },
 };
 
 export class SoundEffects {
-  constructor(onError) {
+  constructor(onError, { loadAssets = true } = {}) {
     this.onError = onError;
     this.context = null;
     this.pendingSounds = [];
@@ -149,7 +178,7 @@ export class SoundEffects {
     } catch (error) {
       this.onError(`Could not initialize sound effects: ${error.message}`);
     }
-    if (this.context) {
+    if (this.context && loadAssets) {
       for (const name of [
         ...Object.keys(AUDIO_ASSETS),
         ...Object.keys(MUSIC_ASSETS),

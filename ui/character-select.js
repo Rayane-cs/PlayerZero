@@ -141,6 +141,14 @@ export function createCharacterSelect({
   const nameInput = root.querySelector("#character-name");
   const message = root.querySelector("#character-select-error");
   const startButton = root.querySelector('[data-action="continue"]');
+  const characterSwitcher = root.querySelector(".character-switcher");
+  if (CHARACTER_SLOTS.length === 1) {
+    characterSwitcher.classList.add("is-single-character");
+    characterSwitcher.querySelectorAll("button").forEach((button) => {
+      button.hidden = true;
+    });
+    root.querySelector("[data-slot-position]").hidden = true;
+  }
   const renderer = new Renderer(canvas, 520, 600);
   const initialIndex = CHARACTER_SLOTS.findIndex(
     ({ id, locked }) => !locked && id === initialCharacterId,

@@ -8,18 +8,6 @@ import {
   getScorpionAttackCollisionShape,
   updateScorpionEnemy,
 } from "./enemies/scorpion.js";
-import {
-  createThornbloomStalker,
-  startThornbloomStalkerDamage,
-  startThornbloomStalkerDeath,
-  updateThornbloomStalker,
-} from "./enemies/thornbloom-stalker.js";
-import {
-  createRosethornMatriarch,
-  startRosethornMatriarchDamage,
-  startRosethornMatriarchDeath,
-  updateRosethornMatriarch,
-} from "./enemies/rosethorn-matriarch.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 
 function numberProperty(object, name, fallback) {
@@ -52,12 +40,6 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
         active: true,
       };
       if (enemy.enemyType === "Scorpion") return createScorpionEnemy(enemy);
-      if (enemy.enemyType === "ThornbloomStalker") {
-        return createThornbloomStalker(enemy);
-      }
-      if (enemy.enemyType === "RosethornMatriarch") {
-        return createRosethornMatriarch(enemy);
-      }
       return enemy;
     });
 }
@@ -65,15 +47,6 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
 export function updateMatahaEncounters(enemies, player, deltaSeconds) {
   for (const enemy of enemies) {
     if (!enemy.active) continue;
-
-    if (enemy.enemyType === "ThornbloomStalker") {
-      updateThornbloomStalker(enemy, player, deltaSeconds);
-      continue;
-    }
-    if (enemy.enemyType === "RosethornMatriarch") {
-      updateRosethornMatriarch(enemy, player, deltaSeconds);
-      continue;
-    }
 
     if (enemy.dying) {
       enemy.fadeTime = Math.max(0, enemy.fadeTime - deltaSeconds);
@@ -87,20 +60,27 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
       enemy.damageTime = Math.max(0, enemy.damageTime - deltaSeconds);
     }
 
-    if (enemy.enemyType === "Scorpion") {
-      updateScorpionEnemy(enemy, player, deltaSeconds);
+    if (enemy.knockbackTime > 0) {
+      const step = Math.min(deltaSeconds, enemy.knockbackTime);
+      const minimumX =
+        enemy.enemyType === "Scorpion" ? enemy.patrolLeft : enemy.arenaLeft;
+      const maximumX =
+        (enemy.enemyType === "Scorpion"
+          ? enemy.patrolRight
+          : enemy.arenaRight) - enemy.width;
+      enemy.x = Math.max(
+        minimumX,
+        Math.min(
+          maximumX,
+          enemy.x + enemy.knockbackDirection * ENEMY_HIT_KNOCKBACK_SPEED * step,
+        ),
+      );
+      enemy.knockbackTime = Math.max(0, enemy.knockbackTime - step);
       continue;
     }
 
-    if (enemy.enemyType === "Mummy") {
-      enemy.x += enemy.direction * 72 * deltaSeconds;
-      if (enemy.x <= enemy.patrolLeft) {
-        enemy.x = enemy.patrolLeft;
-        enemy.direction = 1;
-      } else if (enemy.x + enemy.width >= enemy.patrolRight) {
-        enemy.x = enemy.patrolRight - enemy.width;
-        enemy.direction = -1;
-      }
+    if (enemy.enemyType === "Scorpion") {
+      updateScorpionEnemy(enemy, player, deltaSeconds);
       continue;
     }
 
@@ -123,7 +103,50 @@ export function updateMatahaEncounters(enemies, player, deltaSeconds) {
   }
 }
 
+export function resolveMatahaBreakableAttacks(
+  player,
+  layers,
+  time,
+  onHit,
+) {
+  if (player.attackTime <= 0) return 0;
+  const attack = getPlayerSwordCollisionShape(player);
+  if (!attack) return 0;
+
+  let hits = 0;
+  for (const layer of layers) {
+    for (const tile of layer.tileObjects || []) {
+      if (
+        !tile.breakable ||
+        tile.health <= 0 ||
+        tile.lastHitAttackId === player.attackId ||
+        !hitboxesOverlap(attack, tile)
+      ) {
+        continue;
+      }
+
+      tile.lastHitAttackId = player.attackId;
+      tile.health -= 1;
+      tile.animationStartedAt = time;
+      tile.animationFrameCount = tile.health === 0 ? 36 : 6;
+      onHit?.(getCollisionShapeCenter(tile), tile);
+      hits += 1;
+    }
+  }
+  return hits;
+}
+
 const ENEMY_FADE_DURATION = 0.5 / ANIMATION_SPEED_MULTIPLIER;
+const ENEMY_HIT_KNOCKBACK_SPEED = 180;
+const ENEMY_HIT_KNOCKBACK_DURATION = 0.12;
+
+function applyEnemyHitKnockback(enemy, player) {
+  const playerCenter = player.x + player.width / 2;
+  const enemyCenter = enemy.x + enemy.width / 2;
+  enemy.knockbackDirection =
+    Math.sign(enemyCenter - playerCenter) || player.facing || 1;
+  enemy.knockbackTime = ENEMY_HIT_KNOCKBACK_DURATION;
+}
 
 export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
   if (player.attackTime <= 0) return 0;
@@ -141,38 +164,22 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
       continue;
     }
 
-    const collisionShape =
-      enemy.enemyType === "ThornbloomStalker" ||
-      enemy.enemyType === "RosethornMatriarch"
-        ? enemy.collisionShapes.find((shape) => hitboxesOverlap(attack, shape))
-        : hitboxesOverlap(attack, enemy)
-          ? enemy
-          : null;
+    const collisionShape = hitboxesOverlap(attack, enemy) ? enemy : null;
     if (!collisionShape) continue;
 
     enemy.lastHitAttackId = player.attackId;
     onHit?.(getCollisionShapeCenter(collisionShape), enemy);
     enemy.health = Math.max(0, enemy.health - 1);
-    if (enemy.enemyType === "ThornbloomStalker") {
-      startThornbloomStalkerDamage(enemy);
-    } else if (enemy.enemyType === "RosethornMatriarch") {
-      startRosethornMatriarchDamage(enemy);
-    } else {
-      enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
-    }
+    player.applyAttackRecoil?.();
+    enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
+    if (enemy.health > 0) applyEnemyHitKnockback(enemy, player);
     hits += 1;
     if (player.animation === "downAttack") {
       player.bounceFromDownAttackHit();
     }
     if (enemy.health === 0) {
-      if (enemy.enemyType === "ThornbloomStalker") {
-        startThornbloomStalkerDeath(enemy);
-      } else if (enemy.enemyType === "RosethornMatriarch") {
-        startRosethornMatriarchDeath(enemy);
-      } else {
-        enemy.dying = true;
-        enemy.fadeTime = ENEMY_FADE_DURATION;
-      }
+      enemy.dying = true;
+      enemy.fadeTime = ENEMY_FADE_DURATION;
     }
   }
 
@@ -188,6 +195,7 @@ export function applyEncounterContactDamage(player, enemies, time) {
       enemy.attackHitPending = false;
       if (
         player.damageTime > 0 ||
+        player.invulnerabilityTime > 0 ||
         time < enemy.nextDamageTime ||
         !hitboxesOverlap(player, getScorpionAttackCollisionShape(enemy))
       ) {
@@ -199,28 +207,7 @@ export function applyEncounterContactDamage(player, enemies, time) {
       return player.takeDamage(enemy.damage, knockbackX, -200);
     }
 
-    if (
-      enemy.enemyType === "ThornbloomStalker" ||
-      enemy.enemyType === "RosethornMatriarch"
-    ) {
-      if (!enemy.attackHitPending) continue;
-      enemy.attackHitPending = false;
-      if (
-        player.damageTime > 0 ||
-        time < enemy.nextDamageTime ||
-        !(enemy.enemyType === "RosethornMatriarch" && enemy.state === "throwAttack"
-          ? enemy.fieldShapes.some((shape) => hitboxesOverlap(player, shape))
-          : enemy.attackFieldShapes.some((shape) => hitboxesOverlap(player, shape)))
-      ) {
-        continue;
-      }
-      enemy.nextDamageTime = time + 900;
-      const knockbackX =
-        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
-      return player.takeDamage(enemy.damage, knockbackX, -200);
-    }
-
-    if (player.damageTime > 0) continue;
+    if (player.damageTime > 0 || player.invulnerabilityTime > 0) continue;
     if (
       (enemy.enemyType === "Guardian" && enemy.state !== "charge") ||
       time < enemy.nextDamageTime ||

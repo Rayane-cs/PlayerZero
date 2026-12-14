@@ -30,19 +30,8 @@ const MATAHA_HUD = Object.freeze({
   frameLayout: HUD_FRAME_LAYOUT,
 });
 
-const ROSE_CITY_HUD = Object.freeze({
-  className: "health-stamina-hud--rose-city",
-  frame: new URL("./assets/w2/rose-city-frame.png", import.meta.url).href,
-  healthFull: new URL("./assets/w2/rose-heart-full.png", import.meta.url).href,
-  healthDepleted: new URL("./assets/w2/rose-heart-empty.png", import.meta.url).href,
-  staminaFull: new URL("./assets/w2/turquoise-crystal-full.png", import.meta.url).href,
-  staminaDepleted: new URL("./assets/w2/turquoise-crystal-empty.png", import.meta.url).href,
-  frameLayout: HUD_FRAME_LAYOUT,
-});
-
 const WORLD_HUDS = Object.freeze({
   "world-01-mataha": MATAHA_HUD,
-  "world-02-rose-city": ROSE_CITY_HUD,
 });
 
 function normalizeResource(value, maximum, name) {
@@ -129,10 +118,7 @@ export class HealthStaminaHUD {
   setWorld(worldId) {
     this.worldId = worldId;
     this.theme = WORLD_HUDS[worldId] || MATAHA_HUD;
-    this.root.classList.remove(
-      "health-stamina-hud--mataha",
-      "health-stamina-hud--rose-city",
-    );
+    this.root.classList.remove("health-stamina-hud--mataha");
     this.root.classList.add(this.theme.className);
     this.frame.hidden = !this.theme.frame;
     if (this.theme.frame) this.frame.src = this.theme.frame;

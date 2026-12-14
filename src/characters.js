@@ -2,7 +2,7 @@ export const CHARACTERS = [
   {
     id: "character-one",
     label: "Niro",
-    spriteUrl: "/assets/sprites/niro-idle-6x4.png",
+    spriteUrl: "/assets/sprites/niro-idle-4x2.png",
   },
   {
     id: "character-two",
@@ -11,11 +11,7 @@ export const CHARACTERS = [
   },
 ];
 
-export const CHARACTER_SLOTS = [
-  ...CHARACTERS,
-  { label: "Coming soon", locked: true },
-  { label: "Coming soon", locked: true },
-];
+export const CHARACTER_SLOTS = [CHARACTERS[0]];
 
 export function getCharacter(id) {
   return CHARACTERS.find((character) => character.id === id) || CHARACTERS[0];

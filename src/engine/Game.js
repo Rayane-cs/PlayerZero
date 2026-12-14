@@ -1,11 +1,16 @@
 import { Renderer } from "./Renderer.js";
 import { SoundEffects } from "./SoundEffects.js";
 import { TiledMapLoader } from "./TiledMapLoader.js";
-import { applyDamageHazards, isPlayerOnHazard } from "./DamageHazards.js";
+import {
+  applyDamageHazards,
+  isPlayerOnHazard,
+  resolveDownAttackPogo,
+} from "./DamageHazards.js";
 import { createDynamicPlatforms, updateDynamicPlatforms } from "./MatahaSystems.js";
 import {
   applyEncounterContactDamage,
   createMatahaEncounters,
+  resolveMatahaBreakableAttacks,
   resolveMatahaAttacks,
   updateMatahaEncounters,
 } from "./MatahaEncounters.js";
@@ -24,6 +29,7 @@ import {
   resolveRoom3BossPlayerAttack,
   ROOM3_BOSS_DEFEAT_DURATION,
   ROOM3_BOSS_STATE,
+  setRoom3BossAIDebug,
   updateRoom3BossEncounter,
 } from "./Room3BossEncounter.js";
 import { getWorldTheme } from "./SystemThemes.js";
@@ -58,7 +64,7 @@ const HEAL_ENVIRONMENT_PAUSE_SECONDS =
   HEALTH_STAMINA_CONFIG.healing.environmentPauseSeconds;
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-01-mataha": true,
-  "world-02-rose-city": true,
+  "world-02-rose-city": false,
   "world-03-dragons-wall": false,
   "world-04-garden-of-hamma": false,
   "world-05-palace-of-a-thousand-arches": false,
@@ -132,6 +138,9 @@ export class Game {
     this.currentRoomId = null;
     this.currentWorldId = undefined;
     this.player = new Player(0, 0);
+    this.player.setControlBindings(this.settings.keyboardBindings);
+    this.player.onAction = (action) =>
+      this.bossEncounter?.movePredictor?.recordAction(action);
     this.player.name = character.name || "Player";
     this.player.characterId = character.id;
     this.player.characterLabel = character.label || "Adventurer";
@@ -177,7 +186,7 @@ export class Game {
     this.pauseMenu = new PauseMenu(this.gameScreen, {
       onResume: () => this.resumeGame(),
       onGoToLobby: () => this.goToLobby(),
-      onQuitToMenu: () => window.location.assign("./"),
+      onQuitToMenu: () => window.location.assign("./?menu"),
     });
     this.transitionDirection = 0;
     this.transitionTarget = null;
@@ -225,6 +234,7 @@ export class Game {
         this.renderer.loadJumpLaunchVfx(),
         this.renderer.loadAttackVfx(),
         this.renderer.loadHitSparkVfx(),
+        this.renderer.loadBloodSplatVfx(),
         this.loadScene(
           this.initialScene,
           roomId === null ? {} : { roomId },
@@ -247,6 +257,11 @@ export class Game {
     if (key === "f3" && !event.repeat) {
       event.preventDefault();
       this.renderer.showCollisionBoxes = !this.renderer.showCollisionBoxes;
+      return;
+    }
+    if (key === "f2" && !event.repeat) {
+      event.preventDefault();
+      this.renderer.showMovementDebug = !this.renderer.showMovementDebug;
       return;
     }
     if (this.infoPanelElement.open && key === "escape") {
@@ -370,13 +385,6 @@ export class Game {
     }
     if (
       sceneName === "World1Scene" &&
-      tiledMap.roomId === 1 &&
-      tiledMap.interactables.some((object) => object.type === "Guard")
-    ) {
-      await this.renderer.loadGuardNpcSprite();
-    }
-    if (
-      sceneName === "World1Scene" &&
       (tiledMap.roomId === 1 || tiledMap.roomId === 2)
     ) {
       await this.renderer.loadRoom1Background();
@@ -391,18 +399,11 @@ export class Game {
       await this.renderer.loadScorpionSprite();
     }
     if (
-      tiledMap.enemySpawns.some(
-        (spawn) => spawn.properties.enemyType === "ThornbloomStalker",
+      tiledMap.layers.some((layer) =>
+        (layer.tileObjects || []).some((tile) => tile.breakable),
       )
     ) {
-      await this.renderer.loadThornbloomStalkerSprites();
-    }
-    if (
-      tiledMap.enemySpawns.some(
-        (spawn) => spawn.properties.enemyType === "RosethornMatriarch",
-      )
-    ) {
-      await this.renderer.loadRosethornMatriarchSprites();
+      await this.renderer.loadBreakableAnimation();
     }
     if (sceneName === "World1Scene" && tiledMap.roomId === 2) {
       await this.renderer.loadRoom3Assets();
@@ -496,9 +497,6 @@ export class Game {
       this.removeCollisionByName("room-2-exit-to-lobby");
     }
     const defeatedEncounterIds = new Set();
-    if (this.discoveredQuestTargets.has("mataha-hidden-pyramid")) {
-      defeatedEncounterIds.add("buried-guardian");
-    }
     if (this.room3BossDefeated) defeatedEncounterIds.add(MATAHA_ROOM3_BOSS_ID);
     const canSpawnScorpions =
       sceneName === "World1Scene" && tiledMap.roomId === 1;
@@ -522,8 +520,7 @@ export class Game {
       this.showBossNameBanner("Menny");
     }
     this.bossDefeated =
-      this.discoveredQuestTargets.has("mataha-hidden-pyramid") ||
-      (sceneName === "World1Scene" && this.currentRoomId === 2 && this.room3BossDefeated);
+      sceneName === "World1Scene" && this.currentRoomId === 2 && this.room3BossDefeated;
     this.checkpoint = { ...playerSpawn };
     this.lastSafePosition = { ...playerSpawn };
     this.respawnAtCheckpointAfterDamage = false;
@@ -563,21 +560,33 @@ export class Game {
       !this.paused &&
       !this.isLobby &&
       this.transitionDirection === 0;
+    const hitStopped = gameplayActive && this.player.hitStopTime > 0;
+    if (hitStopped) {
+      this.player.hitStopTime = Math.max(
+        0,
+        this.player.hitStopTime - deltaTime,
+      );
+    }
     if (this.environmentTime === null) this.environmentTime = time;
     let environmentPaused =
       gameplayActive && this.healingEnvironmentPause > 0;
-    if (environmentPaused) {
+    if (environmentPaused && !hitStopped) {
       this.healingEnvironmentPause = Math.max(
         0,
         this.healingEnvironmentPause - deltaTime,
       );
-    } else if (gameplayActive) {
+    } else if (gameplayActive && !hitStopped) {
       this.environmentTime += deltaTime * 1000;
     }
-    if (gameplayActive) {
+    if (gameplayActive && !hitStopped) {
       if (this.player.damageTime > 0) {
         this.player.damageTime = Math.max(0, this.player.damageTime - deltaTime);
-        this.player.animationTime += deltaTime;
+        this.player.updateDamageMotion(
+          deltaTime,
+          this.collisionRects,
+          this.renderer.logicalWidth,
+          this.worldBounds,
+        );
         if (this.player.damageTime <= 1e-6) {
           this.player.damageTime = 0;
           if (this.player.health === 0) this.showGameOver();
@@ -630,6 +639,11 @@ export class Game {
         ) {
           this.renderer.triggerAttackVfx(this.player, this.environmentTime);
         }
+        resolveDownAttackPogo(
+          this.player,
+          this.tiledMap.hazards,
+          this.collisionRects,
+        );
         if (!this.suppressLandingSound && movementEvents.landed) {
           this.soundEffects.play("characterLand");
           const impactRatio = Math.max(
@@ -671,8 +685,10 @@ export class Game {
         }
       }
     }
-    this.updateMovementSound(gameplayActive && !environmentPaused && !this.gameOver);
-    if (!environmentPaused) this.updateInteractions();
+    this.updateMovementSound(
+      gameplayActive && !hitStopped && !environmentPaused && !this.gameOver,
+    );
+    if (!hitStopped && !environmentPaused) this.updateInteractions();
     this.cameraController.update(
       this.player,
       {
@@ -731,6 +747,7 @@ export class Game {
   }
 
   onPlayerDamaged() {
+    this.renderer.triggerBloodSplatVfx(this.player, this.environmentTime);
     this.updateHealthDisplay();
     this.playDamageSound();
     this.cameraController.addShake(CAMERA_SETTINGS.damageShakeTrauma);
@@ -759,10 +776,14 @@ export class Game {
     this.player.dashVelocity = 0;
     this.player.attackTime = 0;
     this.player.damageTime = 0;
+    this.player.invulnerabilityTime = 0;
+    this.player.hitStopTime = 0;
     this.player.animation = "idle";
+    this.player.movementState = "idle";
     this.player.animationTime = 0;
     this.player.keys.clear();
     this.player.clearJumpState();
+    this.player.resetMovementResources();
     this.player.dashQueued = false;
     this.player.attackQueued = false;
     this.suppressLandingSound = true;
@@ -1042,9 +1063,7 @@ export class Game {
         this.soundEffects.startBossMusic();
       }
       if (events.attackStarted) {
-        this.soundEffects.play(
-          events.attackStarted === 3 ? "mennyManaFieldAttack" : "mennyAttack",
-        );
+        this.soundEffects.play("mennyAttack");
       }
       if (events.timedOut) {
         this.renderer.bossHealthHUD.hide();
@@ -1115,6 +1134,20 @@ export class Game {
       if (staminaGained) this.updateHealthDisplay(true);
       this.soundEffects.play("attack");
     }
+    resolveMatahaBreakableAttacks(
+      this.player,
+      this.tiledMap.layers,
+      time,
+      (position, tile) => {
+        this.renderer.triggerHitSparkVfx(
+          position.x,
+          position.y,
+          time,
+          this.player.height,
+        );
+        if (tile.health === 0) this.soundEffects.play("wallDestroy");
+      },
+    );
     if (applyEncounterContactDamage(this.player, this.enemies, time) > 0) {
       this.onPlayerDamaged();
     }
@@ -1242,5 +1275,11 @@ export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GA
     initialScene,
   });
   game.start();
+  window.playerZeroGame = game;
+  window.setMennyAIDebug = (enabled = true) => {
+    if (!game.bossEncounter) return false;
+    setRoom3BossAIDebug(game.bossEncounter, enabled);
+    return enabled;
+  };
   return game;
 }

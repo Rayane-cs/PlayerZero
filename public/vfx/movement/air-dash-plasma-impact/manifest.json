@@ -1,0 +1,46 @@
+{
+  "schema": "game-vfx-manifest/1",
+  "assets": [
+    {
+      "files": [
+        "frame-01.png",
+        "frame-02.png",
+        "frame-03.png",
+        "frame-04.png",
+        "frame-05.png",
+        "frame-06.png",
+        "frame-07.png",
+        "frame-08.png",
+        "frame-09.png",
+        "frame-10.png",
+        "frame-11.png",
+        "frame-12.png",
+        "frame-13.png",
+        "frame-14.png",
+        "frame-15.png",
+        "frame-16.png",
+        "frame-17.png",
+        "frame-18.png"
+      ],
+      "size": "88x64 each",
+      "frameCount": 18,
+      "pivot": [54, 32],
+      "frameDurationMs": 30,
+      "loop": false,
+      "source": {
+        "kind": "licensed-pack",
+        "name": "PVFX Foundry",
+        "version": "1.2.0",
+        "asset": "scifi/plasma-impact/variants/solar/lit/grid/sprite-sheet.png",
+        "revision": "sha256:a6676154f67567f117342d89930a73b36c38bd44e575a23a7b4ce4be85ab322f"
+      },
+      "license": {
+        "name": "CC0 1.0 Universal per pack README",
+        "reference": "PVFX Foundry README.md and LICENSE.txt",
+        "note": "The included LICENSE.txt does not explicitly list legacy/1.2.0; verify its scope before redistribution."
+      },
+      "approval": "Integrated; license scope verification pending",
+      "technical_checks_passed": true
+    }
+  ]
+}

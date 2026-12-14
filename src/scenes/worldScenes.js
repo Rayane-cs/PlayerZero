@@ -4,7 +4,9 @@ import {
 } from "../engine/SystemThemes.js";
 
 export const LOBBY_SCENE = "LobbyScene";
+export const TUTORIAL_SCENE = "TutorialScene";
 export const INITIAL_GAME_SCENE = "World1Scene";
+export const IMPLEMENTED_WORLD_IDS = new Set([WORLD_THEMES[0].id]);
 
 export const SCENES = Object.fromEntries([
   [
@@ -16,8 +18,17 @@ export const SCENES = Object.fromEntries([
       worldId: DEFAULT_WORLD_THEME_ID,
     },
   ],
-  ...WORLD_THEMES.map((theme, index) => {
-    const worldNumber = index + 1;
+  [
+    TUTORIAL_SCENE,
+    {
+      label: "Forgotten Entrance - Tutorial",
+      mapUrl: "/assets/worlds/world-1/rooms/room-0.json",
+      themeId: DEFAULT_WORLD_THEME_ID,
+      worldId: DEFAULT_WORLD_THEME_ID,
+    },
+  ],
+  ...WORLD_THEMES.filter((theme) => IMPLEMENTED_WORLD_IDS.has(theme.id)).map((theme) => {
+    const worldNumber = Number(theme.number);
     const sceneName = `World${worldNumber}Scene`;
 
     return [
@@ -38,10 +49,10 @@ export const SCENES = Object.fromEntries([
 
 export const WORLD_ENTRIES = WORLD_THEMES.map((theme, index) => ({
   ...theme,
-  sceneName: `World${index + 1}Scene`,
+  sceneName: IMPLEMENTED_WORLD_IDS.has(theme.id) ? `World${index + 1}Scene` : null,
   cardImage: `/assets/worlds/lobby/cards/world-${String(index + 1).padStart(2, "0")}.jpg`,
   puzzleImage:
-    index < 2
+    index === 0
       ? `/assets/worlds/lobby/puzzles/world-${String(index + 1).padStart(2, "0")}.jpg`
       : null,
 }));

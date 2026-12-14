@@ -1,10 +1,85 @@
 export const SETTINGS_KEY = "player-zero-settings";
+export const DEFAULT_KEYBOARD_BINDINGS = Object.freeze({
+  moveLeft: Object.freeze(["a", "arrowleft"]),
+  moveRight: Object.freeze(["d", "arrowright"]),
+  jump: Object.freeze(["w", " "]),
+  climbUp: Object.freeze(["w", "arrowup"]),
+  climbDown: Object.freeze(["s", "arrowdown"]),
+  run: Object.freeze(["shift"]),
+  dash: Object.freeze(["c"]),
+  attack: Object.freeze(["x"]),
+  heal: Object.freeze(["q"]),
+});
 export const DEFAULT_SETTINGS = Object.freeze({
   master: 80,
   music: 60,
   effects: 70,
   uiScale: 100,
+  keyboardBindings: DEFAULT_KEYBOARD_BINDINGS,
 });
+
+const SPECIAL_KEY_NAMES = new Set([
+  "arrowdown",
+  "arrowleft",
+  "arrowright",
+  "arrowup",
+  "backspace",
+  "delete",
+  "end",
+  "enter",
+  "home",
+  "insert",
+  "pagedown",
+  "pageup",
+  "shift",
+]);
+const KEY_LABELS = {
+  " ": "SPACE",
+  arrowdown: "↓",
+  arrowleft: "←",
+  arrowright: "→",
+  arrowup: "↑",
+};
+
+export function normalizeKeyboardKey(value) {
+  if (typeof value !== "string") return null;
+  const key = value.toLowerCase();
+  if (
+    key === "escape" ||
+    key === "tab" ||
+    key === "control" ||
+    key === "alt" ||
+    key === "meta" ||
+    key === "capslock" ||
+    /^f(?:[1-9]|1[0-2])$/.test(key)
+  ) {
+    return null;
+  }
+  if (SPECIAL_KEY_NAMES.has(key)) return key;
+  if (key.length === 1 && key.charCodeAt(0) >= 32 && key.charCodeAt(0) !== 127) {
+    return key;
+  }
+  return null;
+}
+
+export function keyboardKeyLabel(key) {
+  return KEY_LABELS[key] || key.toUpperCase();
+}
+
+export function normalizeKeyboardBindings(value) {
+  const bindings = value && typeof value === "object" ? value : {};
+  return Object.fromEntries(
+    Object.entries(DEFAULT_KEYBOARD_BINDINGS).map(([action, defaults]) => [
+      action,
+      defaults.map((fallback, index) => {
+        const key = Array.isArray(bindings[action])
+          ? normalizeKeyboardKey(bindings[action][index])
+          : null;
+        return key ?? fallback;
+      }),
+    ]),
+  );
+}
 
 export function normalizeSettings(value) {
   const settings = value && typeof value === "object" ? value : {};
@@ -13,6 +88,7 @@ export function normalizeSettings(value) {
     music: normalizePercent(settings.music, DEFAULT_SETTINGS.music),
     effects: normalizePercent(settings.effects, DEFAULT_SETTINGS.effects),
     uiScale: normalizeScale(settings.uiScale, DEFAULT_SETTINGS.uiScale),
+    keyboardBindings: normalizeKeyboardBindings(settings.keyboardBindings),
   };
 }
 

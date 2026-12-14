@@ -8,12 +8,6 @@ const QUEST_TARGETS = [
     lockedDescription: "Find the key that opens the path to the next world.",
     foundDescription: "The key to the next world has been found.",
   },
-  {
-    id: "mataha-hidden-pyramid",
-    title: "Secret No. 1",
-    lockedDescription: "Find the first secret hidden among Mataha's dunes.",
-    foundDescription: "Secret No. 1 has been discovered.",
-  },
 ];
 
 const QUEST_TARGET_IDS = new Set([

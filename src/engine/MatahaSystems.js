@@ -123,6 +123,7 @@ export function updateDynamicPlatforms(platforms, collisionRects, player, deltaM
         platform.triggered = true;
         if (!standing) continue;
       }
+      if (platform.moveInTouch && !standing) continue;
       const pathX = platform.lastX - platform.firstX;
       const pathY = platform.lastY - platform.firstY;
       const pathLength = Math.hypot(pathX, pathY);

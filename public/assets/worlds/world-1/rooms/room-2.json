@@ -2,15 +2,6 @@
  "infinite":false,
  "layers":[
         {
-         "image":"..\/assets\/room2_bg.jpg",
-         "name":"bg",
-         "opacity":1,
-         "type":"imagelayer",
-         "visible":true,
-         "x":0,
-         "y":0
-        }, 
-        {
          "draworder":"topdown",
          "name":"Collision",
          "objects":[
@@ -167,68 +158,7 @@
         {
          "draworder":"topdown",
          "name":"QuestTargets",
-         "objects":[
-                {
-                 "height":113.538461538462,
-                 "id":7,
-                 "name":"mataha-hidden-pyramid",
-                 "properties":
-                    {
-                     "collectFrameColumns":6,
-                     "collectFrameCount":24,
-                     "collectFrameHeight":192,
-                     "collectFrameRate":12,
-                     "collectFrameWidth":227,
-                     "collectSpriteUrl":"\/secrets\/world1\/mataha-secret-collected.png",
-                     "fitSprite":true,
-                     "float":true,
-                     "frameCount":1,
-                     "frameHeight":192,
-                     "frameRate":0,
-                     "frameWidth":227,
-                     "removeOnDiscovery":true,
-                     "requiresBossDefeated":true,
-                     "revealFrameColumns":6,
-                     "revealFrameCount":24,
-                     "revealFrameHeight":192,
-                     "revealFrameRate":10,
-                     "revealFrameWidth":227,
-                     "revealSpriteUrl":"\/secrets\/world1\/mataha-secret-reveal.png",
-                     "spriteUrl":"\/secrets\/world1\/mataha-secret-reveal.png",
-                     "targetId":"mataha-hidden-pyramid"
-                    },
-                 "propertytypes":
-                    {
-                     "collectFrameColumns":"int",
-                     "collectFrameCount":"int",
-                     "collectFrameHeight":"int",
-                     "collectFrameRate":"float",
-                     "collectFrameWidth":"int",
-                     "collectSpriteUrl":"string",
-                     "fitSprite":"bool",
-                     "float":"bool",
-                     "frameCount":"int",
-                     "frameHeight":"int",
-                     "frameRate":"float",
-                     "frameWidth":"int",
-                     "removeOnDiscovery":"bool",
-                     "requiresBossDefeated":"bool",
-                     "revealFrameColumns":"int",
-                     "revealFrameCount":"int",
-                     "revealFrameHeight":"int",
-                     "revealFrameRate":"float",
-                     "revealFrameWidth":"int",
-                     "revealSpriteUrl":"string",
-                     "spriteUrl":"string",
-                     "targetId":"string"
-                    },
-                 "rotation":0,
-                 "type":"QuestTarget",
-                 "visible":true,
-                 "width":164,
-                 "x":1278,
-                 "y":1124
-                }],
+         "objects":[],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,

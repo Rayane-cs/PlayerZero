@@ -1,214 +1,59 @@
 export const PLAYER_RENDER_SCALE = 1.1;
 
-const SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-idle-6x4.png",
-  imageWidth: 1680,
-  imageHeight: 872,
-  columns: 6,
-  rows: 4,
-  frameWidth: 280,
-  frameHeight: 218,
-  frameLayout: "grid",
-};
+function createNiroSheet(fileName, imageWidth = 2720, imageHeight = 1530) {
+  const columns = 4;
+  const rows = 2;
+  return {
+    assetUrl: `/assets/sprites/${fileName}`,
+    imageWidth,
+    imageHeight,
+    columns,
+    rows,
+    frameWidth: imageWidth / columns,
+    frameHeight: imageHeight / rows,
+    frameLayout: "grid",
+  };
+}
 
-const IDLE_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-idle-6x4.png",
-  imageWidth: 1680,
-  imageHeight: 872,
-  columns: 6,
-  rows: 4,
-  frameWidth: 280,
-  frameHeight: 218,
-  frameLayout: "grid",
-};
-
-const WALK_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-walk-6x2.png",
-  imageWidth: 1890,
-  imageHeight: 826,
-  columns: 6,
-  rows: 2,
-  frameWidth: 315,
-  frameHeight: 413,
-  frameLayout: "grid",
-};
-
-const RUN_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-run-6x2.png",
-  imageWidth: 1944,
-  imageHeight: 730,
-  columns: 6,
-  rows: 2,
-  frameWidth: 324,
-  frameHeight: 365,
-  frameLayout: "grid",
-};
-
-const JUMP_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-jump-4x4.png",
-  imageWidth: 1536,
-  imageHeight: 1760,
-  columns: 4,
-  rows: 4,
-  frameWidth: 384,
-  frameHeight: 440,
-  frameLayout: "grid",
-};
-
-const JUMP_ASCENT_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-jump-ascent-5x2.png",
-  imageWidth: 1365,
-  imageHeight: 768,
-  columns: 5,
-  rows: 2,
-  frameWidth: 273,
-  frameHeight: 384,
-  frameLayout: "grid",
-};
-
-const FALL_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-fall-5x2.png",
-  imageWidth: 1390,
-  imageHeight: 820,
-  columns: 5,
-  rows: 2,
-  frameWidth: 278,
-  frameHeight: 410,
-  frameLayout: "grid",
-};
-
-const MIDAIR_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-midair-5x2.png",
-  imageWidth: 1390,
-  imageHeight: 820,
-  columns: 5,
-  rows: 2,
-  frameWidth: 278,
-  frameHeight: 410,
-  frameLayout: "grid",
-};
-
-const LAND_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-land-4x2.png",
-  imageWidth: 1544,
-  imageHeight: 840,
-  columns: 4,
-  rows: 2,
-  frameWidth: 386,
-  frameHeight: 420,
-  frameLayout: "grid",
-};
-
-const DAMAGE_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-damage-4x2.png",
-  imageWidth: 1600,
-  imageHeight: 872,
-  columns: 4,
-  rows: 2,
-  frameWidth: 400,
-  frameHeight: 436,
-  frameLayout: "grid",
-};
-
-const DEATH_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-death-4x4.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 4,
-  rows: 4,
-  frameWidth: 680,
-  frameHeight: 382,
-  frameLayout: "grid",
-};
-
-const ATTACK_SPRITE_SHEET = {
-  // Vertical forward slash: 6x4 sheet, 24 frames, row-major.
-  assetUrl: "/assets/sprites/niro-vertical-slash-6x4.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 6,
-  rows: 4,
-  frameWidth: 453,
-  frameHeight: 382,
-  frameLayout: "grid",
-};
-
-const HEAL_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-healing-6x5.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 6,
-  rows: 5,
-  frameWidth: 453,
-  frameHeight: 306,
-  frameLayout: "grid",
-};
-
-const DOWN_ATTACK_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-downattack-6x4.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 6,
-  rows: 4,
-  frameWidth: 453,
-  frameHeight: 382,
-  frameLayout: "grid",
-};
-
-const UP_ATTACK_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-upattack-6x4.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 6,
-  rows: 4,
-  frameWidth: 453,
-  frameHeight: 382,
-  frameLayout: "grid",
-};
-
-const LOOK_UP_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/Niro_looking_upward_4x2.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 4,
-  rows: 2,
-  frameWidth: 680,
-  frameHeight: 765,
-  frameLayout: "grid",
-};
-
-const LOOK_DOWN_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/Niro_looking_downward_4x2.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 4,
-  rows: 2,
-  frameWidth: 680,
-  frameHeight: 765,
-  frameLayout: "grid",
-};
-
-const DASH_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-dash-6x2.png",
-  imageWidth: 2720,
-  imageHeight: 1530,
-  columns: 6,
-  rows: 4,
-  frameWidth: 453,
-  frameHeight: 382,
-  frameLayout: "grid",
-};
-
-const AIR_DASH_SPRITE_SHEET = {
-  assetUrl: "/assets/sprites/niro-airdash-6x2.png",
-  imageWidth: 2544,
-  imageHeight: 838,
-  columns: 6,
-  rows: 2,
-  frameWidth: 424,
-  frameHeight: 419,
-  frameLayout: "grid",
-};
+const SPRITE_SHEET = createNiroSheet("niro-idle-4x2.png");
+const IDLE_SPRITE_SHEET = SPRITE_SHEET;
+const WALK_SPRITE_SHEET = createNiroSheet("niro-walk-4x2.png");
+const RUN_SPRITE_SHEET = createNiroSheet("niro-run-4x2.png");
+const JUMP_SPRITE_SHEET = createNiroSheet("niro-jump-4x2.png");
+const JUMP_ASCENT_SPRITE_SHEET = createNiroSheet(
+  "niro-ascent-jump-4x2.png",
+  2688,
+  1512,
+);
+const FALL_SPRITE_SHEET = createNiroSheet("niro-fall-4x2.png");
+const MIDAIR_SPRITE_SHEET = createNiroSheet(
+  "niro-midair-4x2.png",
+  2688,
+  1512,
+);
+const LAND_SPRITE_SHEET = createNiroSheet("niro-land-4x2.png");
+const DAMAGE_SPRITE_SHEET = createNiroSheet("niro-damage-4x2.png");
+const DEATH_SPRITE_SHEET = createNiroSheet("niro-death-4x2.png");
+const ATTACK_SPRITE_SHEET = createNiroSheet("niro-vertical-slash-4x2.png");
+const HEAL_SPRITE_SHEET = createNiroSheet(
+  "niro-healing-4x2.png",
+  2688,
+  1512,
+);
+const DOWN_ATTACK_SPRITE_SHEET = createNiroSheet("niro-downattack-4x2.png");
+const UP_ATTACK_SPRITE_SHEET = createNiroSheet("niro-upattack-4x2.png");
+const LOOK_UP_SPRITE_SHEET = createNiroSheet(
+  "niro_looking_upward_4x2.png",
+  2688,
+  1512,
+);
+const LOOK_DOWN_SPRITE_SHEET = createNiroSheet(
+  "Niro_looking_downward_4x2.png",
+  2688,
+  1512,
+);
+const DASH_SPRITE_SHEET = createNiroSheet("niro-dash-4x2.png");
+const AIR_DASH_SPRITE_SHEET = createNiroSheet("niro-airdash-4x2.png");
 
 function rowFrames(row, count = SPRITE_SHEET.columns) {
   return Array.from({ length: count }, (_, column) => [
@@ -230,6 +75,15 @@ function gridFrames(sheet) {
 
 function animation(frames, fps, loop, sheet = SPRITE_SHEET) {
   return { ...sheet, fps, loop, frames };
+}
+
+function durationPreservingAnimation(frames, previousFrameCount, previousFps, sheet) {
+  return animation(
+    frames,
+    (frames.length * previousFps) / previousFrameCount,
+    false,
+    sheet,
+  );
 }
 
 function kimiAnimation(
@@ -255,7 +109,7 @@ function kimiAnimation(
 
 const idle = gridFrames(IDLE_SPRITE_SHEET);
 const walk = gridFrames(WALK_SPRITE_SHEET);
-const attack = gridFrames(ATTACK_SPRITE_SHEET); // 6x4, 24 frames, row-major
+const attack = gridFrames(ATTACK_SPRITE_SHEET);
 const heal = gridFrames(HEAL_SPRITE_SHEET);
 const downattack = gridFrames(DOWN_ATTACK_SPRITE_SHEET);
 const upattack = gridFrames(UP_ATTACK_SPRITE_SHEET);
@@ -269,12 +123,11 @@ const fall = gridFrames(FALL_SPRITE_SHEET);
 const midair = gridFrames(MIDAIR_SPRITE_SHEET);
 const land = gridFrames(LAND_SPRITE_SHEET);
 const damage = gridFrames(DAMAGE_SPRITE_SHEET);
-// 4x4 sheet contains 15 death frames (last cell is empty).
-const death = gridFrames(DEATH_SPRITE_SHEET).slice(0, 15);
+const death = gridFrames(DEATH_SPRITE_SHEET);
 const lookUp = gridFrames(LOOK_UP_SPRITE_SHEET);
 const lookDown = gridFrames(LOOK_DOWN_SPRITE_SHEET);
 
-// 24-frame dash sheet plays over the 320 ms gameplay dash.
+// The original 24-frame Niro dash played over the 320 ms gameplay dash.
 const DASH_ANIMATION_FPS = 75;
 const HEAL_ANIMATION_FPS = 12;
 
@@ -302,22 +155,36 @@ export const PLAYER_ANIMATIONS = {
     idle: animation(idle, 8, true, IDLE_SPRITE_SHEET),
     walk: animation(walk, 12, true, WALK_SPRITE_SHEET),
     run: animation(run, 15, true, RUN_SPRITE_SHEET),
-    dash: animation(dash, DASH_ANIMATION_FPS, false, DASH_SPRITE_SHEET),
-    airdash: animation(airdash, 75, false, AIR_DASH_SPRITE_SHEET),
-    jump: animation(jump, 20, false, JUMP_SPRITE_SHEET),
+    dash: durationPreservingAnimation(dash, 24, DASH_ANIMATION_FPS, DASH_SPRITE_SHEET),
+    airdash: durationPreservingAnimation(airdash, 12, 75, AIR_DASH_SPRITE_SHEET),
+    jump: durationPreservingAnimation(jump, 16, 20, JUMP_SPRITE_SHEET),
     jumpAscent: animation(jumpAscent, 12, true, JUMP_ASCENT_SPRITE_SHEET),
     midair: animation(midair, 12, true, MIDAIR_SPRITE_SHEET),
     fall: animation(fall, 12, true, FALL_SPRITE_SHEET),
-    land: animation(land, 20, false, LAND_SPRITE_SHEET),
-    // Vertical forward slash (6x4, 24 frames) - fast attack.
-    attack: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
-    niro_vertical_slash: animation(attack, 75, false, ATTACK_SPRITE_SHEET),
-    heal: animation(heal, HEAL_ANIMATION_FPS, false, HEAL_SPRITE_SHEET),
-    downAttack: animation(downattack, 40, false, DOWN_ATTACK_SPRITE_SHEET),
-    upAttack: animation(upattack, 40, false, UP_ATTACK_SPRITE_SHEET),
+    land: durationPreservingAnimation(land, 8, 20, LAND_SPRITE_SHEET),
+    attack: durationPreservingAnimation(attack, 24, 75, ATTACK_SPRITE_SHEET),
+    niro_vertical_slash: durationPreservingAnimation(
+      attack,
+      24,
+      75,
+      ATTACK_SPRITE_SHEET,
+    ),
+    heal: durationPreservingAnimation(heal, 30, HEAL_ANIMATION_FPS, HEAL_SPRITE_SHEET),
+    downAttack: durationPreservingAnimation(
+      downattack,
+      24,
+      40,
+      DOWN_ATTACK_SPRITE_SHEET,
+    ),
+    upAttack: durationPreservingAnimation(
+      upattack,
+      24,
+      40,
+      UP_ATTACK_SPRITE_SHEET,
+    ),
     climb: animation(neutral, 8, true),
     damage: animation(damage, 13, false, DAMAGE_SPRITE_SHEET),
-    death: animation(death, 25, false, DEATH_SPRITE_SHEET),
+    death: durationPreservingAnimation(death, 15, 25, DEATH_SPRITE_SHEET),
     lookUp: animation(lookUp, 8, true, LOOK_UP_SPRITE_SHEET),
     lookDown: animation(lookDown, 8, true, LOOK_DOWN_SPRITE_SHEET),
   },

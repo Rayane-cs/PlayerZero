@@ -35,6 +35,13 @@ function exponentialDamping(current, target, smoothing, deltaTime) {
   return current + (target - current) * (1 - Math.exp(-smoothing * deltaTime));
 }
 
+function hasPressedKey(keys, pressedKeys) {
+  for (const key of keys) {
+    if (pressedKeys.has(key)) return true;
+  }
+  return false;
+}
+
 export class CameraController {
   constructor(settings = CAMERA_SETTINGS) {
     this.settings = settings;
@@ -279,8 +286,8 @@ export class CameraController {
 
     // Hold up/down to look above/below the player.
     const verticalKeyInput =
-      Number(player.keys.has("w") || player.keys.has("arrowup")) -
-      Number(player.keys.has("s") || player.keys.has("arrowdown"));
+      Number(hasPressedKey(player.climbUpKeys, player.keys)) -
+      Number(hasPressedKey(player.climbDownKeys, player.keys));
     if (verticalKeyInput !== 0) {
       targetY -= verticalKeyInput * this.settings.verticalKeyLookOffset;
     }

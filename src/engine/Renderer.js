@@ -7,21 +7,11 @@ import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 import { getCustomizationFilter } from "../character-customization.js";
 import { getAnimationMotion } from "./AnimationMotion.js";
 import { getPlayerSwordCollisionShape } from "./CombatHitboxes.js";
-import {
-  GUARD_NPC_SPRITE_URL,
-  renderGuardNpc as renderGuardNpcSprite,
-  validateGuardNpcSprite,
-} from "./npcs/guard.js";
 import { renderGuardianEnemy } from "./enemies/guardian.js";
-import { renderMummyEnemy } from "./enemies/mummy.js";
 import {
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
 } from "./enemies/scorpion.js";
-import { THORNBLOOM_ANIMATIONS } from "./enemies/thornbloom-stalker.js";
-import { renderThornbloomStalker } from "./enemies/thornbloom-stalker-renderer.js";
-import { ROSETHORN_ANIMATIONS } from "./enemies/rosethorn-matriarch.js";
-import { renderRosethornMatriarch } from "./enemies/rosethorn-matriarch-renderer.js";
 import { BossHealthHUD } from "../bosses_hud/menny-health HUD/index.js";
 import {
   ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION,
@@ -36,11 +26,18 @@ import {
   getRoom3BossPlayerAnimationName,
   getRoom3BossProjectileAnimationFrame,
   getRoom3BossWarningField,
+  getRoom3BossAIDebugInfo,
 } from "./Room3BossEncounter.js";
 
-const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-6x4.png";
+const PLAYER_SPRITE_URL = "/assets/sprites/niro-idle-4x2.png";
 const HEALING_VFX_URL = "/vfx/healing/light-pillar.png";
-const AIR_DASH_VFX_URL = "/vfx/movement/air-dash-burst.png";
+const AIR_DASH_VFX_FRAME_URLS = Object.freeze(
+  Array.from(
+    { length: 9 },
+    (_, index) =>
+      `/vfx/movement/air-dash-burst/frame-${String(index + 1).padStart(2, "0")}.png`,
+  ),
+);
 const FOOTSTEP_VFX_URL = "/vfx/movement/footstep-puff.png";
 const JUMP_LAUNCH_VFX_URL = "/vfx/movement/super-jump-launch.png";
 const ATTACK_VFX_FRAME_URLS = Object.freeze([
@@ -83,6 +80,13 @@ const HIT_SPARK_VFX_FRAME_URLS = Object.freeze(
       `/vfx/combat/hit-spark/frame-${String(index + 1).padStart(2, "0")}.png`,
   ),
 );
+const BLOOD_SPLAT_VFX_FRAME_URLS = Object.freeze(
+  Array.from(
+    { length: 16 },
+    (_, index) =>
+      `/vfx/combat/blood-splat/frame-${String(index + 1).padStart(2, "0")}.png`,
+  ),
+);
 const HEALING_VFX_SHEET = Object.freeze({
   columns: 5,
   frameCount: 10,
@@ -92,8 +96,7 @@ const HEALING_VFX_SHEET = Object.freeze({
   groundAnchorY: 0.68,
 });
 const AIR_DASH_VFX_SHEET = Object.freeze({
-  columns: 8,
-  frameCount: 9,
+  frameCount: AIR_DASH_VFX_FRAME_URLS.length,
   frameDuration: 60 / ANIMATION_SPEED_MULTIPLIER,
   frameHeight: 56,
   frameWidth: 76,
@@ -136,8 +139,27 @@ const HIT_SPARK_VFX_SHEET = Object.freeze({
   frameDuration: 1000 / (24 * ANIMATION_SPEED_MULTIPLIER),
   frameSize: 256,
 });
-const ROOM1_BACKGROUND_URL = "/assets/worlds/world-1/assets/bg.webp";
-const TILE_CULL_MARGIN_RATIO = 0.5;
+const BLOOD_SPLAT_VFX_SHEET = Object.freeze({
+  frameCount: BLOOD_SPLAT_VFX_FRAME_URLS.length,
+  frameDuration: 70 / ANIMATION_SPEED_MULTIPLIER,
+  frameHeight: 120,
+  frameWidth: 128,
+  pivotX: 28,
+  pivotY: 62,
+});
+const BREAKABLE_ANIMATION_URL =
+  "/assets/worlds/world-1/assets/sprites/stone_wall_destruction_sprite_sheet.png";
+const BREAKABLE_ANIMATION = Object.freeze({
+  columns: 6,
+  frameCount: 36,
+  frameDuration: 1000 / (24 * ANIMATION_SPEED_MULTIPLIER),
+  frameHeight: 255,
+  frameWidth: 453,
+  trailingRight: 2,
+});
+const ROOM1_BACKGROUND_URL =
+  "/assets/worlds/world-1/assets/background/background.webp";
+const TILE_CULL_MARGIN_RATIO = 0.6;
 
 function getNiroAnimationOvershoot(player, animationName, animationTime, animation) {
   if (player.characterId !== "character-one") {
@@ -342,12 +364,17 @@ const SCORPION_WALK_SPRITE_URL =
   "/assets/worlds/world-1/enemies/SCORPION/walk.png";
 const ROOM3_BOSS_SPRITE_SHEET_URLS = Object.freeze({
   "mataha-guardian-idle": "/assets/worlds/world-1/boss/idle.png",
+  "mataha-guardian-sleeping": "/assets/worlds/world-1/boss/sleeping.png",
   "mataha-guardian-walk": "/assets/worlds/world-1/boss/walk.png",
-  "mataha-guardian-awakening": "/assets/worlds/world-1/boss/awakening.png",
-  "mataha-guardian-melee": "/assets/worlds/world-1/boss/melee_wind_up.png",
-  "mataha-guardian-mana-field": "/assets/worlds/world-1/boss/mana-field.png",
+  "mataha-guardian-run": "/assets/worlds/world-1/boss/run.png",
+  "mataha-guardian-step-back": "/assets/worlds/world-1/boss/step-back.png",
+  "mataha-guardian-awakening": "/assets/worlds/world-1/boss/wakening.png",
+  "mataha-guardian-melee": "/assets/worlds/world-1/boss/one-punch.png",
+  "mataha-guardian-double-punch": "/assets/worlds/world-1/boss/double-punch.png",
+  "mataha-guardian-jump-in-place": "/assets/worlds/world-1/boss/jump-in-place.png",
+  "mataha-guardian-jump-forward": "/assets/worlds/world-1/boss/jump-forward.png",
   "mataha-guardian-ground-slam": "/assets/worlds/world-1/boss/ground-slam.png",
-  "mataha-guardian-bandage-attack": "/assets/worlds/world-1/boss/bandage-attack.png",
+  "mataha-guardian-bandage-attack": "/assets/worlds/world-1/boss/throw-bandage.png",
   "mataha-guardian-damage": "/assets/worlds/world-1/boss/damage.png",
   "mataha-guardian-death": "/assets/worlds/world-1/boss/death.png",
   [ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION]: "/assets/worlds/world-1/boss/bandage.png",
@@ -408,7 +435,7 @@ export class Renderer {
     this.playerSprites = new Map();
     this.skyBackground = null;
     this.healingVfxImage = null;
-    this.airDashVfxImage = null;
+    this.airDashVfxFrames = [];
     this.airDashVfxStartTime = null;
     this.wasAirDashing = false;
     this.footstepVfxImage = null;
@@ -424,13 +451,15 @@ export class Renderer {
     this.attackVfx = [];
     this.hitSparkVfxFrames = [];
     this.hitSparkVfx = [];
+    this.bloodSplatVfxFrames = [];
+    this.bloodSplatVfx = [];
+    this.breakableAnimation = null;
     this.room1BackgroundImage = null;
     this.room3BossAnimationSprites = new Map();
     this.scorpionWalkSprite = null;
-    this.thornbloomStalkerSprites = new Map();
-    this.rosethornMatriarchSprites = new Map();
     this.bossHealthHUD = new BossHealthHUD();
     this.showCollisionBoxes = false;
+    this.showMovementDebug = false;
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
     this.resize();
@@ -489,18 +518,20 @@ export class Renderer {
   }
 
   async loadAirDashVfx() {
-    const image = await this.loadImage(AIR_DASH_VFX_URL, "air dash visual effect");
-    await image.decode();
-    if (
-      image.naturalWidth !==
-        AIR_DASH_VFX_SHEET.columns * AIR_DASH_VFX_SHEET.frameWidth ||
-      image.naturalHeight !==
-        Math.ceil(AIR_DASH_VFX_SHEET.frameCount / AIR_DASH_VFX_SHEET.columns) *
-          AIR_DASH_VFX_SHEET.frameHeight
-    ) {
-      throw new Error("Air dash visual effect sprite sheet has invalid dimensions.");
-    }
-    this.airDashVfxImage = image;
+    const frames = await Promise.all(
+      AIR_DASH_VFX_FRAME_URLS.map(async (url) => {
+        const image = await this.loadImage(url, "air dash visual effect frame");
+        await image.decode();
+        if (
+          image.naturalWidth !== AIR_DASH_VFX_SHEET.frameWidth ||
+          image.naturalHeight !== AIR_DASH_VFX_SHEET.frameHeight
+        ) {
+          throw new Error("Air dash visual effect frame has invalid dimensions.");
+        }
+        return image;
+      }),
+    );
+    this.airDashVfxFrames = frames;
   }
 
   async loadFootstepVfx() {
@@ -586,6 +617,23 @@ export class Renderer {
     this.hitSparkVfxFrames = frames;
   }
 
+  async loadBloodSplatVfx() {
+    const frames = await Promise.all(
+      BLOOD_SPLAT_VFX_FRAME_URLS.map(async (url) => {
+        const image = await this.loadImage(url, "blood splat visual effect frame");
+        await image.decode();
+        if (
+          image.naturalWidth !== BLOOD_SPLAT_VFX_SHEET.frameWidth ||
+          image.naturalHeight !== BLOOD_SPLAT_VFX_SHEET.frameHeight
+        ) {
+          throw new Error("Blood splat visual effect frame has invalid dimensions.");
+        }
+        return image;
+      }),
+    );
+    this.bloodSplatVfxFrames = frames;
+  }
+
   loadQuestTargetSprites(targets) {
     const urls = [
       ...new Set(
@@ -632,13 +680,6 @@ export class Renderer {
     );
   }
 
-  loadGuardNpcSprite() {
-    return this.loadImage(GUARD_NPC_SPRITE_URL, "World 1 guard sprite").then((image) => {
-      validateGuardNpcSprite(image);
-      this.guardNpcSprite = image;
-    });
-  }
-
   async loadScorpionSprite() {
     if (this.scorpionWalkSprite) return;
     const image = await this.loadImage(
@@ -666,65 +707,6 @@ export class Renderer {
     };
   }
 
-  async loadThornbloomStalkerSprites() {
-    const animationEntries = Object.entries(THORNBLOOM_ANIMATIONS);
-    if (animationEntries.every(([name]) => this.thornbloomStalkerSprites.has(name))) {
-      return;
-    }
-
-    const loadedSprites = await Promise.all(
-      animationEntries.map(async ([name, animation]) => {
-        const image = await this.loadImage(
-          animation.assetUrl,
-          `Thornbloom Stalker ${name} animation`,
-        );
-        await image.decode();
-        if (
-          image.naturalWidth !== animation.imageWidth ||
-          image.naturalHeight !== animation.imageHeight ||
-          animation.frameWidth * animation.columns + animation.trailingPadding !==
-            image.naturalWidth ||
-          animation.frameHeight * animation.rows + animation.trailingPadding !==
-            image.naturalHeight
-        ) {
-          throw new Error(
-            `Thornbloom Stalker ${name} sprite sheet has invalid dimensions.`,
-          );
-        }
-        return [
-          name,
-          {
-            image,
-            frameWidth: animation.frameWidth,
-            frameHeight: animation.frameHeight,
-          },
-        ];
-      }),
-    );
-    this.thornbloomStalkerSprites = new Map(loadedSprites);
-  }
-
-  async loadRosethornMatriarchSprites() {
-    const animationEntries = Object.entries(ROSETHORN_ANIMATIONS);
-    if (animationEntries.every(([name]) => this.rosethornMatriarchSprites.has(name))) return;
-    const loadedSprites = await Promise.all(
-      animationEntries.map(async ([name, animation]) => {
-        const image = await this.loadImage(animation.assetUrl, `Rosethorn Matriarch ${name} animation`);
-        await image.decode();
-        if (
-          image.naturalWidth !== animation.imageWidth ||
-          image.naturalHeight !== animation.imageHeight ||
-          animation.frameWidth * animation.columns + animation.trailingPadding !== image.naturalWidth ||
-          animation.frameHeight * animation.rows + animation.trailingPadding !== image.naturalHeight
-        ) {
-          throw new Error(`Rosethorn Matriarch ${name} sprite sheet has invalid dimensions.`);
-        }
-        return [name, { image, frameWidth: animation.frameWidth, frameHeight: animation.frameHeight }];
-      }),
-    );
-    this.rosethornMatriarchSprites = new Map(loadedSprites);
-  }
-
   async loadRoom3Assets() {
     const animationNames = Object.keys(ROOM3_BOSS_SPRITE_ANIMATIONS);
     const [animationImages] = await Promise.all([
@@ -741,14 +723,14 @@ export class Renderer {
       animationNames.map((name, index) => {
         const animation = ROOM3_BOSS_SPRITE_ANIMATIONS[name];
         const image = animationImages[index];
-        const trailingPadding = animation.trailingPadding || 0;
-        const usableWidth = image.naturalWidth - trailingPadding;
         if (
-          usableWidth <= 0 ||
-          usableWidth % animation.columns !== 0 ||
-          image.naturalHeight % animation.rows !== 0 ||
+          animation.frameWidth * animation.columns + animation.trailingRight !==
+            image.naturalWidth ||
+          animation.frameHeight * animation.rows + animation.trailingBottom !==
+            image.naturalHeight ||
           animation.frameCount !== animation.columns * animation.rows ||
-          animation.bottomPadding.length !== animation.frameCount
+          animation.bottomPadding.length !== animation.frameCount ||
+          animation.frameOffsetsX.length !== animation.frameCount
         ) {
           throw new Error(`Mataha Guardian sprite sheet has invalid dimensions: ${name}`);
         }
@@ -757,8 +739,6 @@ export class Renderer {
           {
             ...animation,
             image,
-            frameWidth: usableWidth / animation.columns,
-            frameHeight: image.naturalHeight / animation.rows,
           },
         ];
       }),
@@ -769,6 +749,26 @@ export class Renderer {
     const image = await this.loadImage(ROOM1_BACKGROUND_URL, "Room 01 background");
     await image.decode();
     this.room1BackgroundImage = image;
+  }
+
+  async loadBreakableAnimation() {
+    if (this.breakableAnimation) return;
+    const image = await this.loadImage(
+      BREAKABLE_ANIMATION_URL,
+      "stone wall destruction animation",
+    );
+    await image.decode();
+    if (
+      image.naturalWidth !==
+        BREAKABLE_ANIMATION.columns * BREAKABLE_ANIMATION.frameWidth +
+          BREAKABLE_ANIMATION.trailingRight ||
+      image.naturalHeight !==
+        (BREAKABLE_ANIMATION.frameCount / BREAKABLE_ANIMATION.columns) *
+          BREAKABLE_ANIMATION.frameHeight
+    ) {
+      throw new Error("Stone wall destruction sprite sheet has invalid dimensions.");
+    }
+    this.breakableAnimation = { image, ...BREAKABLE_ANIMATION };
   }
 
   loadImage(url, assetName) {
@@ -853,8 +853,9 @@ export class Renderer {
     if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
     for (const ladder of climbables) this.renderLadder(ladder);
     if (tiledMap.worldId) this.renderMatahaEncounters(worldState.enemies || [], worldState);
-    this.renderGuardNpc(tiledMap, time);
     this.renderPlayer(player, time);
+    this.renderBloodSplatVfx(time);
+    if (this.showMovementDebug) this.renderPlayerMovementDebug(player);
     this.renderAttackVfx(time, player);
     this.renderHitSparkVfx(time);
     this.renderMap(
@@ -1115,30 +1116,9 @@ export class Renderer {
       if (enemy.enemyType === "Guardian") renderGuardianEnemy(context, enemy, sprite);
       else if (enemy.enemyType === "Scorpion") {
         renderScorpionEnemy(context, enemy, this.scorpionWalkSprite);
-      } else if (enemy.enemyType === "ThornbloomStalker") {
-        renderThornbloomStalker(context, enemy, this.thornbloomStalkerSprites);
-        if (this.showCollisionBoxes) {
-          for (const shape of enemy.collisionShapes) {
-            renderCollisionShape(context, shape, "#ff3b4e");
-          }
-          for (const shape of enemy.fieldShapes) {
-            renderCollisionShape(context, shape, "#69f4ed");
-          }
-        }
-      } else if (enemy.enemyType === "RosethornMatriarch") {
-        renderRosethornMatriarch(context, enemy, this.rosethornMatriarchSprites);
-        if (this.showCollisionBoxes) {
-          for (const shape of enemy.collisionShapes) {
-            renderCollisionShape(context, shape, "#ff3b4e");
-          }
-          for (const shape of enemy.fieldShapes) {
-            renderCollisionShape(context, shape, "#69f4ed");
-          }
-          for (const shape of enemy.attackFieldShapes) {
-            renderCollisionShape(context, shape, "#ff9a3b");
-          }
-        }
-      } else renderMummyEnemy(context, enemy, sprite);
+      } else {
+        throw new Error(`Unsupported Mataha enemy type: ${enemy.enemyType}`);
+      }
     }
   }
 
@@ -1190,10 +1170,7 @@ export class Renderer {
     // Boss attack/warning fields stay active for gameplay but are not drawn.
     // Use F3 debug collision view to inspect hitboxes when needed.
 
-    const guardianAnimationName =
-      boss.state === ROOM3_BOSS_STATE.DORMANT
-        ? "mataha-guardian-awakening"
-        : getRoom3BossGuardianAnimationName(boss);
+    const guardianAnimationName = getRoom3BossGuardianAnimationName(boss);
     if (guardianAnimationName) {
       const animation = this.room3BossAnimationSprites.get(guardianAnimationName);
       if (!animation) {
@@ -1211,6 +1188,7 @@ export class Renderer {
       const scale =
         ROOM3_BOSS_RENDER_HEIGHT /
         (animation.scaleFrameHeight || animation.frameHeight);
+      const frameOffsetX = (animation.frameOffsetsX?.[frameIndex] || 0) * scale;
       const displayWidth = animation.frameWidth * scale;
       const displayHeight = sourceHeight * scale;
       const centerX = boss.x + boss.width / 2;
@@ -1253,7 +1231,7 @@ export class Renderer {
         sourceY,
         animation.frameWidth,
         sourceHeight,
-        -displayWidth / 2,
+        -displayWidth / 2 + frameOffsetX,
         -displayHeight,
         displayWidth,
         displayHeight,
@@ -1269,13 +1247,16 @@ export class Renderer {
           sourceY,
           animation.frameWidth,
           sourceHeight,
-          -displayWidth / 2,
+          -displayWidth / 2 + frameOffsetX,
           -displayHeight,
           displayWidth,
           displayHeight,
         );
       }
       context.restore();
+      if (typeof this.renderRoom3BossAIDebugOverlay === "function") {
+        this.renderRoom3BossAIDebugOverlay(context, boss);
+      }
       return;
     }
 
@@ -1316,10 +1297,63 @@ export class Renderer {
       displayHeight,
     );
     context.restore();
+
+    if (typeof this.renderRoom3BossAIDebugOverlay === "function") {
+      this.renderRoom3BossAIDebugOverlay(context, boss);
+    }
   }
 
-  renderGuardNpc(tiledMap, time) {
-    renderGuardNpcSprite(this.context, this.guardNpcSprite, tiledMap, time);
+  renderRoom3BossAIDebugOverlay(context, boss) {
+    if (!boss.ai?.debugEnabled) return;
+    const debugInfo = getRoom3BossAIDebugInfo(
+      boss,
+      boss.aiDebugPlayer || {
+        x: boss.x,
+        y: boss.y,
+        width: 60,
+        height: 100,
+      },
+    );
+    if (debugInfo) this.renderBossAIDebug(context, boss, debugInfo);
+  }
+
+  renderBossAIDebug(context, boss, debugInfo) {
+    const x = boss.x + boss.width / 2;
+    const y = boss.y - 40;
+    context.save();
+    context.font = "11px monospace";
+    context.fillStyle = "#00ff00";
+    context.textAlign = "center";
+
+    let lineY = y;
+    const lineHeight = 14;
+
+    if (debugInfo.predictor) {
+    const p = debugInfo.predictor;
+    context.fillText(`AI: ${p.recentActions?.join(" > ") || "learning"}`, x, lineY);
+    lineY += lineHeight;
+    if (p.prediction) {
+      context.fillText(`Predict: ${p.prediction.action} (${p.prediction.confidence})`, x, lineY);
+      lineY += lineHeight;
+    }
+    if (p.pendingCounter) {
+      context.fillStyle = "#ffaa00";
+      context.fillText(`Counter: ${p.pendingCounter.action} (${p.pendingCounter.confidence})`, x, lineY);
+      lineY += lineHeight;
+      context.fillStyle = "#00ff00";
+    }
+    context.fillText(`Timer: ${Math.max(0, p.reactionTimer).toFixed(0)}ms`, x, lineY);
+    lineY += lineHeight;
+    }
+
+    if (debugInfo.aiming) {
+    const a = debugInfo.aiming;
+    context.fillText(`Aim: (${a.predictedPos.x}, ${a.predictedPos.y})`, x, lineY);
+    lineY += lineHeight;
+    context.fillText(`Vel: (${a.smoothedVelocity.x}, ${a.smoothedVelocity.y})`, x, lineY);
+    }
+
+    context.restore();
   }
 
   renderBossStatus(enemies, room3Boss) {
@@ -1393,7 +1427,9 @@ export class Renderer {
 
     for (const layer of tiledMap.layers) {
       if (layer.visible === false || layer.opacity === 0) continue;
-      if ((layer.name.toLowerCase() === "foreground") !== foreground) continue;
+      const playerForeground =
+        layer.playerForeground ?? layer.name.toLowerCase() === "foreground";
+      if (playerForeground !== foreground) continue;
       if (
         !foreground &&
         tiledMap.roomId === 1 &&
@@ -1423,7 +1459,9 @@ export class Renderer {
         }
       } else if (layer.type === "objectgroup") {
         for (const tile of layer.tileObjects) {
-          if (isTileVisible(tile, viewport)) this.drawTiledTile(tiledMap, tile);
+          if (isTileVisible(tile, viewport)) {
+            this.drawTiledTile(tiledMap, tile, time);
+          }
         }
         if (layer.name === "QuestTargets") {
           this.renderQuestTargets(
@@ -1532,14 +1570,32 @@ export class Renderer {
     }
   }
 
-  drawTiledTile(tiledMap, tile) {
+  drawTiledTile(tiledMap, tile, time = 0) {
     const context = this.context;
     const { tileset } = tile;
-    const image = tiledMap.images.get(tileset.imageUrl);
-    const sourceX =
+    let image = tiledMap.images.get(tileset.imageUrl);
+    let sourceWidth = tileset.tilewidth;
+    let sourceHeight = tileset.tileheight;
+    let sourceX =
       tileset.margin + (tile.tileId % tileset.columns) * (tileset.tilewidth + tileset.spacing);
-    const sourceY =
+    let sourceY =
       tileset.margin + Math.floor(tile.tileId / tileset.columns) * (tileset.tileheight + tileset.spacing);
+    if (tile.breakable && tile.animationStartedAt !== null) {
+      const animation = this.breakableAnimation;
+      if (!animation) {
+        throw new Error("Stone wall destruction animation was not loaded before rendering.");
+      }
+      const elapsed = Math.max(0, time - tile.animationStartedAt);
+      const frameIndex = Math.floor(elapsed / animation.frameDuration);
+      if (tile.health === 0 && frameIndex >= tile.animationFrameCount) return;
+      if (frameIndex < tile.animationFrameCount) {
+        image = animation.image;
+        sourceWidth = animation.frameWidth;
+        sourceHeight = animation.frameHeight;
+        sourceX = (frameIndex % animation.columns) * sourceWidth;
+        sourceY = Math.floor(frameIndex / animation.columns) * sourceHeight;
+      }
+    }
 
     context.save();
     if (tile.objectOrigin) {
@@ -1563,8 +1619,8 @@ export class Renderer {
       image,
       sourceX,
       sourceY,
-      tileset.tilewidth,
-      tileset.tileheight,
+      sourceWidth,
+      sourceHeight,
       -tile.width / 2,
       -tile.height / 2,
       tile.width,
@@ -1634,9 +1690,10 @@ export class Renderer {
       context.translate(centerX, bottomY - height / 2);
       context.scale(player.facing, 1);
     }
-    if (player.damageTime > 0) {
+    if (player.damageTime > 0 || player.invulnerabilityTime > 0) {
       context.filter = "sepia(1) saturate(8) hue-rotate(-35deg)";
-      context.globalAlpha = Math.floor(player.damageTime * 16) % 2 ? 0.45 : 1;
+      const flickerTime = player.invulnerabilityTime || player.damageTime;
+      context.globalAlpha = Math.floor(flickerTime * 16) % 2 ? 0.45 : 1;
     } else {
       context.filter = getCustomizationFilter(player.customization);
     }
@@ -1659,6 +1716,31 @@ export class Renderer {
         "#4cf0c4",
       );
     }
+  }
+
+  renderPlayerMovementDebug(player) {
+    const info = player.getMovementDebugInfo();
+    const x = player.x - 12;
+    const y = player.y - 72;
+    const lines = [
+      `state: ${info.state}`,
+      `velocity: ${info.velocityX.toFixed(0)}, ${info.velocityY.toFixed(0)}`,
+      `grounded: ${info.grounded}`,
+      `coyote/buffer: ${info.coyoteTicks}/${info.jumpBufferTicks}`,
+      `air dash: ${info.dashAvailable}`,
+      `double jump: ${info.doubleJumpAvailable}`,
+    ];
+    const context = this.context;
+    context.save();
+    context.font = "12px monospace";
+    context.textBaseline = "top";
+    context.fillStyle = "rgba(12, 14, 18, 0.85)";
+    context.fillRect(x, y, 190, lines.length * 16 + 8);
+    context.fillStyle = "#b8ffcf";
+    lines.forEach((line, index) => {
+      context.fillText(line, x + 6, y + 4 + index * 16);
+    });
+    context.restore();
   }
 
   renderHealingEffect(player) {
@@ -1711,16 +1793,12 @@ export class Renderer {
       this.airDashVfxStartTime = null;
       return;
     }
-    if (!this.airDashVfxImage) {
+    if (this.airDashVfxFrames.length !== AIR_DASH_VFX_SHEET.frameCount) {
       throw new Error("Air dash visual effect was not loaded before rendering.");
     }
 
     const frameIndex = Math.floor(elapsed / AIR_DASH_VFX_SHEET.frameDuration);
-    const sourceX =
-      (frameIndex % AIR_DASH_VFX_SHEET.columns) * AIR_DASH_VFX_SHEET.frameWidth;
-    const sourceY =
-      Math.floor(frameIndex / AIR_DASH_VFX_SHEET.columns) *
-      AIR_DASH_VFX_SHEET.frameHeight;
+    const frame = this.airDashVfxFrames[frameIndex];
     const scale = (player.height * PLAYER_RENDER_SCALE) /
       AIR_DASH_VFX_SHEET.frameHeight;
     const centerX = (player.renderX ?? player.x) + player.width / 2;
@@ -1731,13 +1809,9 @@ export class Renderer {
     context.globalAlpha *= 0.9;
     context.imageSmoothingEnabled = false;
     context.translate(centerX, centerY);
-    context.scale(-player.facing, 1);
+    context.scale(player.facing, 1);
     context.drawImage(
-      this.airDashVfxImage,
-      sourceX,
-      sourceY,
-      AIR_DASH_VFX_SHEET.frameWidth,
-      AIR_DASH_VFX_SHEET.frameHeight,
+      frame,
       -AIR_DASH_VFX_SHEET.pivotX * scale,
       -AIR_DASH_VFX_SHEET.pivotY * scale,
       AIR_DASH_VFX_SHEET.frameWidth * scale,
@@ -1864,6 +1938,52 @@ export class Renderer {
         effect.y - size / 2,
         size,
         size,
+      );
+      context.restore();
+    }
+  }
+
+  triggerBloodSplatVfx(player, time) {
+    if (this.bloodSplatVfxFrames.length !== BLOOD_SPLAT_VFX_SHEET.frameCount) {
+      throw new Error("Blood splat visual effect was not loaded before triggering.");
+    }
+
+    this.bloodSplatVfx.push({
+      x: (player.renderX ?? player.x) + player.width / 2,
+      y: (player.renderY ?? player.y) + player.height / 2,
+      direction:
+        Math.sign(player.velocityX) || -(player.facing || 1),
+      startTime: time,
+      scale: (player.height * PLAYER_RENDER_SCALE) /
+        BLOOD_SPLAT_VFX_SHEET.frameHeight,
+    });
+  }
+
+  renderBloodSplatVfx(time) {
+    const duration =
+      BLOOD_SPLAT_VFX_SHEET.frameCount * BLOOD_SPLAT_VFX_SHEET.frameDuration;
+    this.bloodSplatVfx = this.bloodSplatVfx.filter((effect) => {
+      const elapsed = time - effect.startTime;
+      return elapsed >= 0 && elapsed < duration;
+    });
+
+    for (const effect of this.bloodSplatVfx) {
+      const frameIndex = Math.floor(
+        (time - effect.startTime) / BLOOD_SPLAT_VFX_SHEET.frameDuration,
+      );
+      const context = this.context;
+      const scale = effect.scale;
+
+      context.save();
+      context.imageSmoothingEnabled = false;
+      context.translate(effect.x, effect.y);
+      context.scale(effect.direction, 1);
+      context.drawImage(
+        this.bloodSplatVfxFrames[frameIndex],
+        -BLOOD_SPLAT_VFX_SHEET.pivotX * scale,
+        -BLOOD_SPLAT_VFX_SHEET.pivotY * scale,
+        BLOOD_SPLAT_VFX_SHEET.frameWidth * scale,
+        BLOOD_SPLAT_VFX_SHEET.frameHeight * scale,
       );
       context.restore();
     }

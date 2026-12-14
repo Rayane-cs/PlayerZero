@@ -1,16 +1,39 @@
 import "./main-menu.css";
-import { readSettings, saveSettings } from "../src/game-settings.js";
-import { PLAYER_CONTROL_BINDINGS } from "../src/Player.js";
+import {
+  DEFAULT_KEYBOARD_BINDINGS,
+  keyboardKeyLabel,
+  normalizeKeyboardKey,
+  readSettings,
+  saveSettings,
+} from "../src/game-settings.js";
+import { SoundEffects } from "../src/engine/SoundEffects.js";
 
 const SAVE_KEY = "player-zero-save";
 const SETTINGS_CATEGORIES = ["audio", "video", "controller", "keyboard"];
-const KEY_LABELS = {
-  arrowdown: "↓",
-  arrowleft: "←",
-  arrowright: "→",
-  arrowup: "↑",
-  " ": "SPACE",
-};
+const KEYBOARD_BINDING_GROUPS = [
+  { action: "moveLeft", label: "MOVE LEFT" },
+  { action: "moveRight", label: "MOVE RIGHT" },
+  { action: "jump", label: "JUMP" },
+  { action: "climbUp", label: "CLIMB UP" },
+  { action: "climbDown", label: "CLIMB DOWN" },
+  { action: "run", label: "RUN" },
+  { action: "dash", label: "DASH" },
+  { action: "attack", label: "ATTACK" },
+  { action: "heal", label: "HEAL" },
+];
+const KEYBOARD_BINDING_SLOTS = KEYBOARD_BINDING_GROUPS.flatMap(({ action, label }) =>
+  DEFAULT_KEYBOARD_BINDINGS[action].map((_, index) => ({ action, index, label })),
+);
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
 
 function rangeSettingMarkup(label, key, min, max, step, unit, values) {
   const value = values[key];
@@ -55,20 +78,26 @@ function createSettingsCategoryContent(category, values) {
   }
 
   if (category === "keyboard") {
-    const bindings = [
-      ["MOVE", PLAYER_CONTROL_BINDINGS.movement],
-      ["JUMP", PLAYER_CONTROL_BINDINGS.jump],
-      ["CLIMB UP", PLAYER_CONTROL_BINDINGS.climbUp],
-      ["CLIMB DOWN", PLAYER_CONTROL_BINDINGS.climbDown],
-      ["DASH", PLAYER_CONTROL_BINDINGS.dash],
-      ["ATTACK", PLAYER_CONTROL_BINDINGS.attack],
-    ];
-    const rows = bindings
-      .map(
-        ([action, keys]) => `
+    const rows = KEYBOARD_BINDING_GROUPS.map(
+      ({ action, label }) => `
           <div class="options-binding-row">
-            <dt>${action}</dt>
-            <dd>${keys.map((key) => KEY_LABELS[key] || key.toUpperCase()).join(" / ")}</dd>
+            <dt>${label}</dt>
+            <dd>
+              ${values.keyboardBindings[action]
+                .map(
+                  (key, index) => `
+                    <button
+                      class="options-control options-key-binding"
+                      type="button"
+                      data-key-action="${action}"
+                      data-key-index="${index}"
+                      aria-label="Change ${label} key ${index + 1}"
+                      aria-pressed="false"
+                    >${escapeHtml(keyboardKeyLabel(key))}</button>
+                  `,
+                )
+                .join("")}
+            </dd>
           </div>
         `,
       )
@@ -76,7 +105,10 @@ function createSettingsCategoryContent(category, values) {
 
     return `
       <dl class="options-bindings">${rows}</dl>
-      <p class="options-note">PAUSE MENU: ESC</p>
+      <div class="options-binding-actions">
+        <p class="options-note">PAUSE MENU: ESC (FIXED)</p>
+        <button class="options-control" type="button" data-action="reset-keyboard">RESET DEFAULTS</button>
+      </div>
     `;
   }
 
@@ -88,7 +120,6 @@ export function createMainMenu({ onStartGame }) {
   let settingsValues = initialSettings;
   const root = document.createElement("div");
   root.id = "player-zero-menu";
-  root.classList.add("is-title-screen");
   root.dataset.inputMode = "pointer";
   root.style.setProperty("--interface-scale", String(initialSettings.uiScale / 100));
   const particles = [
@@ -113,20 +144,26 @@ export function createMainMenu({ onStartGame }) {
     .join("");
   root.innerHTML = `
     <a class="skip-link" href="#main-menu-nav">Skip to main menu</a>
-    <img class="menu-background" src="/assets/backgrounds/main-menu-bg.jpg" alt="" aria-hidden="true">
-    <video class="menu-video-background" autoplay muted loop playsinline preload="auto" poster="/assets/backgrounds/main-menu-bg.jpg" aria-hidden="true">
-      <source src="/assets/backgrounds/main-menu-bg.mp4" type="video/mp4">
-    </video>
+    <img class="menu-background" src="/assets/backgrounds/background.jpg" alt="" aria-hidden="true">
     <div class="menu-shade" aria-hidden="true"></div>
     <div class="menu-atmosphere" aria-hidden="true">${particles}</div>
     <main class="menu-content">
       <header class="menu-brand">
-        <h1 class="menu-logo"><span>PLAYER</span><span class="menu-logo-accent">ZERO</span></h1>
+        <h1 class="menu-logo">
+          <span class="menu-logo-the">the</span>
+          <span class="menu-logo-player">PLAYER</span>
+          <span class="menu-logo-zero">ZERO</span>
+        </h1>
       </header>
       <nav id="main-menu-nav" class="menu-navigation" aria-label="Main menu" tabindex="-1">
         <button class="menu-button" type="button" data-action="new">
           <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
           START NEW GAME
+          <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
+        </button>
+        <button class="menu-button" type="button" data-action="multiplayer-local">
+          <span class="menu-flourish menu-flourish-left" aria-hidden="true">❧</span>
+          LOCAL MULTIPLAYER
           <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
         </button>
         <button class="menu-button" type="button" data-action="load">
@@ -145,6 +182,12 @@ export function createMainMenu({ onStartGame }) {
           <span class="menu-flourish menu-flourish-right" aria-hidden="true">❧</span>
         </button>
       </nav>
+      <footer class="menu-footer" aria-label="Additional links">
+        <nav class="menu-footer-links" aria-label="Footer links">
+          <button class="menu-footer-link" type="button" data-action="video">VIDEO</button>
+          <button class="menu-footer-link" type="button" data-action="credits" disabled>CREDITS</button>
+        </nav>
+      </footer>
       <p class="menu-error" role="alert" hidden></p>
     </main>
     <main class="options-screen" aria-labelledby="options-title" hidden>
@@ -262,8 +305,17 @@ export function createMainMenu({ onStartGame }) {
   const overwriteError = dialogs.overwrite.querySelector(".dialog-error");
   const menuError = root.querySelector(".menu-error");
   const menuContent = root.querySelector(".menu-content");
-  const menuVideo = root.querySelector(".menu-video-background");
   const menuNavigation = root.querySelector("#main-menu-nav");
+  let lastMenuNavigationButton = null;
+  const menuSoundEffects = new SoundEffects((message) => {
+    menuError.textContent = message;
+    menuError.hidden = false;
+  }, { loadAssets: false });
+  menuSoundEffects.setVolumes(
+    initialSettings.master,
+    initialSettings.effects,
+    initialSettings.music,
+  );
   const optionsScreen = root.querySelector(".options-screen");
   const loadScreen = root.querySelector(".load-screen");
   const loadStatus = root.querySelector(".load-status");
@@ -278,21 +330,15 @@ export function createMainMenu({ onStartGame }) {
   const settingsStatus = root.querySelector(".options-status");
   let selectedCategory = SETTINGS_CATEGORIES[0];
   let selectedSaveSlot = 0;
+  let pendingKeyBinding = null;
   let menuScreenTransitionTimer = 0;
   settingsStatus.textContent = settingsLoadError;
 
-  function setTitleScreenBackground(active) {
-    root.classList.toggle("is-title-screen", active);
-    if (active) {
-      const playback = menuVideo.play();
-      if (playback) {
-        playback.catch((error) =>
-          console.error("Could not play the main menu background video.", error),
-        );
-      }
-    } else {
-      menuVideo.pause();
-    }
+  function playMenuNavigationSound(button) {
+    if (button === lastMenuNavigationButton) return;
+    lastMenuNavigationButton = button;
+    menuSoundEffects.unlock();
+    menuSoundEffects.play("menuNavigate");
   }
 
   function updateSettingControl(input) {
@@ -328,22 +374,92 @@ export function createMainMenu({ onStartGame }) {
     if (focus) selectedTab.focus();
   }
 
+  function getKeyBindingButton(action, index) {
+    return root.querySelector(
+      `[data-key-action="${action}"][data-key-index="${index}"]`,
+    );
+  }
+
+  function cancelKeyBindingCapture(focus = true) {
+    if (!pendingKeyBinding) return;
+    const { action, index } = pendingKeyBinding;
+    pendingKeyBinding = null;
+    const button = getKeyBindingButton(action, index);
+    if (button) {
+      button.textContent = keyboardKeyLabel(settingsValues.keyboardBindings[action][index]);
+      button.setAttribute("aria-pressed", "false");
+      if (focus) button.focus();
+    }
+    settingsStatus.textContent = "Key change canceled.";
+  }
+
+  function handleKeyBindingCapture(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key.toLowerCase() === "escape") {
+      cancelKeyBindingCapture();
+      return;
+    }
+    if (event.repeat) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      settingsStatus.textContent = "Modifier shortcuts are not supported. Press one key at a time.";
+      return;
+    }
+
+    const key = normalizeKeyboardKey(event.key);
+    if (!key) {
+      settingsStatus.textContent = "That key cannot be assigned. Choose another or press Escape to cancel.";
+      return;
+    }
+
+    const { action, index } = pendingKeyBinding;
+    const currentKey = settingsValues.keyboardBindings[action][index];
+    if (key !== currentKey) {
+      const conflict = KEYBOARD_BINDING_SLOTS.find(
+        (slot) =>
+          (slot.action !== action || slot.index !== index) &&
+          settingsValues.keyboardBindings[slot.action][slot.index] === key,
+      );
+      if (conflict) {
+        settingsStatus.textContent =
+          `${keyboardKeyLabel(key)} is already assigned to ${conflict.label}. Choose another key or press Escape to cancel.`;
+        return;
+      }
+
+      const keyboardBindings = {
+        ...settingsValues.keyboardBindings,
+        [action]: [...settingsValues.keyboardBindings[action]],
+      };
+      keyboardBindings[action][index] = key;
+      try {
+        settingsValues = saveSettings(localStorage, { keyboardBindings });
+      } catch {
+        settingsStatus.textContent = "Keyboard settings could not be saved. Check browser storage permissions.";
+        return;
+      }
+    }
+
+    pendingKeyBinding = null;
+    selectSettingsCategory("keyboard");
+    const button = getKeyBindingButton(action, index);
+    button?.focus();
+    settingsStatus.textContent =
+      key === currentKey ? "That key is already assigned." : "Keyboard key saved.";
+  }
+
   function showSettings() {
-    setTitleScreenBackground(false);
     menuContent.hidden = true;
     optionsScreen.hidden = false;
     root.querySelector(`[data-category="${selectedCategory}"]`).focus();
   }
 
   function hideSettings() {
-    setTitleScreenBackground(true);
     optionsScreen.hidden = true;
     menuContent.hidden = false;
     root.querySelector('[data-action="settings"]').focus();
   }
 
   function showMenuScreen(screen, focusTarget) {
-    setTitleScreenBackground(false);
     window.clearTimeout(menuScreenTransitionTimer);
     menuContent.inert = true;
     menuContent.classList.add("is-leaving", "is-transitioning");
@@ -358,7 +474,6 @@ export function createMainMenu({ onStartGame }) {
   }
 
   function returnToMenu(screen, focusTarget) {
-    setTitleScreenBackground(true);
     window.clearTimeout(menuScreenTransitionTimer);
     screen.classList.remove("is-active");
     screen.classList.add("is-leaving");
@@ -493,11 +608,17 @@ export function createMainMenu({ onStartGame }) {
       return;
     }
     dialogs.overwrite.close();
-    onStartGame();
+    onStartGame({ soundEffects: menuSoundEffects });
   }
 
   root.addEventListener("keydown", (event) => {
     root.dataset.inputMode = "keyboard";
+    menuSoundEffects.unlock();
+
+    if (pendingKeyBinding) {
+      handleKeyBindingCapture(event);
+      return;
+    }
 
     if (!quitScreen.hidden) {
       const quitOption = event.target.closest?.("[data-quit-option]");
@@ -559,8 +680,11 @@ export function createMainMenu({ onStartGame }) {
     }
 
     if (!menuContent.hidden && !event.target.closest?.("dialog")) {
-      const items = [...menuContent.querySelectorAll(".menu-button")];
-      const currentIndex = items.indexOf(event.target.closest?.(".menu-button"));
+      const items = [
+        ...menuContent.querySelectorAll(".menu-button"),
+        ...menuContent.querySelectorAll(".menu-footer-link"),
+      ];
+      const currentIndex = items.indexOf(event.target.closest?.(".menu-button, .menu-footer-link"));
       let nextIndex = -1;
       if (event.key === "ArrowDown") {
         nextIndex = (currentIndex + 1 + items.length) % items.length;
@@ -635,9 +759,38 @@ export function createMainMenu({ onStartGame }) {
 
   root.addEventListener("pointerdown", () => {
     root.dataset.inputMode = "pointer";
+    menuSoundEffects.unlock();
+  });
+
+  root.addEventListener("pointerover", (event) => {
+    const button = event.target.closest(".menu-button");
+    if (button && menuSoundEffects.context?.state === "running") {
+      playMenuNavigationSound(button);
+    }
+  });
+
+  root.addEventListener("focusin", (event) => {
+    const button = event.target.closest(".menu-button");
+    if (button) playMenuNavigationSound(button);
   });
 
   root.addEventListener("click", async (event) => {
+    if (event.target.closest("button")) {
+      menuSoundEffects.play("menuSelect");
+    }
+
+    const keyBindingButton = event.target.closest("[data-key-action]");
+    if (keyBindingButton && optionsScreen.contains(keyBindingButton)) {
+      if (pendingKeyBinding) cancelKeyBindingCapture(false);
+      const { keyAction: action, keyIndex: index } = keyBindingButton.dataset;
+      pendingKeyBinding = { action, index: Number(index) };
+      keyBindingButton.textContent = "PRESS A KEY";
+      keyBindingButton.setAttribute("aria-pressed", "true");
+      settingsStatus.textContent = "Press a key to assign. Escape cancels.";
+      return;
+    }
+    if (pendingKeyBinding) cancelKeyBindingCapture(false);
+
     const categoryButton = event.target.closest("[data-category]");
     if (categoryButton && optionsScreen.contains(categoryButton)) {
       selectSettingsCategory(categoryButton.dataset.category);
@@ -668,6 +821,17 @@ export function createMainMenu({ onStartGame }) {
     if (!button) return;
 
     switch (button.dataset.action) {
+      case "multiplayer-local":
+        menuError.textContent = "Local multiplayer is not available yet.";
+        menuError.hidden = false;
+        break;
+      case "video":
+        window.location.assign("./?cutscene");
+        break;
+      case "credits":
+        menuError.textContent = "Credits are not available yet.";
+        menuError.hidden = false;
+        break;
       case "new":
         overwriteError.textContent = "";
         menuError.hidden = true;
@@ -675,7 +839,7 @@ export function createMainMenu({ onStartGame }) {
           if (localStorage.getItem(SAVE_KEY) !== null) {
             openDialog("overwrite");
           } else {
-            onStartGame();
+            onStartGame({ soundEffects: menuSoundEffects });
           }
         } catch {
           menuError.textContent = "Saved game data could not be checked. Allow browser storage and try again.";
@@ -718,6 +882,18 @@ export function createMainMenu({ onStartGame }) {
           settingsStatus.textContent = "Fullscreen is not available in this browser.";
         }
         break;
+      case "reset-keyboard":
+        try {
+          settingsValues = saveSettings(localStorage, {
+            keyboardBindings: DEFAULT_KEYBOARD_BINDINGS,
+          });
+          selectSettingsCategory("keyboard");
+          settingsContent.querySelector('[data-action="reset-keyboard"]')?.focus();
+          settingsStatus.textContent = "Keyboard controls reset to defaults.";
+        } catch {
+          settingsStatus.textContent = "Keyboard settings could not be saved. Check browser storage permissions.";
+        }
+        break;
       case "exit":
         showQuitScreen();
         break;
@@ -739,6 +915,11 @@ export function createMainMenu({ onStartGame }) {
     const value = input.type === "checkbox" ? input.checked : Number(input.value);
     try {
       settingsValues = saveSettings(localStorage, { [key]: value });
+      menuSoundEffects.setVolumes(
+        settingsValues.master,
+        settingsValues.effects,
+        settingsValues.music,
+      );
       settingsStatus.textContent = "Setting saved.";
     } catch {
       if (input.type === "checkbox") {
@@ -771,13 +952,9 @@ export function createMainMenu({ onStartGame }) {
   return {
     show() {
       root.hidden = false;
-      if (root.classList.contains("is-title-screen")) {
-        setTitleScreenBackground(true);
-      }
     },
     hide() {
       root.hidden = true;
-      menuVideo.pause();
       window.clearTimeout(menuScreenTransitionTimer);
       loadScreen.hidden = true;
       loadScreen.classList.remove("is-active", "is-leaving");

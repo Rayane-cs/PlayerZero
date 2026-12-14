@@ -1,6 +1,9 @@
 import { getPlayerSwordCollisionShape, hitboxesOverlap } from "./CombatHitboxes.js";
 import { PLAYER_ANIMATIONS } from "../player-animations.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
+import { MovePredictor } from "./MovePredictor.js";
+import { PredictiveAiming } from "./PredictiveAiming.js";
+import { createBossAIConfig } from "./BossAIConfig.js";
 
 export const ROOM3_BOSS_STATE = Object.freeze({
   DORMANT: "DORMANT",
@@ -13,7 +16,7 @@ export const ROOM3_BOSS_STATE = Object.freeze({
   VICTORY: "VICTORY",
 });
 
-export const ROOM3_BOSS_ATTACK_ORDER = Object.freeze([2, 1, 3, 4, 5, 6]);
+export const ROOM3_BOSS_ATTACK_ORDER = Object.freeze([1, 2, 3, 4]);
 export const ROOM3_BOSS_HEALTH = 6;
 export const ROOM3_BOSS_FIGHT_DURATION = 70;
 export const ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION =
@@ -27,118 +30,84 @@ const ROOM3_BOSS_BANDAGE_THROW_DELAY = 2.5;
 const ROOM3_BOSS_ATTACK_RANGE = 190;
 const ROOM3_BOSS_BANDAGE_THROW_RANGE = 420;
 const ROOM3_BOSS_CHASE_SPEED = 240;
-// Per-frame transparent bottom padding keeps the opaque feet on a shared ground pivot.
+const ROOM3_BOSS_HIT_KNOCKBACK_SPEED = 180;
+const ROOM3_BOSS_HIT_KNOCKBACK_DURATION = 0.12;
+const ROOM3_BOSS_GROUND_SLAM_FIELD_WIDTH = 540;
+const ROOM3_BOSS_MISS_RETREAT_DISTANCE = 140;
+const ROOM3_BOSS_MISS_RETREAT_DURATION = 0.35;
+const ROOM3_BOSS_MISS_RETREAT_SPEED =
+  ROOM3_BOSS_MISS_RETREAT_DISTANCE / ROOM3_BOSS_MISS_RETREAT_DURATION;
+const ROOM3_BOSS_JUMP_SPEED = 620;
+const ROOM3_BOSS_JUMP_GRAVITY = 1800;
+const ROOM3_BOSS_JUMP_FORWARD_SPEED = 300;
+const ROOM3_BOSS_SHEET_LAYOUT = Object.freeze({
+  columns: 4,
+  rows: 2,
+  frameWidth: 672,
+  frameHeight: 756,
+  trailingRight: 0,
+  trailingBottom: 0,
+  frameOffsetXPerColumn: 0,
+});
+const ROOM3_BOSS_BANDAGE_LAYOUT = Object.freeze({
+  columns: 4,
+  rows: 2,
+  frameWidth: 672,
+  frameHeight: 756,
+  trailingRight: 0,
+  trailingBottom: 0,
+});
+const ROOM3_BOSS_ANIMATION_SPEED_MULTIPLIER =
+  (ANIMATION_SPEED_MULTIPLIER / 2) * 1.25;
+
+function createBossAnimation(
+  fps,
+  loop = true,
+  layout = ROOM3_BOSS_SHEET_LAYOUT,
+  previousFrameCount = 24,
+) {
+  const frameCount = layout.columns * layout.rows;
+  return Object.freeze({
+    ...layout,
+    frameCount,
+    frameOffsetsX: Object.freeze(
+      Array.from(
+        { length: frameCount },
+        (_, index) =>
+          ((index % layout.columns) - (layout.columns - 1) / 2) *
+          (layout.frameOffsetXPerColumn || 0),
+      ),
+    ),
+    fps:
+      fps *
+      ROOM3_BOSS_ANIMATION_SPEED_MULTIPLIER *
+      (frameCount / previousFrameCount),
+    loop,
+    bottomPadding: Object.freeze(Array(frameCount).fill(0)),
+  });
+}
+
 export const ROOM3_BOSS_SPRITE_ANIMATIONS = Object.freeze({
-  "mataha-guardian-idle": Object.freeze({
-    columns: 5,
-    rows: 3,
-    frameCount: 15,
-    fps: 8 * ANIMATION_SPEED_MULTIPLIER,
-    bottomPadding: Object.freeze([
-      18, 18, 18, 18, 17,
-      21, 21, 21, 21, 21,
-      20, 20, 20, 20, 19,
-    ]),
-  }),
-  "mataha-guardian-walk": Object.freeze({
-    columns: 5,
-    rows: 2,
-    frameCount: 10,
-    fps: 8 * ANIMATION_SPEED_MULTIPLIER,
-    bottomPadding: Object.freeze([72, 70, 70, 75, 71, 69, 72, 73, 78, 70]),
-  }),
-  "mataha-guardian-awakening": Object.freeze({
-    columns: 5,
-    rows: 3,
-    frameCount: 15,
-    fps: 7.5 * ANIMATION_SPEED_MULTIPLIER,
-    trailingPadding: 8,
-    loop: false,
-    bottomPadding: Object.freeze([
-      88, 87, 77, 75, 84,
-      77, 71, 55, 66, 72,
-      31, 28, 25, 24, 23,
-    ]),
-  }),
-  "mataha-guardian-melee": Object.freeze({
-    columns: 4,
-    rows: 4,
-    frameCount: 16,
-    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
-    loop: false,
-    bottomPadding: Object.freeze([
-      10, 11, 10, 11,
-      12, 12, 11, 12,
-      19, 19, 19, 20,
-      22, 21, 21, 21,
-    ]),
-  }),
-  "mataha-guardian-mana-field": Object.freeze({
-    columns: 5,
-    rows: 3,
-    frameCount: 15,
-    fps: 9 * ANIMATION_SPEED_MULTIPLIER,
-    activeStartFrame: 10,
-    activeFrameCount: 5,
-    activeFps: 6 * ANIMATION_SPEED_MULTIPLIER,
-    trailingPadding: 8,
-    loop: false,
-    bottomPadding: Object.freeze([
-      19, 15, 26, 0, 26,
-      2, 0, 0, 0, 0,
-      0, 0, 0, 0, 0,
-    ]),
-  }),
-  "mataha-guardian-ground-slam": Object.freeze({
-    columns: 4,
-    rows: 4,
-    frameCount: 16,
-    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
-    bottomPadding: Object.freeze([
-      9, 9, 11, 11,
-      7, 7, 6, 6,
-      9, 11, 6, 5,
-      0, 0, 0, 7,
-    ]),
-  }),
-  "mataha-guardian-bandage-attack": Object.freeze({
-    columns: 6,
-    rows: 2,
-    frameCount: 12,
-    fps: 15 * ANIMATION_SPEED_MULTIPLIER,
-    scaleFrameHeight: 504,
-    bottomPadding: Object.freeze([
-      99, 99, 103, 103, 105, 104,
-      110, 163, 162, 164, 162, 161,
-    ]),
-  }),
-  "mataha-guardian-damage": Object.freeze({
-    columns: 4,
-    rows: 3,
-    frameCount: 12,
-    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
-    bottomPadding: Object.freeze([
-      39, 39, 39, 39,
-      39, 40, 38, 37,
-      38, 47, 50, 43,
-    ]),
-  }),
-  "mataha-guardian-death": Object.freeze({
-    columns: 5,
-    rows: 3,
-    frameCount: 15,
-    fps: 12 * ANIMATION_SPEED_MULTIPLIER,
-    trailingPadding: 8,
-    loop: false,
-    bottomPadding: Object.freeze(Array(15).fill(0)),
-  }),
-  [ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION]: Object.freeze({
-    columns: 4,
-    rows: 4,
-    frameCount: 16,
-    fps: 18 * ANIMATION_SPEED_MULTIPLIER,
-    bottomPadding: Object.freeze(Array(16).fill(0)),
-  }),
+  "mataha-guardian-sleeping": createBossAnimation(6),
+  "mataha-guardian-idle": createBossAnimation(8),
+  "mataha-guardian-walk": createBossAnimation(10),
+  "mataha-guardian-run": createBossAnimation(14),
+  "mataha-guardian-step-back": createBossAnimation(12, false),
+  "mataha-guardian-awakening": createBossAnimation(12, false),
+  "mataha-guardian-melee": createBossAnimation(15, false),
+  "mataha-guardian-double-punch": createBossAnimation(15, false),
+  "mataha-guardian-jump-in-place": createBossAnimation(15, false),
+  "mataha-guardian-jump-forward": createBossAnimation(15, false),
+  "mataha-guardian-ground-slam": createBossAnimation(15, false),
+  "mataha-guardian-bandage-attack": createBossAnimation(15, false),
+  "mataha-guardian-damage": createBossAnimation(18, false),
+  "mataha-guardian-death": createBossAnimation(12, false),
+  [ROOM3_BOSS_BANDAGE_PROJECTILE_ANIMATION]: createBossAnimation(
+    18,
+    true,
+    ROOM3_BOSS_BANDAGE_LAYOUT,
+    16,
+  ),
 });
 const NIRO_ANIMATIONS = PLAYER_ANIMATIONS["character-one"];
 const ROOM3_BOSS_ANIMATION_NAMES = Object.freeze({
@@ -166,42 +135,44 @@ const DAMAGE_DURATION =
 export const ROOM3_BOSS_DEFEAT_DURATION =
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-death"].frameCount /
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-death"].fps;
-const MELEE_ANIMATION =
+const ONE_PUNCH_ANIMATION =
   ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-melee"];
-const MANA_FIELD_ANIMATION =
-  ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-mana-field"];
-const ATTACK_DURATIONS = {
-  1: {
-    preparation: 8 / MELEE_ANIMATION.fps,
-    active: 4 / MELEE_ANIMATION.fps,
-    recovery: 0.8 / ANIMATION_SPEED_MULTIPLIER,
-  },
-  2: {
-    preparation: 0.7 / ANIMATION_SPEED_MULTIPLIER,
-    active: 0.5 / ANIMATION_SPEED_MULTIPLIER,
-    recovery: 0.85 / ANIMATION_SPEED_MULTIPLIER,
-  },
-  3: {
-    preparation: MANA_FIELD_ANIMATION.activeStartFrame / MANA_FIELD_ANIMATION.fps,
-    active: MANA_FIELD_ANIMATION.activeFrameCount / MANA_FIELD_ANIMATION.activeFps,
-    recovery: 1 / ANIMATION_SPEED_MULTIPLIER,
-  },
-  4: {
-    preparation: 11 / 12 / ANIMATION_SPEED_MULTIPLIER,
-    active: 2 / 12 / ANIMATION_SPEED_MULTIPLIER,
-    recovery: 3 / 12 / ANIMATION_SPEED_MULTIPLIER,
-  },
-  5: {
-    preparation: 3 / 15 / ANIMATION_SPEED_MULTIPLIER,
-    active: 5 / 15 / ANIMATION_SPEED_MULTIPLIER,
-    recovery: 4 / 15 / ANIMATION_SPEED_MULTIPLIER,
-  },
-  6: {
-    preparation: 3 / 15 / ANIMATION_SPEED_MULTIPLIER,
-    active: 5 / 15 / ANIMATION_SPEED_MULTIPLIER,
-    recovery: 4 / 15 / ANIMATION_SPEED_MULTIPLIER,
-  },
-};
+const DOUBLE_PUNCH_ANIMATION =
+  ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-double-punch"];
+const JUMP_ANIMATION =
+  ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-jump-forward"];
+const GROUND_SLAM_ANIMATION =
+  ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-ground-slam"];
+const BANDAGE_THROW_ANIMATION =
+  ROOM3_BOSS_SPRITE_ANIMATIONS["mataha-guardian-bandage-attack"];
+const ATTACK_FRAME_LAYOUT = Object.freeze({
+  // Scaled from 24-frame sheets to 8-frame sheets (divide by 3, round)
+  1: Object.freeze({ preparation: 3, active: 1, recovery: 4 }),
+  2: Object.freeze({ preparation: 2, active: 3, recovery: 3 }),
+  3: Object.freeze({ preparation: 1, active: 5, recovery: 2 }),
+  4: Object.freeze({ preparation: 3, active: 2, recovery: 3 }),
+  6: Object.freeze({ preparation: 3, active: 1, recovery: 4 }),
+});
+const ROOM3_BOSS_JUMP_ANIMATIONS = Object.freeze([
+  "mataha-guardian-jump-in-place",
+  "mataha-guardian-jump-forward",
+]);
+
+function createAttackDurations(frameLayout, animation) {
+  return Object.freeze({
+    preparation: frameLayout.preparation / animation.fps,
+    active: frameLayout.active / animation.fps,
+    recovery: frameLayout.recovery / animation.fps,
+  });
+}
+
+const ATTACK_DURATIONS = Object.freeze({
+  1: createAttackDurations(ATTACK_FRAME_LAYOUT[1], ONE_PUNCH_ANIMATION),
+  2: createAttackDurations(ATTACK_FRAME_LAYOUT[2], DOUBLE_PUNCH_ANIMATION),
+  3: createAttackDurations(ATTACK_FRAME_LAYOUT[3], JUMP_ANIMATION),
+  4: createAttackDurations(ATTACK_FRAME_LAYOUT[4], GROUND_SLAM_ANIMATION),
+  6: createAttackDurations(ATTACK_FRAME_LAYOUT[6], BANDAGE_THROW_ANIMATION),
+});
 
 function finiteProperty(properties, name, fallback) {
   const value = Number(properties[name]);
@@ -265,14 +236,22 @@ function startAttack(boss, player, attackOverride = null) {
   boss.attackStep = 0;
   boss.attackMoved = false;
   boss.attackHitPlayer = false;
+  boss.attackHitWindows = [];
   boss.projectileSpawned = false;
   faceBossTowardPlayer(boss, player);
+  const forwardJumpDistance =
+    boss.ai?.attackSelection?.forwardJumpDistance ??
+    ROOM3_BOSS_ATTACK_RANGE * 0.6;
+  boss.attackJumpAnimation =
+    attack === 3 &&
+    Math.abs(player.x + player.width / 2 - (boss.x + boss.width / 2)) >=
+      forwardJumpDistance
+      ? "mataha-guardian-jump-forward"
+      : "mataha-guardian-jump-in-place";
+  boss.verticalVelocity = 0;
+  boss.jumpVelocityX = 0;
   boss.attackField =
-    attack === 3
-      ? createManaFieldHitbox(boss)
-      : attack === 4
-        ? createGroundShockwaveHitbox(boss)
-        : null;
+    attack === 4 ? createGroundShockwaveHitbox(boss) : null;
 }
 
 function faceBossTowardPlayer(boss, player) {
@@ -280,12 +259,58 @@ function faceBossTowardPlayer(boss, player) {
     player.x + player.width / 2 < boss.x + boss.width / 2 ? -1 : 1;
 }
 
+function getBossMovementSpeedMultiplier(boss) {
+  return boss.ai?.movement?.speedMultiplier ?? 1;
+}
+
+function chooseBossAttack(boss, distance) {
+  if (distance <= ROOM3_BOSS_ATTACK_RANGE) {
+    const attack = boss.nextCloseAttack === 2 ? 2 : 1;
+    boss.nextCloseAttack = attack === 1 ? 2 : 1;
+    return attack;
+  }
+
+  const selection = boss.ai?.attackSelection;
+  if (
+    distance >= selection?.groundSlamMinDistance &&
+    distance <= selection?.groundSlamMaxDistance &&
+    boss.groundSlamCooldown === 0
+  ) {
+    if (Math.random() < selection.groundSlamChance) {
+      boss.groundSlamCooldown = selection.groundSlamCooldownSeconds;
+      return 4;
+    }
+    boss.groundSlamCooldown = selection.groundSlamRetrySeconds;
+  }
+
+  if (
+    distance >= selection?.forwardJumpDistance &&
+    Math.random() < selection.forwardJumpChance
+  ) {
+    return 3;
+  }
+  return distance > ROOM3_BOSS_BANDAGE_THROW_RANGE ? 6 : null;
+}
+
+function getPredictedChaseTargetX(boss, player) {
+  if (
+    !boss.ai?.enabled ||
+    boss.ai.movement?.predictiveChase === false ||
+    !boss.predictiveAiming
+  ) {
+    return player.x + player.width / 2;
+  }
+
+  const predicted = boss.predictiveAiming.predictPosition(player);
+  return predicted.x + player.width / 2;
+}
+
 function createBandageProjectile(boss, player, verticalOffset) {
   const direction = boss.direction < 0 ? -1 : 1;
   const x = boss.x + boss.width / 2 + direction * (boss.width / 2 + 12);
   const y = boss.y + boss.height - 215 + verticalOffset;
-  const targetX = player.x + player.width / 2;
-  const targetY = player.y + player.height / 2 + verticalOffset;
+  const targetX = player.x + (player.width || 0) / 2;
+  const targetY = player.y + (player.height || 0) / 2 + verticalOffset;
   const deltaX = targetX - x;
   const deltaY = targetY - y;
   const distance = Math.hypot(deltaX, deltaY);
@@ -344,27 +369,11 @@ function updateBandageProjectiles(boss, delta) {
   }
 }
 
-function createManaFieldHitbox(boss) {
-  const radius = Math.min(160, (boss.arenaRight - boss.arenaLeft) / 2);
-  const centerX = clamp(
-    boss.x + boss.width / 2,
-    boss.arenaLeft + radius,
-    boss.arenaRight - radius,
-  );
-  const centerY = boss.y + boss.height / 2;
-  return {
-    points: Array.from({ length: 32 }, (_, index) => {
-      const angle = (index / 32) * Math.PI * 2;
-      return {
-        x: centerX + Math.cos(angle) * radius,
-        y: centerY + Math.sin(angle) * radius,
-      };
-    }),
-  };
-}
-
 function createGroundShockwaveHitbox(boss) {
-  const width = Math.min(420, boss.arenaRight - boss.arenaLeft);
+  const width = Math.min(
+    ROOM3_BOSS_GROUND_SLAM_FIELD_WIDTH,
+    boss.arenaRight - boss.arenaLeft,
+  );
   const height = 88;
   return {
     x: clamp(
@@ -378,28 +387,9 @@ function createGroundShockwaveHitbox(boss) {
   };
 }
 
-function createBandageWhipHitbox(boss) {
-  const animationName = "mataha-guardian-bandage-attack";
+function createMeleeAttackHitbox(boss, animationName, firstFrame, lastFrame) {
   const frame = getRoom3BossGuardianAnimationFrame(boss, animationName);
-  if (frame < 3 || frame > 7) return null;
-
-  const reach = 340;
-  const centerX = boss.x + boss.width / 2;
-  const direction = boss.direction < 0 ? -1 : 1;
-  return {
-    x: direction > 0 ? centerX + 28 : centerX - reach - 28,
-    y: boss.y + boss.height - 236,
-    width: reach,
-    height: 172,
-  };
-}
-
-function createMeleeAttackHitbox(boss) {
-  const frame = getRoom3BossGuardianAnimationFrame(
-    boss,
-    "mataha-guardian-melee",
-  );
-  if (frame < 9 || frame > 10) return null;
+  if (frame < firstFrame || frame > lastFrame) return null;
 
   const reach = 150;
   const height = 130;
@@ -413,14 +403,64 @@ function createMeleeAttackHitbox(boss) {
   };
 }
 
+function getDoublePunchHitWindow(boss) {
+  const frame = getRoom3BossGuardianAnimationFrame(
+    boss,
+    "mataha-guardian-double-punch",
+  );
+  // New 8-frame layout: preparation=2, active=3 (frames 2,3,4)
+  // First punch at frame 2, second punch at frame 4
+  if (frame === 2) return 0;
+  if (frame === 4) return 1;
+  return -1;
+}
+
 function advanceBossTowardPlayer(boss, player) {
   const previousX = boss.x;
   faceBossTowardPlayer(boss, player);
   const direction = boss.direction;
   const distance = Math.abs(player.x + player.width / 2 - (boss.x + boss.width / 2));
-  const nextX = boss.x + direction * Math.min(78, distance);
+  const nextX =
+    boss.x +
+    direction *
+      Math.min(38 * getBossMovementSpeedMultiplier(boss), distance);
   boss.x = clamp(nextX, boss.arenaLeft, boss.arenaRight - boss.width);
   if (boss.x !== previousX) boss.attackMoved = true;
+}
+
+function retreatAfterMiss(boss, player) {
+  const playerCenterX = player.x + player.width / 2;
+  const bossCenterX = boss.x + boss.width / 2;
+  boss.retreatDirection = bossCenterX < playerCenterX ? -1 : 1;
+  boss.retreatRemaining = ROOM3_BOSS_MISS_RETREAT_DISTANCE;
+  boss.missRetreatTime = ROOM3_BOSS_MISS_RETREAT_DURATION;
+}
+
+function beginBossJump(boss) {
+  boss.verticalVelocity = -ROOM3_BOSS_JUMP_SPEED;
+  boss.jumpVelocityX =
+    boss.attackJumpAnimation === "mataha-guardian-jump-forward"
+      ? boss.direction *
+        ROOM3_BOSS_JUMP_FORWARD_SPEED *
+        getBossMovementSpeedMultiplier(boss)
+      : 0;
+}
+
+function updateBossJump(boss, delta) {
+  if (boss.verticalVelocity === 0 && boss.jumpVelocityX === 0) return;
+
+  boss.verticalVelocity += ROOM3_BOSS_JUMP_GRAVITY * delta;
+  boss.y += boss.verticalVelocity * delta;
+  boss.x = clamp(
+    boss.x + boss.jumpVelocityX * delta,
+    boss.arenaLeft,
+    boss.arenaRight - boss.width,
+  );
+  if (boss.y + boss.height >= boss.groundY && boss.verticalVelocity > 0) {
+    boss.y = boss.groundY - boss.height;
+    boss.verticalVelocity = 0;
+    boss.jumpVelocityX = 0;
+  }
 }
 
 function spendFightTime(boss, deltaSeconds, events) {
@@ -477,6 +517,7 @@ export function createRoom3BossEncounter(spawn) {
     enemyType: "Guardian",
     isRoom3Boss: true,
     active: true,
+    groundY: spawn.y + spawn.height,
     health: ROOM3_BOSS_HEALTH,
     maxHealth: ROOM3_BOSS_HEALTH,
     state: ROOM3_BOSS_STATE.DORMANT,
@@ -487,16 +528,22 @@ export function createRoom3BossEncounter(spawn) {
     arenaRight,
     attackOrder: ROOM3_BOSS_ATTACK_ORDER,
     nextAttackIndex: 0,
+    nextCloseAttack: 1,
     nextAttackDelay: 0,
+    groundSlamCooldown: 0,
     currentAttack: null,
     attackPhase: null,
     attackStep: 0,
     attackHitPlayer: false,
+    attackHitWindows: [],
+    attackJumpAnimation: "mataha-guardian-jump-in-place",
     lastHitAttackId: -1,
     attackField: null,
     projectileSpawned: false,
     projectiles: [],
     direction: 1,
+    verticalVelocity: 0,
+    jumpVelocityX: 0,
     animationVelocityX: 0,
     attackMoved: false,
     environmentTime: 0,
@@ -506,11 +553,26 @@ export function createRoom3BossEncounter(spawn) {
       width: ROOM3_BOSS_COLLISION_WIDTH,
       height: ROOM3_BOSS_COLLISION_HEIGHT,
     },
+    ai: createBossAIConfig(),
+    movePredictor: new MovePredictor(),
+    predictiveAiming: new PredictiveAiming(),
+    pendingCounter: null,
+    counterCooldowns: {},
+    aiDecisionTimer: 0,
+    missRetreatTime: 0,
+    retreatDirection: 0,
+    retreatRemaining: 0,
   };
 }
 
 export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
   const previousX = boss.x;
+  boss.aiDebugPlayer = {
+    x: player.x,
+    y: player.y,
+    width: player.width,
+    height: player.height,
+  };
   const events = {
     activationStarted: false,
     fightStarted: false,
@@ -519,7 +581,15 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
     victory: false,
   };
   const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
+  boss.groundSlamCooldown = Math.max(0, (boss.groundSlamCooldown || 0) - delta);
   updateBandageProjectiles(boss, delta);
+  updateBossJump(boss, delta);
+
+  if (boss.ai?.enabled && boss.movePredictor && boss.predictiveAiming) {
+    boss.movePredictor.update(delta);
+    boss.predictiveAiming.update(player, delta, { left: boss.arenaLeft, right: boss.arenaRight, top: 0, bottom: 2000 });
+  }
+
   if (
     boss.state !== ROOM3_BOSS_STATE.DORMANT &&
     boss.state !== ROOM3_BOSS_STATE.AWAKENING &&
@@ -550,30 +620,77 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
   } else if (boss.state === ROOM3_BOSS_STATE.FIGHTING) {
     spendFightTime(boss, delta, events);
     boss.nextAttackDelay = Math.max(0, boss.nextAttackDelay - delta);
-    if (!events.timedOut) {
+    const retreating = boss.missRetreatTime > 0;
+    if (retreating) {
+      const step = Math.min(
+        boss.retreatRemaining,
+        ROOM3_BOSS_MISS_RETREAT_SPEED *
+          getBossMovementSpeedMultiplier(boss) *
+          delta,
+      );
+      const previousRetreatX = boss.x;
+      boss.x = clamp(
+        boss.x + boss.retreatDirection * step,
+        boss.arenaLeft,
+        boss.arenaRight - boss.width,
+      );
+      boss.retreatRemaining = Math.max(
+        0,
+        boss.retreatRemaining - Math.abs(boss.x - previousRetreatX),
+      );
+      boss.missRetreatTime = Math.max(0, boss.missRetreatTime - delta);
+      if (boss.missRetreatTime === 0) boss.retreatRemaining = 0;
+    }
+    boss.aiDecisionTimer = Math.max(
+      0,
+      boss.aiDecisionTimer - delta,
+    );
+
+    let attackDecisionReady = !boss.ai?.enabled || !boss.movePredictor;
+    if (boss.ai?.enabled && boss.movePredictor && !events.timedOut) {
+      if (boss.aiDecisionTimer === 0) {
+        boss.aiDecisionTimer =
+          boss.ai.predictor.decisionIntervalSeconds;
+        attackDecisionReady = true;
+      }
+    }
+
+    if (!events.timedOut && !retreating) {
       const playerCenterX = player.x + player.width / 2;
       const bossCenterX = boss.x + boss.width / 2;
       const distanceX = playerCenterX - bossCenterX;
       const distance = Math.abs(distanceX);
-      if (
-        distance > ROOM3_BOSS_BANDAGE_THROW_RANGE &&
-        boss.nextAttackDelay === 0
-      ) {
-        startAttack(boss, player, 6);
+      const attack =
+        attackDecisionReady && boss.nextAttackDelay === 0
+          ? chooseBossAttack(boss, distance)
+          : null;
+      if (attack !== null) {
+        startAttack(boss, player, attack);
         events.attackStarted = boss.currentAttack;
       } else if (distance > ROOM3_BOSS_ATTACK_RANGE) {
+        const chaseDistanceX =
+          getPredictedChaseTargetX(boss, player) - bossCenterX;
+        const chaseDistance = Math.max(
+          0,
+          Math.abs(chaseDistanceX) - ROOM3_BOSS_ATTACK_RANGE,
+        );
+        const walkRange = boss.ai?.movement?.walkRange ?? 0;
+        const walkMultiplier =
+          distance <= walkRange
+            ? boss.ai?.movement?.walkSpeedMultiplier ?? 1
+            : 1;
         const step = Math.min(
-          ROOM3_BOSS_CHASE_SPEED * delta,
-          distance - ROOM3_BOSS_ATTACK_RANGE,
+          ROOM3_BOSS_CHASE_SPEED *
+            getBossMovementSpeedMultiplier(boss) *
+            walkMultiplier *
+            delta,
+          chaseDistance,
         );
         boss.x = clamp(
-          boss.x + Math.sign(distanceX) * step,
+          boss.x + Math.sign(chaseDistanceX) * step,
           boss.arenaLeft,
           boss.arenaRight - boss.width,
         );
-      } else if (boss.nextAttackDelay === 0) {
-        startAttack(boss, player);
-        events.attackStarted = boss.currentAttack;
       }
     }
   } else if (boss.state === ROOM3_BOSS_STATE.ATTACKING) {
@@ -585,9 +702,19 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
         boss.attackPhase = "active";
         boss.stateTime = 0;
         boss.attackHitPlayer = false;
+        if (boss.currentAttack === 3) beginBossJump(boss);
         if (boss.currentAttack === 6 && !boss.projectileSpawned) {
           faceBossTowardPlayer(boss, player);
-          boss.projectiles.push(createBandageProjectileVolley(boss, player));
+          const predicted = boss.predictiveAiming?.predictPosition(player) || {
+            x: player.x,
+            y: player.y,
+          };
+          boss.projectiles.push(createBandageProjectileVolley(boss, {
+            x: predicted.x,
+            y: predicted.y,
+            width: player.width,
+            height: player.height,
+          }));
           boss.projectileSpawned = true;
         }
       }
@@ -609,6 +736,7 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
       }
     } else if (!events.timedOut && boss.attackPhase === "recovery") {
       if (boss.stateTime >= ATTACK_DURATIONS[boss.currentAttack].recovery) {
+        if (!boss.attackHitPlayer) retreatAfterMiss(boss, player);
         boss.nextAttackDelay =
           boss.currentAttack === 6
             ? ROOM3_BOSS_BANDAGE_THROW_DELAY
@@ -622,6 +750,15 @@ export function updateRoom3BossEncounter(boss, player, deltaSeconds) {
     }
   } else if (boss.state === ROOM3_BOSS_STATE.DAMAGED) {
     spendFightTime(boss, delta, events);
+    if (boss.hitKnockbackTime > 0) {
+      const step = Math.min(delta, boss.hitKnockbackTime);
+      boss.x = clamp(
+        boss.x + boss.hitKnockbackDirection * ROOM3_BOSS_HIT_KNOCKBACK_SPEED * step,
+        boss.arenaLeft,
+        boss.arenaRight - boss.width,
+      );
+      boss.hitKnockbackTime = Math.max(0, boss.hitKnockbackTime - step);
+    }
     boss.stateTime += delta;
     if (!events.timedOut && boss.stateTime >= DAMAGE_DURATION) {
       boss.state = ROOM3_BOSS_STATE.FIGHTING;
@@ -662,6 +799,7 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
 
   const wasDamaged = boss.state === ROOM3_BOSS_STATE.DAMAGED;
   boss.lastHitAttackId = player.attackId;
+  player.applyAttackRecoil?.();
   if (player.animation === "downAttack") {
     player.bounceFromDownAttackHit();
   }
@@ -676,6 +814,12 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
     syncAnimation(boss, 0);
     return { hit: true, defeated: true };
   }
+
+  const playerCenter = player.x + player.width / 2;
+  const bossCenter = boss.x + boss.width / 2;
+  boss.hitKnockbackDirection =
+    Math.sign(bossCenter - playerCenter) || player.facing || 1;
+  boss.hitKnockbackTime = ROOM3_BOSS_HIT_KNOCKBACK_DURATION;
 
   if (!wasDamaged) {
     boss.state = ROOM3_BOSS_STATE.DAMAGED;
@@ -695,17 +839,35 @@ export function getRoom3BossAttackHitbox(boss) {
   ) {
     return null;
   }
-  if (boss.currentAttack === 3) return boss.attackField;
-  if (boss.currentAttack === 1) return createMeleeAttackHitbox(boss);
+  if (boss.currentAttack === 1) {
+    // New 8-frame layout: preparation=3, active=1 (frame 3)
+    return createMeleeAttackHitbox(
+      boss,
+      "mataha-guardian-melee",
+      3,
+      3,
+    );
+  }
+  if (boss.currentAttack === 2) {
+    // New 8-frame layout: preparation=2, active=3 (frames 2,3,4)
+    return getDoublePunchHitWindow(boss) < 0
+      ? null
+      : createMeleeAttackHitbox(
+          boss,
+          "mataha-guardian-double-punch",
+          2,
+          4,
+        );
+  }
+  if (boss.currentAttack === 3) return getRoom3BossCollisionShape(boss);
   if (boss.currentAttack === 4) {
     const frame = getRoom3BossGuardianAnimationFrame(
       boss,
       "mataha-guardian-ground-slam",
     );
-    return frame >= 11 && frame <= 12 ? boss.attackField : null;
+    return frame >= 10 && frame <= 15 ? boss.attackField : null;
   }
-  if (boss.currentAttack === 5) return createBandageWhipHitbox(boss);
-  return getRoom3BossSwordCollisionShape(boss);
+  return null;
 }
 
 export function getRoom3BossBandageProjectileHitbox(projectile) {
@@ -723,10 +885,35 @@ export function getRoom3BossProjectileAnimationFrame(projectile) {
 }
 
 export function getRoom3BossWarningField(boss) {
-  return [3, 4].includes(boss.currentAttack) &&
+  return boss.currentAttack === 4 &&
     boss.attackPhase === "preparation"
     ? boss.attackField
     : null;
+}
+
+export function resetRoom3BossAI(boss) {
+  if (boss.movePredictor) boss.movePredictor.reset();
+  if (boss.predictiveAiming) boss.predictiveAiming.reset();
+  boss.pendingCounter = null;
+  boss.counterCooldowns = {};
+  boss.aiDecisionTimer = 0;
+}
+
+export function setRoom3BossAIDebug(boss, enabled) {
+  boss.ai.debugEnabled = enabled;
+  if (boss.movePredictor) boss.movePredictor.setDebug(enabled);
+  if (boss.predictiveAiming) boss.predictiveAiming.setDebug(enabled);
+}
+
+export function getRoom3BossAIDebugInfo(boss, player) {
+  if (!boss.ai?.debugEnabled) return null;
+  return {
+    predictor: boss.movePredictor?.getDebugInfo(),
+    aiming: boss.predictiveAiming?.getDebugInfo(player),
+    pendingCounter: boss.pendingCounter,
+    counterCooldowns: { ...boss.counterCooldowns },
+    aiConfig: boss.ai,
+  };
 }
 
 export function applyRoom3BossAttack(boss, player) {
@@ -736,15 +923,20 @@ export function applyRoom3BossAttack(boss, player) {
       ? player.getCollisionBoxes()
       : [player];
   let damage = 0;
+  if (!Array.isArray(boss.attackHitWindows)) boss.attackHitWindows = [];
+  const attackHitWindow =
+    boss.currentAttack === 2 ? getDoublePunchHitWindow(boss) : 0;
   if (
     hitbox &&
-    !boss.attackHitPlayer &&
+    attackHitWindow >= 0 &&
+    !boss.attackHitWindows.includes(attackHitWindow) &&
     playerShapes.some((shape) => hitboxesOverlap(hitbox, shape))
   ) {
     boss.attackHitPlayer = true;
-    if (!(player.damageTime > 0)) {
+    boss.attackHitWindows.push(attackHitWindow);
+    if (!(player.damageTime > 0 || player.invulnerabilityTime > 0)) {
       const kbX = player.x + player.width / 2 < boss.x + boss.width / 2 ? -300 : 300;
-      damage = player.takeDamage(boss.currentAttack === 3 ? 2 : 1, kbX, -200);
+      damage = player.takeDamage(boss.currentAttack === 4 ? 2 : 1, kbX, -200);
     }
   }
 
@@ -757,6 +949,7 @@ export function applyRoom3BossAttack(boss, player) {
         continue;
       }
 
+      boss.attackHitPlayer = true;
       if (volley.members) {
         members.splice(memberIndex, 1);
         if (members.length === 0) {
@@ -767,7 +960,10 @@ export function applyRoom3BossAttack(boss, player) {
       } else {
         boss.projectiles.splice(volleyIndex, 1);
       }
-      if (damage === 0 && !(player.damageTime > 0)) {
+      if (
+        damage === 0 &&
+        !(player.damageTime > 0 || player.invulnerabilityTime > 0)
+      ) {
         const kbX = player.x + player.width / 2 < boss.x + boss.width / 2 ? -300 : 300;
         damage = player.takeDamage(1, kbX, -200);
       }
@@ -789,10 +985,7 @@ export function getRoom3BossAnimationFrame(boss) {
 export function getRoom3BossGuardianAnimationName(boss) {
   const idleAnimation = "mataha-guardian-idle";
   const walkAnimation = "mataha-guardian-walk";
-  const awakeningAnimation = "mataha-guardian-awakening";
-  const meleeAnimation = "mataha-guardian-melee";
-  const manaFieldAnimation = "mataha-guardian-mana-field";
-  const isMoving = Math.abs(boss.animationVelocityX || 0) > 0;
+  const isMoving = Math.abs(boss.animationVelocityX || 0) > 1;
 
   if (
     boss.state === ROOM3_BOSS_STATE.DEFEATED ||
@@ -804,47 +997,38 @@ export function getRoom3BossGuardianAnimationName(boss) {
     return "mataha-guardian-damage";
   }
   if (boss.state === ROOM3_BOSS_STATE.AWAKENING) {
-    return awakeningAnimation;
+    return "mataha-guardian-awakening";
   }
-  if (
-    boss.state === ROOM3_BOSS_STATE.ATTACKING &&
-    [1, 2].includes(boss.currentAttack)
-  ) {
-    if (
-      boss.currentAttack === 2 &&
-      boss.attackPhase === "active" &&
-      boss.attackMoved
-    ) {
-      return walkAnimation;
-    }
-    return meleeAnimation;
+  if (boss.state === ROOM3_BOSS_STATE.DORMANT) {
+    return "mataha-guardian-sleeping";
+  }
+  if (boss.state === ROOM3_BOSS_STATE.FIGHTING && boss.missRetreatTime > 0) {
+    return "mataha-guardian-step-back";
+  }
+  if (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.currentAttack === 1) {
+    return "mataha-guardian-melee";
+  }
+  if (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.currentAttack === 2) {
+    return "mataha-guardian-double-punch";
   }
   if (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.currentAttack === 3) {
-    return boss.attackPhase === "recovery" ? idleAnimation : manaFieldAnimation;
+    return boss.attackJumpAnimation;
   }
   if (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.currentAttack === 4) {
     return "mataha-guardian-ground-slam";
   }
-  if (
-    boss.state === ROOM3_BOSS_STATE.ATTACKING &&
-    [5, 6].includes(boss.currentAttack)
-  ) {
+  if (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.currentAttack === 6) {
     return "mataha-guardian-bandage-attack";
   }
 
-  if (
-    boss.state === ROOM3_BOSS_STATE.DORMANT ||
-    boss.state === ROOM3_BOSS_STATE.FIGHTING
-  ) {
-    return isMoving ? walkAnimation : idleAnimation;
-  }
-  if (
-    boss.state === ROOM3_BOSS_STATE.ATTACKING &&
-    boss.currentAttack === 2 &&
-    boss.attackPhase === "active" &&
-    boss.attackMoved
-  ) {
-    return walkAnimation;
+  if (boss.state === ROOM3_BOSS_STATE.FIGHTING) {
+    if (!isMoving) return idleAnimation;
+    return Math.abs(boss.animationVelocityX) >
+      ROOM3_BOSS_CHASE_SPEED *
+        getBossMovementSpeedMultiplier(boss) *
+        0.75
+      ? "mataha-guardian-run"
+      : walkAnimation;
   }
   return null;
 }
@@ -855,37 +1039,34 @@ export function getRoom3BossGuardianAnimationFrame(boss, animationName) {
     throw new Error(`Unknown Mataha Guardian animation: ${animationName}`);
   }
 
-  const stateTime = Math.max(0, Number.isFinite(boss.stateTime) ? boss.stateTime : 0);
-  if (animationName === "mataha-guardian-awakening") {
-    if (boss.state === ROOM3_BOSS_STATE.DORMANT) return 0;
-    return Math.min(animation.frameCount - 1, Math.floor(boss.animationTime * animation.fps));
-  }
-  if (
-    animationName === "mataha-guardian-melee" &&
-    boss.state === ROOM3_BOSS_STATE.ATTACKING &&
-    [1, 2].includes(boss.currentAttack)
-  ) {
-    const phaseFrame = Math.floor(stateTime * animation.fps);
-    if (boss.attackPhase === "preparation") return Math.min(7, phaseFrame);
-    if (boss.attackPhase === "active") return 8 + Math.min(3, phaseFrame);
-    if (boss.attackPhase === "recovery") return 12 + Math.min(3, phaseFrame);
-    return 0;
-  }
-  if (
-    animationName === "mataha-guardian-mana-field" &&
-    boss.state === ROOM3_BOSS_STATE.ATTACKING &&
-    boss.currentAttack === 3
-  ) {
-    if (boss.attackPhase === "preparation") {
-      return Math.min(9, Math.floor(stateTime * animation.fps));
-    }
-    if (boss.attackPhase === "active") {
-      return (
-        animation.activeStartFrame +
-        Math.floor(stateTime * animation.activeFps) % animation.activeFrameCount
-      );
-    }
-    return animation.frameCount - 1;
+  const attackAnimationMatches =
+    (boss.currentAttack === 1 && animationName === "mataha-guardian-melee") ||
+    (boss.currentAttack === 2 &&
+      animationName === "mataha-guardian-double-punch") ||
+    (boss.currentAttack === 3 &&
+      ROOM3_BOSS_JUMP_ANIMATIONS.includes(animationName)) ||
+    (boss.currentAttack === 4 &&
+      animationName === "mataha-guardian-ground-slam") ||
+    (boss.currentAttack === 6 &&
+      animationName === "mataha-guardian-bandage-attack");
+  if (boss.state === ROOM3_BOSS_STATE.ATTACKING && attackAnimationMatches) {
+    const layout = ATTACK_FRAME_LAYOUT[boss.currentAttack];
+    const phase = boss.attackPhase;
+    const startFrame =
+      phase === "active"
+        ? layout.preparation
+        : phase === "recovery"
+          ? layout.preparation + layout.active
+          : 0;
+    const frameCount = layout[phase] || layout.preparation;
+    const phaseTime = Math.max(
+      0,
+      Number.isFinite(boss.stateTime) ? boss.stateTime : 0,
+    );
+    return startFrame + Math.min(
+      frameCount - 1,
+      Math.floor(phaseTime * animation.fps),
+    );
   }
 
   const frame = Math.floor(boss.animationTime * animation.fps);

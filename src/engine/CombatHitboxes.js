@@ -1,12 +1,12 @@
 import { getPlayerAnimation, PLAYER_RENDER_SCALE } from "../player-animations.js";
 
-// Niro vertical forward slash (6x4, 24 frames, 18 fps).
+// Slash hit windows scaled from the previous 24-frame Niro sheets.
 // Actual slash frames only; anticipation/recovery are inactive.
-const VERTICAL_SLASH_ACTIVE_START = 5;
-const VERTICAL_SLASH_ACTIVE_END = 13;
+const VERTICAL_SLASH_ACTIVE_START = 2;
+const VERTICAL_SLASH_ACTIVE_END = 4;
 const DOWN_ATTACK_ACTIVE_START = 1;
-const UP_ATTACK_ACTIVE_START = 5;
-const UP_ATTACK_ACTIVE_END = 13;
+const UP_ATTACK_ACTIVE_START = 2;
+const UP_ATTACK_ACTIVE_END = 4;
 
 function getVertices(shape) {
   if (Array.isArray(shape.points)) return shape.points;

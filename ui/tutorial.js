@@ -1,5 +1,6 @@
 import { PLAYER_ANIMATION_SHEETS } from "../src/player-animation-sheets.js";
 import { Renderer } from "../src/engine/Renderer.js";
+import { keyboardKeyLabel, readSettings } from "../src/game-settings.js";
 import "./tutorial.css";
 
 const PREVIEW_ANIMATIONS = ["walk", "jump"];
@@ -11,6 +12,44 @@ const KEY_NAMES = new Map([
   ["arrowdown", "arrowdown"],
 ]);
 
+function updateControlPreviews(root, bindings) {
+  const previews = [
+    ["movement", "Move", [bindings.moveLeft, bindings.moveRight]],
+    ["jump", "Jump", [bindings.jump]],
+    ["climb", "Climb", [bindings.climbUp, bindings.climbDown]],
+    ["dash", "Dash", [bindings.dash]],
+  ];
+
+  for (const [action, label, groups] of previews) {
+    const row = root.querySelector(`[data-control-preview="${action}"]`);
+    row.replaceChildren();
+    row.setAttribute(
+      "aria-label",
+      `${label}: ${groups.map((keys) => keys.map(keyboardKeyLabel).join(" or ")).join("; ")}`,
+    );
+    groups.forEach((keys, groupIndex) => {
+      if (groupIndex > 0) {
+        const divider = document.createElement("span");
+        divider.className = "key-divider";
+        divider.setAttribute("aria-hidden", "true");
+        row.append(divider);
+      }
+      keys.forEach((key, keyIndex) => {
+        if (keyIndex > 0) {
+          const separator = document.createElement("span");
+          separator.className = "key-or";
+          separator.textContent = "or";
+          row.append(separator);
+        }
+        const indicator = document.createElement("kbd");
+        indicator.dataset.demoKey = KEY_NAMES.get(key) || key;
+        indicator.textContent = keyboardKeyLabel(key);
+        row.append(indicator);
+      });
+    });
+  }
+}
+
 export function createTutorial({
   character,
   name,
@@ -19,6 +58,7 @@ export function createTutorial({
   onBackToCharacters,
   onReturnToTitle,
 }) {
+  const keyboardBindings = readSettings(localStorage).values.keyboardBindings;
   const root = document.createElement("div");
   root.id = "tutorial-screen";
   root.innerHTML = `
@@ -61,38 +101,25 @@ export function createTutorial({
               <span class="card-sigil" aria-hidden="true">↔</span>
               <h3>Move</h3>
               <p>Walk the ruins and find your path.</p>
-              <div class="key-row" aria-label="A or left arrow moves left; D or right arrow moves right">
-                <kbd data-demo-key="a">A</kbd><span class="key-or">or</span><kbd data-demo-key="arrowleft">←</kbd>
-                <span class="key-divider" aria-hidden="true"></span>
-                <kbd data-demo-key="d">D</kbd><span class="key-or">or</span><kbd data-demo-key="arrowright">→</kbd>
-              </div>
+              <div class="key-row" data-control-preview="movement"></div>
             </article>
             <article class="journal-card control-card">
               <span class="card-sigil" aria-hidden="true">↑</span>
               <h3>Jump</h3>
               <p>Leap over gaps and hazards.</p>
-              <div class="key-row" aria-label="W, up arrow, or space jumps">
-                <kbd data-demo-key="w">W</kbd><span class="key-or">or</span><kbd data-demo-key="arrowup">↑</kbd>
-                <span class="key-or">or</span><kbd data-demo-key="space">SPACE</kbd>
-              </div>
+              <div class="key-row" data-control-preview="jump"></div>
             </article>
             <article class="journal-card control-card">
               <span class="card-sigil" aria-hidden="true">⌁</span>
               <h3>Climb</h3>
               <p>Use a ladder to climb up or down.</p>
-              <div class="key-row" aria-label="W or up arrow climbs up; S or down arrow climbs down">
-                <kbd data-demo-key="w">W</kbd><span class="key-or">up</span><kbd data-demo-key="arrowup">↑</kbd>
-                <span class="key-divider" aria-hidden="true"></span>
-                <kbd data-demo-key="s">S</kbd><span class="key-or">down</span><kbd data-demo-key="arrowdown">↓</kbd>
-              </div>
+              <div class="key-row" data-control-preview="climb"></div>
             </article>
             <article class="journal-card control-card">
               <span class="card-sigil" aria-hidden="true">»</span>
               <h3>Dash</h3>
               <p>Burst forward to cover ground quickly.</p>
-              <div class="key-row" aria-label="C dashes">
-                <kbd data-demo-key="c">C</kbd>
-              </div>
+              <div class="key-row" data-control-preview="dash"></div>
             </article>
           </div>
           <p class="tutorial-note">
@@ -191,6 +218,7 @@ export function createTutorial({
       </footer>
     </div>
   `;
+  updateControlPreviews(root, keyboardBindings);
   document.body.append(root);
 
   root.querySelector("[data-welcome]").textContent = `Welcome, ${name}. Your journey begins here.`;

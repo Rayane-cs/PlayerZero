@@ -1,9 +1,10 @@
 import { WORLD_THEMES } from "./engine/SystemThemes.js";
+import { IMPLEMENTED_WORLD_IDS } from "./scenes/worldScenes.js";
 
 export const WORLD_GATES_STORAGE_KEY = "player-zero-world-gates";
 export const WORLD_PUZZLES_SOLVED_STORAGE_KEY = "player-zero-world-puzzles-solved";
 const VALID_WORLD_IDS = new Set(WORLD_THEMES.map(({ id }) => id));
-const DEFAULT_UNLOCKED_WORLD_IDS = WORLD_THEMES.slice(0, 2).map(({ id }) => id);
+const DEFAULT_UNLOCKED_WORLD_IDS = [...IMPLEMENTED_WORLD_IDS];
 
 function applyWorldOverrides(ids, overrides) {
   const unlocked = new Set(ids);
@@ -42,17 +43,25 @@ function saveWorldIds(storage, key, ids) {
 }
 
 export function loadUnlockedWorlds(storage, overrides = {}) {
-  return loadWorldIds(
+  const progress = loadWorldIds(
     storage,
     WORLD_GATES_STORAGE_KEY,
     DEFAULT_UNLOCKED_WORLD_IDS,
     overrides,
     "Saved world gate progress could not be read.",
   );
+  return {
+    ...progress,
+    ids: progress.ids.filter((worldId) => IMPLEMENTED_WORLD_IDS.has(worldId)),
+  };
 }
 
 export function saveUnlockedWorlds(storage, ids) {
-  return saveWorldIds(storage, WORLD_GATES_STORAGE_KEY, ids);
+  return saveWorldIds(
+    storage,
+    WORLD_GATES_STORAGE_KEY,
+    [...ids].filter((worldId) => IMPLEMENTED_WORLD_IDS.has(worldId)),
+  );
 }
 
 export function loadSolvedWorlds(storage, overrides = {}) {
@@ -70,7 +79,7 @@ export function saveSolvedWorlds(storage, ids) {
 }
 
 export function getWorldCardState(worldId, unlockedWorlds, solvedWorlds) {
-  if (!unlockedWorlds.has(worldId)) return "locked";
+  if (!IMPLEMENTED_WORLD_IDS.has(worldId) || !unlockedWorlds.has(worldId)) return "locked";
   return solvedWorlds.has(worldId) ? "solved" : "puzzle";
 }
 
