@@ -15,7 +15,7 @@
   display: none;
 }
 
-#game-screen[data-scene="TutorialScene"] .health-stamina-hud__row--health {
+#game-screen[data-scene="TutorialScene"] .health-stamina-hud {
   display: none;
 }
 

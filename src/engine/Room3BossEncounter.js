@@ -26,11 +26,15 @@ const BANDAGE_PROJECTILE_SPEED = 560;
 const BANDAGE_PROJECTILE_LIFETIME = 2.4;
 const BANDAGE_PROJECTILE_HITBOX = Object.freeze({ width: 64, height: 44 });
 const BANDAGE_PROJECTILE_OFFSETS = Object.freeze([0]);
-const ROOM3_BOSS_ATTACK_DELAY = 0.75;
-const ROOM3_BOSS_BANDAGE_THROW_DELAY = 2.5;
+const ROOM3_BOSS_ATTACK_DELAY = 1.35;
+const ROOM3_BOSS_ATTACK_DELAY_VARIANCE = 0.45;
+const ROOM3_BOSS_BANDAGE_THROW_DELAY = 3;
 const ROOM3_BOSS_ATTACK_RANGE = 190;
 const ROOM3_BOSS_BANDAGE_THROW_RANGE = 420;
 const ROOM3_BOSS_CHASE_SPEED = 240;
+const ROOM3_BOSS_CHASE_ACCELERATION = 900;
+const ROOM3_BOSS_DOUBLE_PUNCH_LUNGE_DISTANCE = 38;
+const ROOM3_BOSS_DOUBLE_PUNCH_STEP_TIMES = Object.freeze([0.16, 0.33]);
 const ROOM3_BOSS_HIT_KNOCKBACK_SPEED = 180;
 const ROOM3_BOSS_HIT_KNOCKBACK_DURATION = 0.12;
 const ROOM3_BOSS_GROUND_SLAM_FIELD_WIDTH = 540;
@@ -38,6 +42,12 @@ const ROOM3_BOSS_MISS_RETREAT_DISTANCE = 140;
 const ROOM3_BOSS_MISS_RETREAT_DURATION = 0.35;
 const ROOM3_BOSS_MISS_RETREAT_SPEED =
   ROOM3_BOSS_MISS_RETREAT_DISTANCE / ROOM3_BOSS_MISS_RETREAT_DURATION;
+const ROOM3_BOSS_ATTACK_COOLDOWNS = Object.freeze({
+  2: 1.65,
+  3: 1.85,
+  4: 2.1,
+  6: ROOM3_BOSS_BANDAGE_THROW_DELAY,
+});
 const ROOM3_BOSS_JUMP_SPEED = 620;
 const ROOM3_BOSS_JUMP_GRAVITY = 1800;
 const ROOM3_BOSS_JUMP_FORWARD_SPEED = 300;
@@ -186,6 +196,12 @@ function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
+function getBossAttackCooldown(attack) {
+  const baseCooldown =
+    ROOM3_BOSS_ATTACK_COOLDOWNS[attack] ?? ROOM3_BOSS_ATTACK_DELAY;
+  return baseCooldown + Math.random() * ROOM3_BOSS_ATTACK_DELAY_VARIANCE;
+}
+
 function getAnimationKey(boss) {
   if (boss.state === ROOM3_BOSS_STATE.AWAKENING) return "activation";
   if (boss.state === ROOM3_BOSS_STATE.DAMAGED) return "damage";
@@ -256,6 +272,7 @@ function startAttack(boss, player, attackOverride = null) {
   boss.jumpActive = false;
   boss.attackField =
     attack === 4 ? createGroundShockwaveHitbox(boss) : null;
+  boss.chaseVelocityX = 0;
 }
 
 function faceBossTowardPlayer(boss, player) {
@@ -267,14 +284,60 @@ function getBossMovementSpeedMultiplier(boss) {
   return boss.ai?.movement?.speedMultiplier ?? 1;
 }
 
+function moveBossTowardTarget(boss, targetX, distance, delta, maxSpeed) {
+  const bossCenterX = boss.x + boss.width / 2;
+  const direction = Math.sign(targetX - bossCenterX);
+  const desiredSpeed = Math.min(
+    maxSpeed,
+    Math.sqrt(2 * ROOM3_BOSS_CHASE_ACCELERATION * distance),
+  );
+  const desiredVelocity = direction * desiredSpeed;
+  const currentVelocity = boss.chaseVelocityX || 0;
+  let velocity =
+    currentVelocity +
+    clamp(
+      desiredVelocity - currentVelocity,
+      -ROOM3_BOSS_CHASE_ACCELERATION * delta,
+      ROOM3_BOSS_CHASE_ACCELERATION * delta,
+    );
+  let movement = velocity * delta;
+
+  if (distance > 0 && direction * movement > distance) {
+    movement = direction * distance;
+    velocity = 0;
+  }
+
+  const nextX = clamp(
+    boss.x + movement,
+    boss.arenaLeft,
+    boss.arenaRight - boss.width,
+  );
+  if (
+    (nextX === boss.arenaLeft && velocity < 0) ||
+    (nextX === boss.arenaRight - boss.width && velocity > 0)
+  ) {
+    velocity = 0;
+  }
+  boss.x = nextX;
+  boss.chaseVelocityX = velocity;
+}
+
 function chooseBossAttack(boss, distance) {
+  const selection = boss.ai?.attackSelection;
   if (distance <= ROOM3_BOSS_ATTACK_RANGE) {
-    const attack = boss.nextCloseAttack === 2 ? 2 : 1;
+    const expectedAttack = boss.nextCloseAttack === 2 ? 2 : 1;
+    const variationChance = selection?.closeAttackVariationChance ?? 0;
+    const varySequence =
+      variationChance > 0 && Math.random() < variationChance;
+    const attack = varySequence
+      ? expectedAttack === 1
+        ? 2
+        : 1
+      : expectedAttack;
     boss.nextCloseAttack = attack === 1 ? 2 : 1;
     return attack;
   }
 
-  const selection = boss.ai?.attackSelection;
   if (
     distance >= selection?.groundSlamMinDistance &&
     distance <= selection?.groundSlamMaxDistance &&
@@ -419,15 +482,15 @@ function getDoublePunchHitWindow(boss) {
   return -1;
 }
 
-function advanceBossTowardPlayer(boss, player) {
+function advanceBossTowardPlayer(boss, player, movementDistance) {
   const previousX = boss.x;
   faceBossTowardPlayer(boss, player);
   const direction = boss.direction;
-  const distance = Math.abs(player.x + player.width / 2 - (boss.x + boss.width / 2));
+  const distanceToPlayer = Math.abs(
+    player.x + player.width / 2 - (boss.x + boss.width / 2),
+  );
   const nextX =
-    boss.x +
-    direction *
-      Math.min(38 * getBossMovementSpeedMultiplier(boss), distance);
+    boss.x + direction * Math.min(movementDistance, distanceToPlayer);
   boss.x = clamp(nextX, boss.arenaLeft, boss.arenaRight - boss.width);
   if (boss.x !== previousX) boss.attackMoved = true;
 }
@@ -438,6 +501,7 @@ function retreatAfterMiss(boss, player) {
   boss.retreatDirection = bossCenterX < playerCenterX ? -1 : 1;
   boss.retreatRemaining = ROOM3_BOSS_MISS_RETREAT_DISTANCE;
   boss.missRetreatTime = ROOM3_BOSS_MISS_RETREAT_DURATION;
+  boss.chaseVelocityX = 0;
 }
 
 function beginBossJump(boss) {
@@ -539,6 +603,7 @@ export function createRoom3BossEncounter(spawn) {
     nextAttackIndex: 0,
     nextCloseAttack: 1,
     nextAttackDelay: 0,
+    chaseVelocityX: 0,
     groundSlamCooldown: 0,
     currentAttack: null,
     attackPhase: null,
@@ -686,7 +751,10 @@ export function updateRoom3BossEncounter(
       if (attack !== null) {
         startAttack(boss, player, attack);
         events.attackStarted = boss.currentAttack;
-      } else if (distance > ROOM3_BOSS_ATTACK_RANGE) {
+      } else if (
+        distance > ROOM3_BOSS_ATTACK_RANGE ||
+        Math.abs(boss.chaseVelocityX) > 0
+      ) {
         const chaseDistanceX =
           getPredictedChaseTargetX(boss, player) - bossCenterX;
         const chaseDistance = Math.max(
@@ -698,22 +766,22 @@ export function updateRoom3BossEncounter(
           distance <= walkRange
             ? boss.ai?.movement?.walkSpeedMultiplier ?? 1
             : 1;
-        const step = Math.min(
+        const maxSpeed =
           ROOM3_BOSS_CHASE_SPEED *
-            getBossMovementSpeedMultiplier(boss) *
-            walkMultiplier *
-            delta,
+          getBossMovementSpeedMultiplier(boss) *
+          walkMultiplier;
+        moveBossTowardTarget(
+          boss,
+          chaseDistanceX + bossCenterX,
           chaseDistance,
-        );
-        boss.x = clamp(
-          boss.x + Math.sign(chaseDistanceX) * step,
-          boss.arenaLeft,
-          boss.arenaRight - boss.width,
+          delta,
+          maxSpeed,
         );
       }
     }
   } else if (boss.state === ROOM3_BOSS_STATE.ATTACKING) {
     spendFightTime(boss, delta, events);
+    const previousStateTime = boss.stateTime;
     boss.stateTime += delta;
 
     if (!events.timedOut && boss.attackPhase === "preparation") {
@@ -739,13 +807,33 @@ export function updateRoom3BossEncounter(
       }
     } else if (!events.timedOut && boss.attackPhase === "active") {
       if (boss.currentAttack === 2) {
-        const stepThresholds = [0.16, 0.33];
-        while (
-          boss.attackStep < stepThresholds.length &&
-          boss.stateTime >= stepThresholds[boss.attackStep]
+        for (
+          let index = 0;
+          index < ROOM3_BOSS_DOUBLE_PUNCH_STEP_TIMES.length;
+          index += 1
         ) {
-          advanceBossTowardPlayer(boss, player);
-          boss.attackStep += 1;
+          const intervalStart =
+            index === 0
+              ? 0
+              : ROOM3_BOSS_DOUBLE_PUNCH_STEP_TIMES[index - 1];
+          const intervalEnd = ROOM3_BOSS_DOUBLE_PUNCH_STEP_TIMES[index];
+          const movementTime = Math.max(
+            0,
+            Math.min(boss.stateTime, intervalEnd) -
+              Math.max(previousStateTime, intervalStart),
+          );
+          if (movementTime > 0) {
+            const movementSpeed =
+              (ROOM3_BOSS_DOUBLE_PUNCH_LUNGE_DISTANCE *
+                getBossMovementSpeedMultiplier(boss)) /
+              (intervalEnd - intervalStart);
+            advanceBossTowardPlayer(
+              boss,
+              player,
+              movementSpeed * movementTime,
+            );
+          }
+          if (boss.stateTime >= intervalEnd) boss.attackStep = index + 1;
         }
       }
 
@@ -756,10 +844,7 @@ export function updateRoom3BossEncounter(
     } else if (!events.timedOut && boss.attackPhase === "recovery") {
       if (boss.stateTime >= ATTACK_DURATIONS[boss.currentAttack].recovery) {
         if (!boss.attackHitPlayer) retreatAfterMiss(boss, player);
-        boss.nextAttackDelay =
-          boss.currentAttack === 6
-            ? ROOM3_BOSS_BANDAGE_THROW_DELAY
-            : ROOM3_BOSS_ATTACK_DELAY;
+        boss.nextAttackDelay = getBossAttackCooldown(boss.currentAttack);
         boss.state = ROOM3_BOSS_STATE.FIGHTING;
         boss.stateTime = 0;
         boss.currentAttack = null;
@@ -785,7 +870,7 @@ export function updateRoom3BossEncounter(
       boss.currentAttack = null;
       boss.attackPhase = null;
       boss.attackField = null;
-      boss.nextAttackDelay = ROOM3_BOSS_ATTACK_DELAY;
+      boss.nextAttackDelay = getBossAttackCooldown(null);
     }
   } else if (boss.state === ROOM3_BOSS_STATE.DEFEATED) {
     boss.stateTime += delta;
@@ -826,6 +911,7 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
   if (boss.health === 0) {
     boss.state = ROOM3_BOSS_STATE.DEFEATED;
     boss.stateTime = 0;
+    boss.chaseVelocityX = 0;
     boss.currentAttack = null;
     boss.attackPhase = null;
     boss.attackField = null;
@@ -843,6 +929,7 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
   if (!wasDamaged) {
     boss.state = ROOM3_BOSS_STATE.DAMAGED;
     boss.stateTime = 0;
+    boss.chaseVelocityX = 0;
     boss.currentAttack = null;
     boss.attackPhase = null;
     boss.attackField = null;

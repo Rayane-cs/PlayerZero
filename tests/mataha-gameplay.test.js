@@ -7,6 +7,7 @@ import {
   createMatahaEncounters,
   resolveMatahaBreakableAttacks,
   resolveMatahaAttacks,
+  spawnMatahaEncounter,
   updateMatahaEncounters,
 } from "../src/engine/MatahaEncounters.js";
 import {
@@ -61,6 +62,43 @@ function createAncientSpawn(enemyType) {
     },
   };
 }
+
+test("Mataha respawning cycles through spawn points and respects the active cap", () => {
+  const spawnPoints = [
+    createScorpionSpawn({ id: 20 }),
+    createAncientSpawn("Jackal"),
+  ];
+  const enemies = [];
+  const mapContext = {
+    worldBounds: { left: 0, right: 1000, top: 0, bottom: 1000 },
+    collisionRects: [],
+  };
+  let spawnIndex = 0;
+
+  for (const enemyType of ["Scorpion", "Jackal", "Scorpion"]) {
+    spawnIndex = spawnMatahaEncounter(
+      spawnPoints,
+      spawnIndex,
+      enemies,
+      3,
+      mapContext,
+    );
+    assert.equal(enemies[enemies.length - 1].enemyType, enemyType);
+  }
+
+  assert.equal(enemies.length, 3);
+  assert.equal(spawnMatahaEncounter(spawnPoints, spawnIndex, enemies, 3, mapContext), null);
+  enemies[0].active = false;
+  spawnIndex = spawnMatahaEncounter(
+    spawnPoints,
+    spawnIndex,
+    enemies,
+    3,
+    mapContext,
+  );
+  assert.equal(spawnIndex, 4);
+  assert.equal(enemies[enemies.length - 1].enemyType, "Jackal");
+});
 
 test("Tiled breakable objects start with three health", async () => {
   const mapData = {
@@ -143,6 +181,81 @@ test("Tiled breakable objects start with three health", async () => {
     else globalThis.window = previousWindow;
     if (previousImage === undefined) delete globalThis.Image;
     else globalThis.Image = previousImage;
+  }
+});
+
+test("Tiled Doors layers expose tutorial exits as interactable doors", async () => {
+  const mapData = {
+    type: "map",
+    orientation: "orthogonal",
+    width: 10,
+    height: 10,
+    tilewidth: 32,
+    tileheight: 32,
+    tilesets: [],
+    layers: [
+      {
+        type: "objectgroup",
+        name: "PlayerSpawn",
+        objects: [
+          { id: 1, name: "player_spawn", type: "PlayerSpawn", x: 10, y: 20 },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "WorldBounds",
+        objects: [
+          {
+            id: 2,
+            name: "world_bounds",
+            type: "WorldBounds",
+            x: 0,
+            y: 0,
+            width: 320,
+            height: 320,
+          },
+        ],
+      },
+      {
+        type: "objectgroup",
+        name: "Doors",
+        objects: [
+          {
+            id: 3,
+            name: "tutorial-exit",
+            type: "Door",
+            x: 250,
+            y: 100,
+            width: 40,
+            height: 80,
+            properties: { targetScene: "World1Scene", targetRoom: 1 },
+          },
+        ],
+      },
+    ],
+  };
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  globalThis.window = { location: { href: "http://localhost/" } };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify(mapData),
+  });
+
+  try {
+    const map = await new TiledMapLoader().load("/tutorial-room.json");
+    assert.deepEqual(
+      map.interactables.map(({ name, type, properties }) => [
+        name,
+        type,
+        properties.targetScene,
+      ]),
+      [["tutorial-exit", "Door", "World1Scene"]],
+    );
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    globalThis.fetch = previousFetch;
   }
 });
 
@@ -234,7 +347,9 @@ test("Tiled Scarab fields trigger Scarab AI without becoming solid collision", a
       new Set(),
       flightContext,
     );
-    const player = { x: 500, y: scarab.y, width: 50, height: 60 };
+    scarab.x = 700;
+    scarab.y = 700;
+    const player = { x: 0, y: 0, width: 50, height: 60 };
     updateMatahaEncounters(
       [scarab],
       player,
@@ -246,6 +361,20 @@ test("Tiled Scarab fields trigger Scarab AI without becoming solid collision", a
 
     player.x = 175;
     player.y = 120;
+    updateMatahaEncounters(
+      [scarab],
+      player,
+      0.016,
+      flightContext.collisionRects,
+      flightContext.worldBounds,
+    );
+    assert.ok(["chase", "attack"].includes(scarab.state));
+
+    scarab.state = "wander";
+    scarab.x = 700;
+    scarab.y = 700;
+    player.x = 700;
+    player.y = 700;
     updateMatahaEncounters(
       [scarab],
       player,

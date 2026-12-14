@@ -38,6 +38,26 @@ const AUDIO_ASSETS = Object.freeze({
     loop: true,
     volume: 0.14,
   }),
+  tutorialNiro01: Object.freeze({
+    url: "/assets/audio/elevenlabs/tutorial-intro/niro-01.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
+  tutorialUnknown01: Object.freeze({
+    url: "/assets/audio/elevenlabs/tutorial-intro/unknown-01.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
+  tutorialNiro02: Object.freeze({
+    url: "/assets/audio/elevenlabs/tutorial-intro/niro-02.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
+  tutorialUnknown02: Object.freeze({
+    url: "/assets/audio/elevenlabs/tutorial-intro/unknown-02.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
   mennyMainLoop: Object.freeze({
     url: "/assets/audio/menny_sfx/main_loop.wav",
     loop: true,
@@ -178,6 +198,7 @@ export class SoundEffects {
     this.onError = onError;
     this.context = null;
     this.pendingSounds = [];
+    this.tutorialVoiceSource = null;
     this.resuming = false;
     this.masterVolume = 1;
     this.effectsVolume = 1;
@@ -625,6 +646,14 @@ export class SoundEffects {
       const source = this.context.createBufferSource();
       const gain = this.context.createGain();
       source.buffer = buffer;
+      if (asset.voice) {
+        this.tutorialVoiceSource = source;
+        source.onended = () => {
+          if (this.tutorialVoiceSource === source) {
+            this.tutorialVoiceSource = null;
+          }
+        };
+      }
       const fadeOutDuration = Number.isFinite(options.fadeOutDuration)
         ? Math.min(duration, Math.max(0, options.fadeOutDuration))
         : 0;
@@ -650,6 +679,26 @@ export class SoundEffects {
   playEnemyAttack(enemyType) {
     const soundName = ENEMY_ATTACK_SOUND_NAMES[enemyType];
     if (soundName) this.play(soundName);
+  }
+
+  playTutorialVoice(name) {
+    if (!AUDIO_ASSETS[name]?.voice) {
+      throw new RangeError("Tutorial voice must be a configured voice asset.");
+    }
+
+    this.stopTutorialVoice();
+    this.play(name);
+  }
+
+  stopTutorialVoice() {
+    this.pendingSounds = this.pendingSounds.filter(
+      ({ name }) => !AUDIO_ASSETS[name]?.voice,
+    );
+    if (!this.tutorialVoiceSource) return;
+
+    const source = this.tutorialVoiceSource;
+    this.tutorialVoiceSource = null;
+    source.stop();
   }
 
   playNote(note, pitch = 1) {

@@ -760,6 +760,11 @@ export class TiledMapLoader {
       "Interactables",
       (object) => isDoorObject(object) && object.width > 0 && object.height > 0,
     );
+    const doorsLayer = getLayerObjects(
+      layers,
+      "Doors",
+      (object) => isDoorObject(object) && object.width > 0 && object.height > 0,
+    );
     for (const door of interactableDoors) {
       if (
         collisionRects.some(
@@ -794,6 +799,7 @@ export class TiledMapLoader {
       ).map((object) =>
         isDoorObject(object) ? { ...object, type: "Door" } : object,
       ),
+      ...doorsLayer.map((object) => ({ ...object, type: "Door" })),
       ...collisionDoors.map((object) => ({ ...object, type: "Door" })),
     ];
     for (const door of interactables) {

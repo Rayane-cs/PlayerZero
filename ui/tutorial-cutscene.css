@@ -1,0 +1,199 @@
+.tutorial-cutscene {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 190px 240px at var(--light-x, 50%) var(--light-y, 45%),
+      rgb(255 221 145 / 18%) 0%,
+      rgb(255 221 145 / 10%) 24%,
+      rgb(0 0 0 / 48%) 61%,
+      #000 100%
+    );
+  color: #fff;
+}
+
+.tutorial-cutscene[hidden] {
+  display: none;
+}
+
+.tutorial-cutscene.is-ambient {
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 1s ease-out;
+  background: radial-gradient(
+    ellipse 440px 520px at var(--light-x, 50%) var(--light-y, 45%),
+    rgb(255 221 145 / 18%) 0%,
+    rgb(255 221 145 / 10%) 24%,
+    rgb(0 0 0 / 48%) 61%,
+    #000 100%
+  );
+}
+
+.tutorial-cutscene.is-ambient.is-fading {
+  opacity: 0;
+}
+
+.tutorial-cutscene.is-escorting .tutorial-cutscene__dialogue {
+  display: none;
+}
+
+.tutorial-cutscene__dialogue {
+  position: absolute;
+  bottom: clamp(16px, 4vh, 40px);
+  left: 50%;
+  width: min(760px, calc(100vw - 32px));
+  min-height: 176px;
+  padding: clamp(16px, 2.5vw, 24px) clamp(18px, 4vw, 36px) 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 4px;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 84%),
+    rgb(235 244 250 / 68%)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 16px 42px rgb(0 0 0 / 32%),
+    inset 0 0 28px rgb(255 255 255 / 36%);
+  color: #17202b;
+  font-family: Manrope, system-ui, sans-serif;
+  text-align: left;
+}
+
+.tutorial-cutscene__speaker {
+  margin: 0 0 8px;
+  color: #111827;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: clamp(18px, 2.5vw, 24px);
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.tutorial-cutscene__text {
+  min-height: 2.8em;
+  margin: 0;
+  color: #1e293b;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.5;
+}
+
+.tutorial-cutscene__announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.tutorial-cutscene__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.tutorial-cutscene__skip-label {
+  margin: 0;
+  color: #475569;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.tutorial-cutscene__continue {
+  position: relative;
+  min-width: 112px;
+  min-height: 44px;
+  padding: 8px 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #111827;
+  font-family: "Mideltank", Georgia, serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 100ms cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 100ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tutorial-cutscene__continue:hover,
+.tutorial-cutscene__continue:focus-visible {
+  color: #334155;
+  transform: translateY(-2px);
+}
+
+.tutorial-cutscene__continue:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 4px;
+}
+
+.tutorial-cutscene__skip {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 120px);
+  align-items: center;
+  justify-content: end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.tutorial-cutscene__skip-track {
+  height: 4px;
+  overflow: hidden;
+  background: rgb(15 23 42 / 16%);
+}
+
+.tutorial-cutscene__skip-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: #334155;
+}
+
+@media (max-width: 520px) {
+  .tutorial-cutscene__dialogue {
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    min-height: 0;
+    padding: 14px 16px 10px;
+  }
+
+  .tutorial-cutscene__controls {
+    gap: 6px;
+  }
+
+  .tutorial-cutscene__continue {
+    min-width: 96px;
+    padding: 8px 24px;
+    font-size: 0.85rem;
+  }
+
+  .tutorial-cutscene__skip {
+    grid-template-columns: auto minmax(52px, 84px);
+    gap: 8px;
+  }
+
+  .tutorial-cutscene__skip-label {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-cutscene__continue,
+  .tutorial-cutscene__skip-fill {
+    transition: none;
+  }
+}

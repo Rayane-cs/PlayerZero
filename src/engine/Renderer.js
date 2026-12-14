@@ -892,7 +892,19 @@ export class Renderer {
     context.fillStyle = "#131209";
     context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
     this.renderSkyBackground();
+    const survivalBackgroundLayer = tiledMap.layers.find(
+      (layer) =>
+        layer.type === "imagelayer" &&
+        layer.visible !== false &&
+        layer.name.toLowerCase() === "survivalbackground",
+    );
+    if (survivalBackgroundLayer) {
+      this.renderFixedBackground(
+        tiledMap.images.get(survivalBackgroundLayer.imageUrl),
+      );
+    }
     if (
+      !survivalBackgroundLayer &&
       (tiledMap.roomId === 1 || tiledMap.roomId === 2) &&
       tiledMap.worldId === "world-01-mataha"
     ) {
@@ -1503,6 +1515,12 @@ export class Renderer {
       const playerForeground =
         layer.playerForeground ?? layer.name.toLowerCase() === "foreground";
       if (playerForeground !== foreground) continue;
+      if (
+        layer.type === "imagelayer" &&
+        layer.name.toLowerCase() === "survivalbackground"
+      ) {
+        continue;
+      }
       if (
         !foreground &&
         tiledMap.roomId === 1 &&

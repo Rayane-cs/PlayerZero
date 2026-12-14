@@ -82,6 +82,25 @@ export function createMatahaEncounters(
     });
 }
 
+export function spawnMatahaEncounter(
+  spawnPoints,
+  spawnIndex,
+  enemies,
+  maxActive,
+  mapContext = {},
+) {
+  if (
+    !spawnPoints.length ||
+    enemies.filter((enemy) => enemy.active && !enemy.dying).length >= maxActive
+  ) {
+    return null;
+  }
+
+  const spawn = spawnPoints[spawnIndex % spawnPoints.length];
+  enemies.push(...createMatahaEncounters([spawn], new Set(), mapContext));
+  return spawnIndex + 1;
+}
+
 export function updateMatahaEncounters(
   enemies,
   player,

@@ -2,6 +2,15 @@
  "infinite":false,
  "layers":[
         {
+         "image":"../../../backgrounds/sur_bg.jpg",
+         "name":"SurvivalBackground",
+         "opacity":1,
+         "type":"imagelayer",
+         "visible":true,
+         "x":0,
+         "y":0
+        },
+        {
          "draworder":"topdown",
          "name":"PlayerSpawn",
          "objects":[

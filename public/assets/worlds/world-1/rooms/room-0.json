@@ -4,7 +4,19 @@
         {
          "draworder":"topdown",
          "name":"bg",
-         "objects":[],
+         "objects":[
+                {
+                 "gid":1073741825,
+                 "height":1685.25,
+                 "id":20,
+                 "name":"",
+                 "rotation":180,
+                 "type":"",
+                 "visible":true,
+                 "width":2996,
+                 "x":3000,
+                 "y":-528
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -45,8 +57,8 @@
                  "type":"PlayerSpawn",
                  "visible":true,
                  "width":0,
-                 "x":108,
-                 "y":220
+                 "x":115,
+                 "y":375
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -87,133 +99,7 @@
         {
          "draworder":"topdown",
          "name":"Interactables",
-         "objects":[
-                {
-                 "height":64,
-                 "id":3,
-                 "name":"tutorial-sign-move",
-                 "properties":
-                    {
-                     "message":"Use [A]\/[D] or [\u2190]\/[\u2192] to MOVE",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":200,
-                 "y":350
-                }, 
-                {
-                 "height":64,
-                 "id":4,
-                 "name":"tutorial-sign-jump",
-                 "properties":
-                    {
-                     "message":"Press [SPACE] or [W] to JUMP. Hold for higher jump.",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":600,
-                 "y":350
-                }, 
-                {
-                 "height":64,
-                 "id":5,
-                 "name":"tutorial-sign-dash",
-                 "properties":
-                    {
-                     "message":"Press [SHIFT] to DASH through gaps.",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":1100,
-                 "y":350
-                }, 
-                {
-                 "height":64,
-                 "id":6,
-                 "name":"tutorial-sign-attack",
-                 "properties":
-                    {
-                     "message":"Press [J] to ATTACK. Hold [S] + [J] for DOWNWARD ATTACK.",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":1600,
-                 "y":350
-                }, 
-                {
-                 "height":64,
-                 "id":7,
-                 "name":"tutorial-sign-heal",
-                 "properties":
-                    {
-                     "message":"Press [H] to HEAL (costs stamina).",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":2100,
-                 "y":350
-                }, 
-                {
-                 "height":64,
-                 "id":8,
-                 "name":"tutorial-sign-climb",
-                 "properties":
-                    {
-                     "message":"Hold [W]\/[S] near walls to CLIMB.",
-                     "triggerKey":"none"
-                    },
-                 "propertytypes":
-                    {
-                     "message":"string",
-                     "triggerKey":"string"
-                    },
-                 "rotation":0,
-                 "type":"Sign",
-                 "visible":true,
-                 "width":48,
-                 "x":2600,
-                 "y":350
-                }],
+         "objects":[],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -235,7 +121,7 @@
          "name":"doors",
          "objects":[
                 {
-                 "height":128,
+                 "height":176,
                  "id":9,
                  "name":"tutorial-exit",
                  "properties":
@@ -257,9 +143,9 @@
                  "rotation":0,
                  "type":"Door",
                  "visible":true,
-                 "width":96,
-                 "x":2800,
-                 "y":380
+                 "width":125,
+                 "x":2764,
+                 "y":446
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -288,9 +174,9 @@
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":3000,
+                 "width":403,
                  "x":0,
-                 "y":500
+                 "y":626
                 }, 
                 {
                  "height":32,
@@ -299,9 +185,9 @@
                  "rotation":0,
                  "type":"platform",
                  "visible":true,
-                 "width":200,
-                 "x":500,
-                 "y":300
+                 "width":288,
+                 "x":609,
+                 "y":476
                 }, 
                 {
                  "height":32,
@@ -310,9 +196,9 @@
                  "rotation":0,
                  "type":"platform",
                  "visible":true,
-                 "width":200,
-                 "x":800,
-                 "y":200
+                 "width":246,
+                 "x":1104,
+                 "y":522
                 }, 
                 {
                  "height":32,
@@ -321,31 +207,9 @@
                  "rotation":0,
                  "type":"platform",
                  "visible":true,
-                 "width":200,
-                 "x":1100,
-                 "y":150
-                }, 
-                {
-                 "height":32,
-                 "id":14,
-                 "name":"dash-gap-left",
-                 "rotation":0,
-                 "type":"ground",
-                 "visible":true,
-                 "width":100,
-                 "x":1300,
-                 "y":500
-                }, 
-                {
-                 "height":32,
-                 "id":15,
-                 "name":"dash-gap-right",
-                 "rotation":0,
-                 "type":"ground",
-                 "visible":true,
-                 "width":100,
-                 "x":1600,
-                 "y":500
+                 "width":280,
+                 "x":1023,
+                 "y":217
                 }, 
                 {
                  "height":32,
@@ -354,9 +218,9 @@
                  "rotation":0,
                  "type":"platform",
                  "visible":true,
-                 "width":200,
-                 "x":1700,
-                 "y":300
+                 "width":294,
+                 "x":1355,
+                 "y":322
                 }, 
                 {
                  "height":32,
@@ -365,9 +229,9 @@
                  "rotation":0,
                  "type":"platform",
                  "visible":true,
-                 "width":200,
-                 "x":2000,
-                 "y":200
+                 "width":494,
+                 "x":1707,
+                 "y":472
                 }, 
                 {
                  "height":32,
@@ -377,19 +241,118 @@
                  "type":"platform",
                  "visible":true,
                  "width":200,
-                 "x":2300,
-                 "y":150
+                 "x":2294,
+                 "y":205
                 }, 
                 {
-                 "height":500,
-                 "id":19,
-                 "name":"climb-wall",
+                 "height":128,
+                 "id":22,
+                 "name":"ground-main",
                  "rotation":0,
                  "type":"ground",
                  "visible":true,
-                 "width":32,
-                 "x":2600,
-                 "y":0
+                 "width":43,
+                 "x":406,
+                 "y":657
+                }, 
+                {
+                 "height":128,
+                 "id":23,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":448,
+                 "y":681
+                }, 
+                {
+                 "height":128,
+                 "id":24,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":478,
+                 "y":705
+                }, 
+                {
+                 "height":128,
+                 "id":25,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":509,
+                 "y":729
+                }, 
+                {
+                 "height":128,
+                 "id":26,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":1913,
+                 "x":557,
+                 "y":753
+                }, 
+                {
+                 "height":128,
+                 "id":27,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":2453,
+                 "y":727
+                }, 
+                {
+                 "height":128,
+                 "id":28,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":2486,
+                 "y":701
+                }, 
+                {
+                 "height":128,
+                 "id":29,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":2518,
+                 "y":675
+                }, 
+                {
+                 "height":128,
+                 "id":30,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":43,
+                 "x":2555,
+                 "y":649
+                }, 
+                {
+                 "height":128,
+                 "id":31,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":398,
+                 "x":2601,
+                 "y":623
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -407,12 +370,16 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":20,
+ "nextobjectid":32,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.1.6",
  "tileheight":32,
- "tilesets":[],
+ "tilesets":[
+        {
+         "firstgid":1,
+         "source":"..\/..\/..\/backgrounds\/tsx\/tutorial_bg.tsx"
+        }],
  "tilewidth":32,
  "type":"map",
  "version":1,

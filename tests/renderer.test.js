@@ -179,6 +179,73 @@ test("Mataha Room 2 uses the static shared background without ambient overlays",
   assert.equal(imageDraws[0][0], background);
 });
 
+test("Survival Room uses its configured background image", () => {
+  const imageDraws = [];
+  const background = { width: 2688, height: 1512 };
+  const imageLayer = {
+    imageUrl: "survival-bg",
+    name: "SurvivalBackground",
+    opacity: 1,
+    type: "imagelayer",
+    x: 0,
+    y: 0,
+  };
+  const renderer = {
+    canvas: { height: 1080 },
+    context: {
+      globalAlpha: 1,
+      setTransform() {},
+      fillRect() {},
+      save() {},
+      restore() {},
+      scale() {},
+      translate() {},
+      beginPath() {},
+      rect() {},
+      clip() {},
+      drawImage: (...args) => imageDraws.push(args),
+    },
+    logicalWidth: 1920,
+    logicalHeight: 1080,
+    showCollisionBoxes: false,
+    renderSkyBackground() {},
+    renderFixedBackground: Renderer.prototype.renderFixedBackground,
+    renderMatahaBackdrops() {},
+    renderMap: Renderer.prototype.renderMap,
+    renderJumpLaunchVfx() {},
+    renderMatahaWorld() {},
+    renderLadder() {},
+    renderMatahaEncounters() {},
+    renderPlayer() {},
+    renderAttackVfx() {},
+    renderHitSparkVfx() {},
+    renderBloodSplatVfx() {},
+    renderBossStatus() {},
+  };
+
+  Renderer.prototype.render.call(
+    renderer,
+    {},
+    {
+      data: { tilewidth: 32, tileheight: 32 },
+      images: new Map([["survival-bg", background]]),
+      layers: [imageLayer],
+      roomId: 1,
+      worldId: "world-01-mataha",
+    },
+    { zoom: 1, x: 0, y: 0 },
+    { left: 0, top: 0, right: 1920, bottom: 1080 },
+    [],
+    125,
+    new Set(),
+    {},
+  );
+
+  assert.equal(imageDraws.length, 1);
+  assert.equal(imageDraws[0][0], background);
+  assert.deepEqual(imageDraws[0].slice(1), [0, 0, 1920, 1080]);
+});
+
 test("layers named Front render over the player", () => {
   const renderOrder = [];
   const offscreenTile = {
@@ -501,7 +568,7 @@ test("Menny starts a normal attack after awakening even without learned player h
 
   updateRoom3BossEncounter(boss, player, 0.01);
   // Awakening, attack delay, and attack preparation fit within this interval.
-  for (let i = 0; i < 26; i += 1) {
+  for (let i = 0; i < 40; i += 1) {
     updateRoom3BossEncounter(boss, player, 0.1);
   }
 
@@ -574,6 +641,7 @@ test("Menny punches at close range, throws at long range, and chases at mid-rang
     });
     boss.state = ROOM3_BOSS_STATE.FIGHTING;
     boss.nextAttackDelay = 0;
+    boss.ai.attackSelection.closeAttackVariationChance = 0;
     return boss;
   };
 
@@ -604,7 +672,7 @@ test("Menny punches at close range, throws at long range, and chases at mid-rang
     0.1,
   );
   assert.equal(midBoss.state, ROOM3_BOSS_STATE.FIGHTING);
-  assert.equal(midBoss.x, 970);
+  assert.ok(midBoss.x < 1000 && midBoss.x > 970);
 });
 
 test("Menny walks nearby, runs farther away, and idles while waiting to attack", () => {
@@ -624,23 +692,22 @@ test("Menny walks nearby, runs farther away, and idles while waiting to attack",
   const walkingBoss = createChasingBoss();
 
   updateRoom3BossEncounter(walkingBoss, player, 0.1);
-  assert.equal(walkingBoss.x, 983.5);
+  const firstWalkingStep = 1000 - walkingBoss.x;
+  updateRoom3BossEncounter(walkingBoss, player, 0.1);
+  assert.ok(1000 - walkingBoss.x > firstWalkingStep);
+  assert.ok(walkingBoss.x > 970);
   assert.equal(
     getRoom3BossGuardianAnimationName(walkingBoss),
     "mataha-guardian-walk",
   );
-
   const runningBoss = createChasingBoss();
-  updateRoom3BossEncounter(
-    runningBoss,
-    { ...player, x: 700 },
-    0.1,
-  );
-  assert.equal(runningBoss.x, 970);
-  assert.equal(
-    getRoom3BossGuardianAnimationName(runningBoss),
-    "mataha-guardian-run",
-  );
+  const runningAnimations = [];
+  for (let index = 0; index < 4; index += 1) {
+    updateRoom3BossEncounter(runningBoss, { ...player, x: 700 }, 0.1);
+    runningAnimations.push(getRoom3BossGuardianAnimationName(runningBoss));
+  }
+  assert.ok(runningBoss.x < 970);
+  assert.ok(runningAnimations.includes("mataha-guardian-run"));
 
   const idleBoss = createChasingBoss();
   updateRoom3BossEncounter(
@@ -723,6 +790,7 @@ test("Menny alternates close punches and uses a forward jump at far range", () =
     });
     boss.state = ROOM3_BOSS_STATE.FIGHTING;
     boss.nextAttackDelay = 0;
+    boss.ai.attackSelection.closeAttackVariationChance = 0;
     return boss;
   };
   const doublePunchBoss = createReadyBoss();
@@ -823,8 +891,71 @@ test("Menny predictive chase leads a player who is moving away", () => {
   player.x = 830;
   updateRoom3BossEncounter(predictedBoss, player, 0.1);
   updateRoom3BossEncounter(directBoss, player, 0.1);
+  updateRoom3BossEncounter(predictedBoss, player, 0.1);
+  updateRoom3BossEncounter(directBoss, player, 0.1);
 
   assert.ok(predictedBoss.x < directBoss.x);
+});
+
+test("Menny varies close punches and leaves a cooldown between attacks", () => {
+  const previousRandom = Math.random;
+  Math.random = () => 0.1;
+
+  try {
+    const boss = createRoom3BossEncounter({
+      x: 1000,
+      y: 500,
+      width: 160,
+      height: 280,
+      properties: { arenaLeft: 0, arenaRight: 2000 },
+    });
+    const player = { x: 900, y: 500, width: 60, height: 100 };
+    boss.state = ROOM3_BOSS_STATE.FIGHTING;
+    boss.nextAttackDelay = 0;
+    updateRoom3BossEncounter(boss, player, 1 / 60);
+    assert.equal(boss.currentAttack, 2);
+
+    boss.state = ROOM3_BOSS_STATE.ATTACKING;
+    boss.currentAttack = 1;
+    boss.attackPhase = "recovery";
+    boss.stateTime = 1;
+    boss.attackHitPlayer = true;
+    updateRoom3BossEncounter(boss, player, 1 / 60);
+
+    assert.equal(boss.state, ROOM3_BOSS_STATE.FIGHTING);
+    assert.ok(boss.nextAttackDelay >= 1.35);
+    assert.ok(boss.nextAttackDelay <= 1.8);
+    updateRoom3BossEncounter(boss, player, 0.5);
+    assert.equal(boss.state, ROOM3_BOSS_STATE.FIGHTING);
+  } finally {
+    Math.random = previousRandom;
+  }
+});
+
+test("Menny double-punch lunges move gradually instead of jumping between steps", () => {
+  const boss = createRoom3BossEncounter({
+    x: 1000,
+    y: 500,
+    width: 160,
+    height: 280,
+    properties: { arenaLeft: 0, arenaRight: 2000 },
+  });
+  const player = { x: 700, y: 500, width: 60, height: 100 };
+  boss.state = ROOM3_BOSS_STATE.ATTACKING;
+  boss.currentAttack = 2;
+  boss.attackPhase = "active";
+  const positions = [];
+
+  for (let index = 0; index < 12; index += 1) {
+    updateRoom3BossEncounter(boss, player, 1 / 60);
+    positions.push(boss.x);
+  }
+
+  const frameMovements = positions
+    .slice(1)
+    .map((x, index) => x - positions[index]);
+  assert.ok(frameMovements.every((movement) => movement <= 0 && movement > -6));
+  assert.ok(positions[11] < positions[0]);
 });
 
 test("Menny steps back after a missed attack but holds position after a hit", () => {

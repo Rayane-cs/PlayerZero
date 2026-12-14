@@ -224,16 +224,14 @@ export function updateAncientEnemy(
   enemy.attackCooldown = Math.max(0, enemy.attackCooldown - delta);
   if (enemy.damageTime > 0) enemy.damageAnimationTime += delta;
 
-  const fieldControlledScarab =
-    enemy.enemyType === "Scarab" && enemy.scarabField;
   const playerInScarabField =
-    fieldControlledScarab &&
+    enemy.enemyType === "Scarab" &&
+    enemy.scarabField &&
     hitboxesOverlap(player, enemy.scarabField);
   const { deltaX, deltaY, squared } = distanceToPlayer(enemy, player);
   if (enemy.enemyType === "Scarab" && enemy.state === "wander") {
-    const foundPlayer = fieldControlledScarab
-      ? playerInScarabField
-      : squared <= 480 * 480;
+    const foundPlayer =
+      playerInScarabField || squared <= 480 * 480;
     if (foundPlayer) {
       setState(enemy, "chase");
     } else {

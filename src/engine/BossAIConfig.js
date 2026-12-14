@@ -52,6 +52,7 @@ export const DEFAULT_BOSS_AI_CONFIG = Object.freeze({
   attackSelection: {
     forwardJumpDistance: 320,
     forwardJumpChance: 0.25,
+    closeAttackVariationChance: 0.2,
     groundSlamMinDistance: 240,
     groundSlamMaxDistance: 300,
     groundSlamChance: 0.15,

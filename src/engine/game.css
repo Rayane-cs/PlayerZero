@@ -151,6 +151,16 @@ body {
   pointer-events: none;
 }
 
+#game-screen.is-transitioning .health-stamina-hud,
+#game-screen.is-transitioning #survival-hud,
+#game-screen.is-transitioning #boss-name-banner,
+#game-screen.is-transitioning #game-status,
+#game-screen.is-transitioning #interaction-prompt,
+#game-screen.is-transitioning .tutorial-guide,
+#game-screen.is-transitioning .tutorial-guide-skip {
+  visibility: hidden;
+}
+
 #boss-name-banner.is-visible {
   animation: boss-name-banner 1.6s ease-in-out forwards;
 }

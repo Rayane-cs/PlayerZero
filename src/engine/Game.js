@@ -12,6 +12,7 @@ import {
   createMatahaEncounters,
   resolveMatahaBreakableAttacks,
   resolveMatahaAttacks,
+  spawnMatahaEncounter,
   updateMatahaEncounters,
 } from "./MatahaEncounters.js";
 import { createDefaultCustomization } from "../character-customization.js";
@@ -35,6 +36,11 @@ import {
 import { getWorldTheme } from "./SystemThemes.js";
 import { PauseMenu } from "../../ui/pause-menu.js";
 import { WorldTaskScreen } from "../../ui/world-task-screen.js";
+import { TutorialGuide } from "../../ui/tutorial-guide.js";
+import {
+  MATAHA_INTRO_LINES,
+  TutorialCutscene,
+} from "../../ui/tutorial-cutscene.js";
 import { WorldLobby } from "../../ui/world-lobby.js";
 import { navigateWithFade } from "../../ui/page-transition.js";
 import {
@@ -56,6 +62,7 @@ import {
   INITIAL_GAME_SCENE,
   LOBBY_SCENE,
   SCENES,
+  TUTORIAL_SCENE,
 } from "../scenes/worldScenes.js";
 import { ANIMATION_SPEED_MULTIPLIER } from "../animation-speed.js";
 import {
@@ -64,11 +71,15 @@ import {
   recordMatahaSecretTaskDefeat,
 } from "./world-task-progress.js";
 import "./game.css";
+import "../../ui/tutorial-guide.css";
+import "../../ui/tutorial-cutscene.css";
 
 const FADE_DURATION = 0.8 / ANIMATION_SPEED_MULTIPLIER;
 const DOOR_INTERACTION_PADDING = 18;
 const SURVIVAL_SPAWN_INTERVAL = 3.5;
 const SURVIVAL_MAX_ACTIVE_ENEMIES = 8;
+const ROOM1_SPAWN_INTERVAL = 3.5;
+const ROOM1_MAX_ACTIVE_ENEMIES = 10;
 const WORLD_GATE_UNLOCKED_OVERRIDES = {
   "world-01-mataha": true,
   "world-02-rose-city": false,
@@ -171,6 +182,9 @@ export class Game {
     this.dynamicPlatforms = [];
     this.enemies = [];
     this.isSurvivalMode = false;
+    this.room1SpawnPoints = [];
+    this.room1SpawnTimer = 0;
+    this.room1SpawnIndex = 0;
     this.survivalSpawnPoints = [];
     this.survivalSpawnTimer = 0;
     this.survivalSpawnIndex = 0;
@@ -212,6 +226,7 @@ export class Game {
         this.startSceneTransition({ sceneName: world.sceneName, roomId: 1 }),
     });
     this.paused = false;
+    this.tutorialJourney = null;
     this.pauseMenu = new PauseMenu(this.gameScreen, {
       onResume: () => this.resumeGame(),
       onGoToLobby: () => this.goToLobby(),
@@ -221,6 +236,37 @@ export class Game {
       },
     });
     this.worldTaskScreen = new WorldTaskScreen(this.gameScreen);
+    this.tutorialGuide = new TutorialGuide(this.gameScreen, () => {
+      this.soundEffects.unlock();
+      this.startTutorialCutscene();
+    });
+    this.tutorialCutscene = new TutorialCutscene(
+      this.gameScreen,
+      this.fadeElement,
+      {
+        onComplete: ({ phase }) => {
+          if (phase === "escort") {
+            this.tutorialJourney = "escorting";
+            this.paused = false;
+            this.clearPlayerInput();
+            this.renderer.canvas.focus();
+            return;
+          }
+          if (phase === "complete" && this.tutorialJourney === "mataha-intro") {
+            this.tutorialJourney = "complete";
+            this.paused = false;
+            this.clearPlayerInput();
+            this.startSceneTransition({ sceneName: "World1Scene", roomId: 1 });
+          }
+        },
+        onTypeCharacter: () => this.soundEffects.play("typewriter"),
+        onVoiceLine: (voice) => {
+          if (voice) this.soundEffects.playTutorialVoice(voice);
+          else this.soundEffects.stopTutorialVoice();
+        },
+        onExitInteract: () => this.startMatahaIntroCutscene(),
+      },
+    );
     this.transitionDirection = 0;
     this.transitionTarget = null;
     this.loadingScene = false;
@@ -246,8 +292,10 @@ export class Game {
       if (warning) console.warn(warning);
     }
     this.onKeyDown = this.onKeyDown.bind(this);
+    this.onKeyUp = this.onKeyUp.bind(this);
     this.frame = this.frame.bind(this);
     window.addEventListener("keydown", this.onKeyDown);
+    window.addEventListener("keyup", this.onKeyUp);
     infoPanelCloseButton.addEventListener("click", () => this.closeInfoPanel());
     infoPanelElement.addEventListener("cancel", (event) => {
       event.preventDefault();
@@ -295,6 +343,11 @@ export class Game {
   onKeyDown(event) {
     const key = event.key.toLowerCase();
     this.soundEffects.unlock();
+    if (this.tutorialCutscene.isBlocking) {
+      event.preventDefault();
+      this.tutorialCutscene.handleKeyDown(event);
+      return;
+    }
     if (key === "f3" && !event.repeat) {
       event.preventDefault();
       this.renderer.showCollisionBoxes = !this.renderer.showCollisionBoxes;
@@ -378,8 +431,29 @@ export class Game {
       this.clearPlayerInput();
       return;
     }
+    if (this.currentScene === TUTORIAL_SCENE) {
+      this.tutorialGuide.handleKeyDown(event);
+    }
     if (key === "e" || key === "i") event.preventDefault();
     if (!event.repeat) this.pressedKeys.add(key);
+  }
+
+  onKeyUp(event) {
+    if (this.tutorialCutscene.isBlocking) {
+      this.tutorialCutscene.handleKeyUp(event);
+      return;
+    }
+    if (this.currentScene !== TUTORIAL_SCENE) return;
+    if (
+      this.paused ||
+      this.gameOver ||
+      this.infoPanelElement.open ||
+      this.transitionDirection !== 0
+    ) {
+      this.tutorialGuide.cancelPending();
+      return;
+    }
+    this.tutorialGuide.handleKeyUp(event);
   }
 
   pauseGame() {
@@ -410,6 +484,25 @@ export class Game {
     this.pauseMenu.close();
     this.clearPlayerInput();
     this.renderer.canvas.focus();
+  }
+
+  startTutorialCutscene() {
+    if (
+      this.currentScene !== TUTORIAL_SCENE ||
+      this.tutorialCutscene.isBlocking
+    ) {
+      return;
+    }
+    this.paused = true;
+    this.clearPlayerInput();
+    this.cameraController.clearShake();
+    this.interactionPromptElement.hidden = true;
+    this.tutorialGuide.hide();
+    void this.tutorialCutscene.start(
+      this.player,
+      this.camera,
+      this.renderer,
+    );
   }
 
   goToLobby() {
@@ -458,6 +551,65 @@ export class Game {
     this.player.dashQueued = false;
     this.player.attackQueued = false;
     this.pressedKeys.clear();
+  }
+
+  startMatahaIntroCutscene() {
+    if (
+      this.currentScene !== TUTORIAL_SCENE ||
+      this.tutorialJourney !== "at-exit" ||
+      this.paused
+    ) {
+      return;
+    }
+
+    this.tutorialJourney = "mataha-intro";
+    this.paused = true;
+    this.clearPlayerInput();
+    this.interactionPromptElement.hidden = true;
+    this.soundEffects.unlock();
+    if (
+      !this.tutorialCutscene.startMatahaIntro(
+        this.player,
+        this.camera,
+        this.renderer,
+        MATAHA_INTRO_LINES,
+      )
+    ) {
+      this.tutorialJourney = "at-exit";
+      this.paused = false;
+    }
+  }
+
+  updateTutorialEscortMovement() {
+    if (
+      this.currentScene !== TUTORIAL_SCENE ||
+      this.tutorialJourney !== "escorting"
+    ) {
+      return;
+    }
+
+    const exitDoor = this.tiledMap.interactables.find(
+      (object) => object.name === "tutorial-exit",
+    );
+    if (!exitDoor) {
+      this.showError("The tutorial exit door is missing from this room.");
+      this.tutorialJourney = "exit-error";
+      this.clearPlayerInput();
+      return;
+    }
+    if (isPlayerNearDoor(this.player, exitDoor)) {
+      this.tutorialJourney = "at-exit";
+      this.tutorialCutscene.setExitReady(true);
+      this.clearPlayerInput();
+      return;
+    }
+
+    this.player.keys.clear();
+    this.player.keys.add(this.player.controlBindings.moveRight[0]);
+    if (this.player.grounded && this.player.wallContactDirection > 0) {
+      this.player.jumpHeld = true;
+      this.player.jumpQueued = true;
+    }
   }
 
   async loadScene(sceneName, destination = {}) {
@@ -536,10 +688,14 @@ export class Game {
     this.doorPrompt = null;
     this.currentScene = sceneName;
     this.currentRoomId = tiledMap.roomId;
+    if (sceneName !== TUTORIAL_SCENE) this.tutorialJourney = null;
     this.isSurvivalMode = sceneName === "SurvivalWorld1Scene";
     this.survivalSpawnPoints = this.isSurvivalMode
       ? tiledMap.enemySpawns
       : [];
+    this.room1SpawnPoints = [];
+    this.room1SpawnTimer = 0;
+    this.room1SpawnIndex = 0;
     this.survivalSpawnTimer = 0;
     this.survivalSpawnIndex = 0;
     this.survivalElapsed = 0;
@@ -558,6 +714,8 @@ export class Game {
     this.isLobby = sceneName === LOBBY_SCENE;
     this.currentWorldTheme = getWorldTheme(scene.themeId);
     this.lobbyUI.setVisible(this.isLobby);
+    if (sceneName === TUTORIAL_SCENE) this.tutorialGuide.show();
+    else this.tutorialGuide.hide();
     this.gameScreen.dataset.scene = sceneName;
     this.currentWorldId = scene.worldId;
     this.healthStaminaHUD.setWorld(scene.worldId);
@@ -656,6 +814,9 @@ export class Game {
       }
       return true;
     });
+    if (sceneName === "World1Scene" && tiledMap.roomId === 1) {
+      this.room1SpawnPoints = enemySpawns;
+    }
     const encounterContext = {
       worldBounds: this.worldBounds,
       collisionRects: this.collisionRects,
@@ -698,6 +859,9 @@ export class Game {
       },
       this.worldBounds,
     );
+    this.tutorialCutscene.setAmbientSpotlight(
+      sceneName === "World1Scene" && tiledMap.roomId === 1,
+    );
   }
 
   frame(time) {
@@ -713,6 +877,8 @@ export class Game {
     const hitStopped = gameplayActive && this.player.hitStopTime > 0;
     if (gameplayActive && !hitStopped && this.isSurvivalMode) {
       this.updateSurvivalRun(deltaTime);
+    } else if (gameplayActive && !hitStopped) {
+      this.updateRoom1SpawnRun(deltaTime);
     }
     if (hitStopped) {
       this.player.hitStopTime = Math.max(
@@ -746,6 +912,7 @@ export class Game {
           this.updateEncounters(deltaTime, this.environmentTime);
         }
       } else {
+        this.updateTutorialEscortMovement();
         updateDynamicPlatforms(
           this.dynamicPlatforms,
           this.collisionRects,
@@ -837,6 +1004,12 @@ export class Game {
       this.worldBounds,
       deltaTime,
       { updateShake: gameplayActive },
+    );
+    this.tutorialCutscene.update(
+      deltaTime,
+      this.player,
+      this.camera,
+      this.renderer,
     );
     this.advanceTransition(deltaTime);
     this.renderer.render(
@@ -1022,6 +1195,24 @@ export class Game {
     const infoPanel = overlapping.find(
       (object) => object.type === "InfoPanel" || object.name === "info_panel",
     );
+    if (
+      this.currentScene === TUTORIAL_SCENE &&
+      this.tutorialJourney === "at-exit"
+    ) {
+      const exitDoor = this.tiledMap.interactables.find(
+        (object) => object.name === "tutorial-exit",
+      );
+      if (exitDoor) {
+        this.doorPrompt = {
+          x: exitDoor.x + exitDoor.width / 2,
+          y: exitDoor.y - 12,
+          text: "PRESS [E] TO ENTER MATAHA",
+          color: "#fffafa",
+        };
+      }
+      this.interactionPromptElement.hidden = true;
+      return;
+    }
     const enterKey = String(
       door?.properties.trigerKey ||
         entrance?.properties.interactionKey ||
@@ -1205,26 +1396,46 @@ export class Game {
     this.updateSurvivalHUD();
     if (this.survivalSpawnTimer < SURVIVAL_SPAWN_INTERVAL) return;
 
-    const activeEnemies = this.enemies.filter(
-      (enemy) => enemy.active && !enemy.dying,
-    ).length;
-    if (activeEnemies >= SURVIVAL_MAX_ACTIVE_ENEMIES) {
+    const nextIndex = spawnMatahaEncounter(
+      this.survivalSpawnPoints,
+      this.survivalSpawnIndex,
+      this.enemies,
+      SURVIVAL_MAX_ACTIVE_ENEMIES,
+      { worldBounds: this.worldBounds, collisionRects: this.collisionRects },
+    );
+    if (nextIndex === null) {
       this.survivalSpawnTimer = SURVIVAL_SPAWN_INTERVAL;
       return;
     }
 
-    const spawn =
-      this.survivalSpawnPoints[
-        this.survivalSpawnIndex % this.survivalSpawnPoints.length
-      ];
-    this.survivalSpawnIndex += 1;
-    this.enemies.push(
-      ...createMatahaEncounters([spawn], new Set(), {
-        worldBounds: this.worldBounds,
-        collisionRects: this.collisionRects,
-      }),
-    );
+    this.survivalSpawnIndex = nextIndex;
     this.survivalSpawnTimer -= SURVIVAL_SPAWN_INTERVAL;
+  }
+
+  updateRoom1SpawnRun(deltaTime) {
+    if (!this.room1SpawnPoints.length) return;
+    this.room1SpawnTimer += deltaTime;
+    if (this.room1SpawnTimer < ROOM1_SPAWN_INTERVAL) return;
+
+    const taskEnemyReserve = this.worldTaskStarted
+      ? 0
+      : this.tiledMap.enemySpawns.filter(
+          (spawn) => spawn.properties.objectiveEnemy,
+        ).length;
+    const nextIndex = spawnMatahaEncounter(
+      this.room1SpawnPoints,
+      this.room1SpawnIndex,
+      this.enemies,
+      Math.max(0, ROOM1_MAX_ACTIVE_ENEMIES - taskEnemyReserve),
+      { worldBounds: this.worldBounds, collisionRects: this.collisionRects },
+    );
+    if (nextIndex === null) {
+      this.room1SpawnTimer = ROOM1_SPAWN_INTERVAL;
+      return;
+    }
+
+    this.room1SpawnIndex = nextIndex;
+    this.room1SpawnTimer -= ROOM1_SPAWN_INTERVAL;
   }
 
   updateSurvivalHUD() {
@@ -1493,6 +1704,7 @@ export class Game {
     this.transitionProgress = 0;
     this.fadeAlpha = 0;
     this.transitionDirection = 1;
+    this.gameScreen.classList.add("is-transitioning");
     this.cameraController.clearShake();
     this.statusElement.hidden = true;
     this.player.keys.clear();
@@ -1518,7 +1730,10 @@ export class Game {
         this.transitionProgress - deltaTime / this.transitionDuration,
       );
       this.fadeAlpha = easeInOutCubic(this.transitionProgress);
-      if (this.transitionProgress === 0) this.transitionDirection = 0;
+      if (this.transitionProgress === 0) {
+        this.transitionDirection = 0;
+        this.gameScreen.classList.remove("is-transitioning");
+      }
     }
     if (!this.fadeElement.classList.contains("is-covering")) {
       this.fadeElement.style.opacity = this.fadeAlpha;

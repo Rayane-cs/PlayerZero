@@ -59,3 +59,67 @@ test("Mataha enemy attacks play distinct synthesized cues", () => {
     else globalThis.window = previousWindow;
   }
 });
+
+test("tutorial voice playback replaces, stops, and cancels pending lines", () => {
+  const previousWindow = globalThis.window;
+  const sources = [];
+  const context = {
+    state: "running",
+    currentTime: 1,
+    destination: {},
+    createBufferSource() {
+      const source = {
+        connect() {},
+        start() {
+          this.started = true;
+        },
+        stop() {
+          this.stopped = true;
+        },
+      };
+      sources.push(source);
+      return source;
+    },
+    createGain() {
+      return {
+        gain: { setValueAtTime() {} },
+        connect() {},
+      };
+    },
+  };
+  globalThis.window = { AudioContext: class { constructor() { return context; } } };
+
+  try {
+    const soundEffects = new SoundEffects(() => {}, { loadAssets: false });
+    soundEffects.audioBuffers.set("tutorialNiro01", { duration: 2 });
+    soundEffects.audioBuffers.set("tutorialUnknown01", { duration: 2 });
+
+    soundEffects.playTutorialVoice("tutorialNiro01");
+    soundEffects.playTutorialVoice("tutorialUnknown01");
+    assert.equal(sources[0].started, true);
+    assert.equal(sources[0].stopped, true);
+    assert.equal(sources[1].started, true);
+
+    sources[0].onended();
+    assert.equal(soundEffects.tutorialVoiceSource, sources[1]);
+    soundEffects.stopTutorialVoice();
+    assert.equal(sources[1].stopped, true);
+
+    context.state = "suspended";
+    soundEffects.playTutorialVoice("tutorialNiro01");
+    soundEffects.playTutorialVoice("tutorialUnknown01");
+    assert.deepEqual(
+      soundEffects.pendingSounds.map(({ name }) => name),
+      ["tutorialUnknown01"],
+    );
+    soundEffects.stopTutorialVoice();
+    assert.equal(soundEffects.pendingSounds.length, 0);
+    assert.throws(
+      () => soundEffects.playTutorialVoice("characterJump"),
+      RangeError,
+    );
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
