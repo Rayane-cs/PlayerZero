@@ -8,7 +8,7 @@ export function createPreScene({ onComplete }) {
   root.id = "player-zero-pre-scene";
   root.className = "pre-scene";
   root.innerHTML = `
-    <video class="pre-scene-video" playsinline preload="auto" aria-hidden="true">
+    <video class="pre-scene-video" poster="/assets/pre_scene-poster.jpg" playsinline preload="auto" aria-hidden="true">
       <source src="/assets/pre_scene.webm" type='video/webm; codecs="vp9, opus"'>
       <source src="/assets/pre_scene-vp8.webm" type='video/webm; codecs="vp8, vorbis"'>
     </video>

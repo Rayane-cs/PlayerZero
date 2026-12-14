@@ -26,7 +26,6 @@ function createTitleMenu() {
         let characterStudio;
         characterStudio = createCharacterSelect({
           showAnimationTab: false,
-          persistProfile: playerNumber === 1,
           onStartGame: ({ characterId, name, customization }) => {
             characterStudio.remove();
             gameScreen.hidden = false;
@@ -49,6 +48,7 @@ function createTitleMenu() {
         function selectCoopCharacter(playerNumber, firstPlayer = null) {
           characterStudio = createCharacterSelect({
             showAnimationTab: false,
+            persistProfile: playerNumber === 1,
             onStartGame: ({ characterId, name, customization }) => {
               characterStudio.remove();
               const player = { ...getCharacter(characterId), name, customization };
