@@ -107,6 +107,16 @@ export function updateMatahaEncounters(
       continue;
     }
 
+    if (enemy.spawning) {
+      enemy.spawnAnimationTime = Math.min(
+        enemy.spawnAnimationDuration,
+        enemy.spawnAnimationTime + deltaSeconds,
+      );
+      if (enemy.spawnAnimationTime >= enemy.spawnAnimationDuration) {
+        enemy.spawning = false;
+      }
+    }
+
     if (enemy.damageTime > 0) {
       enemy.damageTime = Math.max(0, enemy.damageTime - deltaSeconds);
     }

@@ -93,6 +93,9 @@ export function createScorpionEnemy(enemy) {
     damageTime: 0,
     damageAnimationTime: 0,
     deathAnimationTime: 0,
+    spawning: true,
+    spawnAnimationTime: 0,
+    spawnAnimationDuration: SCORPION_DEATH_DURATION,
   };
 }
 
@@ -233,7 +236,7 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
   if (!spriteSheet) {
     throw new Error("Scorpion walk sprite sheet is not loaded.");
   }
-  const selectedSprite = enemy.dying
+  const selectedSprite = enemy.dying || enemy.spawning
     ? spriteSheet.explode
     : enemy.damageTime > 0
       ? spriteSheet.damage
@@ -243,12 +246,16 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
   }
   const animationTime = enemy.dying
     ? enemy.deathAnimationTime
+    : enemy.spawning
+      ? enemy.spawnAnimationTime
     : enemy.damageTime > 0
       ? enemy.damageAnimationTime
       : enemy.animationTime;
   const rawFrameIndex = Math.floor(animationTime * SCORPION_WALK_ANIMATION.fps);
   const frameIndex = enemy.dying
     ? Math.min(SCORPION_WALK_ANIMATION.frameCount - 1, rawFrameIndex)
+    : enemy.spawning
+      ? Math.max(0, SCORPION_WALK_ANIMATION.frameCount - 1 - rawFrameIndex)
     : rawFrameIndex % SCORPION_WALK_ANIMATION.frameCount;
   const sourceX =
     (frameIndex % SCORPION_WALK_ANIMATION.columns) * selectedSprite.frameWidth;
@@ -257,16 +264,18 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
     selectedSprite.frameHeight;
   const drawWidth = enemy.width;
   const drawHeight = enemy.height;
-  const motion = getAnimationMotion({
-    state: enemy.state === "attack" ? "attack" : enemy.state,
-    time: enemy.state === "attack" ? enemy.stateTime : enemy.animationTime,
-    frameCount:
-      enemy.state === "attack"
-        ? ATTACK_DURATION * SCORPION_WALK_ANIMATION.fps
-        : SCORPION_WALK_ANIMATION.frameCount,
-    fps: SCORPION_WALK_ANIMATION.fps,
-    loop: enemy.state !== "attack",
-  });
+  const motion = enemy.spawning
+    ? { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 }
+    : getAnimationMotion({
+        state: enemy.state === "attack" ? "attack" : enemy.state,
+        time: enemy.state === "attack" ? enemy.stateTime : enemy.animationTime,
+        frameCount:
+          enemy.state === "attack"
+            ? ATTACK_DURATION * SCORPION_WALK_ANIMATION.fps
+            : SCORPION_WALK_ANIMATION.frameCount,
+        fps: SCORPION_WALK_ANIMATION.fps,
+        loop: enemy.state !== "attack",
+      });
 
   context.save();
   context.translate(
@@ -276,7 +285,12 @@ export function renderScorpionEnemy(context, enemy, spriteSheet) {
   context.rotate(motion.rotation);
   context.scale(motion.scaleX, motion.scaleY);
   context.scale(enemy.direction || 1, 1);
-  if (enemy.dying && enemy.fadeTime > 0) {
+  if (enemy.spawning) {
+    context.globalAlpha = Math.min(
+      1,
+      enemy.spawnAnimationTime / enemy.spawnAnimationDuration,
+    );
+  } else if (enemy.dying && enemy.fadeTime > 0) {
     context.globalAlpha = enemy.enemyType === "Scorpion"
       ? 1
       : enemy.fadeTime / ENEMY_FADE_DURATION;

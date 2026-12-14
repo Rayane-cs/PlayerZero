@@ -78,6 +78,12 @@ const MUSIC_ASSETS = Object.freeze({
   }),
 });
 
+const ENEMY_ATTACK_SOUND_NAMES = Object.freeze({
+  Scorpion: "scorpionAttack",
+  Scarab: "scarabAttack",
+  Jackal: "jackalAttack",
+});
+
 const SOUNDS = {
   attack: {
     cooldown: 0.06,
@@ -139,6 +145,30 @@ const SOUNDS = {
       { kind: "noise", start: 850, end: 90, filterType: "lowpass", Q: 0.8, duration: 0.55, volume: 0.15 },
       { start: 145, end: 42, duration: 0.7, type: "sawtooth", volume: 0.07 },
       { kind: "noise", start: 1600, end: 320, filterType: "bandpass", Q: 1.4, duration: 0.22, volume: 0.06, delay: 0.08 },
+    ],
+  },
+  scorpionAttack: {
+    cooldown: 0.08,
+    notes: [
+      { kind: "noise", start: 3000, end: 700, filterType: "bandpass", Q: 2.2, duration: 0.2, volume: 0.07 },
+      { start: 190, end: 75, duration: 0.16, type: "sine", volume: 0.045 },
+      { kind: "noise", start: 900, end: 300, filterType: "lowpass", duration: 0.08, volume: 0.04, delay: 0.11 },
+    ],
+  },
+  scarabAttack: {
+    cooldown: 0.08,
+    notes: [
+      { start: 900, end: 2100, duration: 0.1, type: "square", volume: 0.025 },
+      { kind: "noise", start: 4200, end: 1700, filterType: "bandpass", Q: 3, duration: 0.12, volume: 0.035 },
+      { start: 1200, end: 500, duration: 0.18, type: "triangle", volume: 0.035, delay: 0.06 },
+    ],
+  },
+  jackalAttack: {
+    cooldown: 0.08,
+    notes: [
+      { start: 180, end: 65, duration: 0.32, type: "sawtooth", volume: 0.055 },
+      { kind: "noise", start: 650, end: 130, filterType: "lowpass", duration: 0.28, volume: 0.055, delay: 0.025 },
+      { start: 420, end: 120, duration: 0.2, type: "triangle", volume: 0.025, delay: 0.035 },
     ],
   },
 };
@@ -615,6 +645,11 @@ export class SoundEffects {
     const pitch = variance > 0 ? 1 + (Math.random() * 2 - 1) * variance : 1;
 
     for (const note of notes) this.playNote(note, pitch);
+  }
+
+  playEnemyAttack(enemyType) {
+    const soundName = ENEMY_ATTACK_SOUND_NAMES[enemyType];
+    if (soundName) this.play(soundName);
   }
 
   playNote(note, pitch = 1) {

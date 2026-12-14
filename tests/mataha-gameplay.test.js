@@ -469,6 +469,12 @@ test("ground enemies land on the floor while Scarabs remain airborne", () => {
     { worldBounds, collisionRects: [floor] },
   );
 
+  for (const enemy of enemies.filter(({ enemyType }) =>
+    ["Scorpion", "Jackal", "Scarab"].includes(enemyType),
+  )) {
+    assert.equal(enemy.spawning, true);
+  }
+
   updateMatahaEncounters(
     enemies,
     { x: 3000, y: 0, width: 60, height: 100 },
@@ -476,6 +482,12 @@ test("ground enemies land on the floor while Scarabs remain airborne", () => {
     [floor],
     worldBounds,
   );
+
+  for (const enemy of enemies.filter(({ enemyType }) =>
+    ["Scorpion", "Jackal", "Scarab"].includes(enemyType),
+  )) {
+    assert.equal(enemy.spawning, false);
+  }
 
   for (const enemy of enemies) {
     if (enemy.enemyType === "Scarab") {
@@ -654,6 +666,10 @@ test("Jackals and Scarabs pursue the player beyond their patrol lanes", () => {
       new Set(),
       { worldBounds, collisionRects: [] },
     );
+    if (enemyType === "Scarab") {
+      enemy.x = 100;
+      enemy.y = 100;
+    }
     const player = {
       x: enemyType === "Jackal"
         ? 780
@@ -964,7 +980,7 @@ test("downattack hitbox uses the forward rectangle dimensions beneath the player
   );
 });
 
-test("upattack hitbox sits beside the player and follows facing direction", () => {
+test("upattack hitbox sits above the player regardless of facing direction", () => {
   const player = {
     x: 100,
     y: 50,
@@ -984,14 +1000,13 @@ test("upattack hitbox sits beside the player and follows facing direction", () =
   const scale = (player.height * 1.1) / frameHeight;
   const expectedHeight = 300 * scale;
   const centerX = player.x + player.width / 2;
-  const expectedY = player.y + player.height / 2 - expectedHeight / 2;
-  assert.equal(shape.x, centerX - 60);
-  assert.ok(Math.abs(shape.y - expectedY) < 1e-8);
+  assert.equal(shape.x, centerX - 30);
+  assert.ok(Math.abs(shape.y - (player.y - expectedHeight)) < 1e-8);
   assert.equal(shape.width, 60);
   assert.ok(Math.abs(shape.height - expectedHeight) < 1e-8);
   assert.equal(
     getPlayerSwordCollisionShape({ ...player, facing: 1 }).x,
-    centerX,
+    shape.x,
   );
   assert.equal(
     getPlayerSwordCollisionShape({ ...player, animationTime: 0.05 }),

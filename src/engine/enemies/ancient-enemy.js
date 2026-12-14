@@ -10,6 +10,7 @@ export const ANCIENT_ENEMY_ANIMATION = Object.freeze({
 export const ANCIENT_ENEMY_DEATH_DURATION =
   8 / ANCIENT_ENEMY_ANIMATION.fps;
 
+const JACKAL_LOCOMOTION_ANIMATION_FPS = 6 * ANIMATION_SPEED_MULTIPLIER;
 const ANCIENT_ENEMY_FRAME_HEIGHT = 1512 / ANCIENT_ENEMY_ANIMATION.rows;
 const JACKAL_GROUND_CONTACT_RATIO = 744 / ANCIENT_ENEMY_FRAME_HEIGHT;
 const SCARAB_GROUND_CONTACT_RATIO = 661 / ANCIENT_ENEMY_FRAME_HEIGHT;
@@ -142,6 +143,9 @@ export function createAncientEnemy(enemy, enemyType, flightContext = {}) {
     damageTime: 0,
     damageAnimationTime: 0,
     deathAnimationTime: 0,
+    spawning: true,
+    spawnAnimationTime: 0,
+    spawnAnimationDuration: ANCIENT_ENEMY_DEATH_DURATION,
   };
 
   if (enemyType === "Scarab") {
@@ -296,7 +300,7 @@ export function updateAncientEnemy(
 
 export function renderAncientEnemy(context, enemy, sprites) {
   if (!sprites) throw new Error(`${enemy.enemyType} sprite sheets are not loaded.`);
-  const selected = enemy.dying
+  const selected = enemy.dying || enemy.spawning
     ? sprites.explode
     : enemy.damageTime > 0
       ? sprites.damage
@@ -309,12 +313,21 @@ export function renderAncientEnemy(context, enemy, sprites) {
           : sprites.idle;
   const animationTime = enemy.dying
     ? enemy.deathAnimationTime
+    : enemy.spawning
+      ? enemy.spawnAnimationTime
     : enemy.damageTime > 0
       ? enemy.damageAnimationTime
       : enemy.animationTime;
-  const rawFrame = Math.floor(animationTime * ANCIENT_ENEMY_ANIMATION.fps);
+  const animationFps =
+    enemy.enemyType === "Jackal" &&
+    (selected === sprites.idle || selected === sprites.walk)
+      ? JACKAL_LOCOMOTION_ANIMATION_FPS
+      : ANCIENT_ENEMY_ANIMATION.fps;
+  const rawFrame = Math.floor(animationTime * animationFps);
   const frameIndex = enemy.dying
     ? Math.min(ANCIENT_ENEMY_ANIMATION.frameCount - 1, rawFrame)
+    : enemy.spawning
+      ? Math.max(0, ANCIENT_ENEMY_ANIMATION.frameCount - 1 - rawFrame)
     : rawFrame % ANCIENT_ENEMY_ANIMATION.frameCount;
   const sourceX =
     (frameIndex % ANCIENT_ENEMY_ANIMATION.columns) * selected.frameWidth;
@@ -328,7 +341,14 @@ export function renderAncientEnemy(context, enemy, sprites) {
     enemy.y + enemy.height,
   );
   context.scale(enemy.direction || 1, 1);
-  if (enemy.dying) context.globalAlpha = 1;
+  if (enemy.spawning) {
+    context.globalAlpha = Math.min(
+      1,
+      enemy.spawnAnimationTime / enemy.spawnAnimationDuration,
+    );
+  } else if (enemy.dying) {
+    context.globalAlpha = 1;
+  }
   if (enemy.damageTime > 0) {
     context.filter = "brightness(0) invert(1)";
   }

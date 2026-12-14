@@ -5,9 +5,11 @@ import { PLAYER_RENDER_SCALE } from "../src/player-animations.js";
 import {
   renderScorpionEnemy,
   SCORPION_WALK_ANIMATION,
+  SCORPION_DEATH_DURATION,
 } from "../src/engine/enemies/scorpion.js";
 import { renderJackalEnemy } from "../src/engine/enemies/jackal.js";
 import { renderScarabEnemy } from "../src/engine/enemies/scarab.js";
+import { ANCIENT_ENEMY_DEATH_DURATION } from "../src/engine/enemies/ancient-enemy.js";
 import {
   createRoom3BossEncounter,
   getRoom3BossAttackHitbox,
@@ -1360,13 +1362,17 @@ test("scorpion loader uses the updated 4x2 walk, damage, and explode sheets", as
 
 test("scorpion rendering selects damage and explode sheets at the 4x2 frame positions", () => {
   const drawCalls = [];
+  const drawAlphas = [];
   const context = {
     save() {},
     restore() {},
     translate() {},
     rotate() {},
     scale() {},
-    drawImage: (...args) => drawCalls.push(args),
+    drawImage(...args) {
+      drawCalls.push(args);
+      drawAlphas.push(this.globalAlpha);
+    },
   };
   const sprites = {
     walk: { image: { name: "walk" }, frameWidth: 672, frameHeight: 756 },
@@ -1417,6 +1423,18 @@ test("scorpion rendering selects damage and explode sheets at the 4x2 frame posi
     672,
     756,
   ]);
+
+  enemy.dying = false;
+  enemy.spawning = true;
+  enemy.spawnAnimationTime = 0.1;
+  enemy.spawnAnimationDuration = SCORPION_DEATH_DURATION;
+  drawCalls.length = 0;
+  drawAlphas.length = 0;
+  renderScorpionEnemy(context, enemy, sprites);
+  assert.equal(drawCalls[0][0].name, "explode");
+  assert.deepEqual(drawCalls[0].slice(1, 5), [672, 756, 672, 756]);
+  assert.equal(drawAlphas[0], 0.25);
+
   assert.equal(SCORPION_WALK_ANIMATION.frameCount, 8);
   assert.deepEqual(
     [SCORPION_WALK_ANIMATION.columns, SCORPION_WALK_ANIMATION.rows],
@@ -1451,12 +1469,16 @@ test("Jackal and Scarab loaders use their 4x2 animation sheets", async () => {
 
 test("Jackal attack and Scarab idle render their matching state sheets", () => {
   const drawCalls = [];
+  const drawAlphas = [];
   const context = {
     save() {},
     restore() {},
     translate() {},
     scale() {},
-    drawImage: (...args) => drawCalls.push(args),
+    drawImage(...args) {
+      drawCalls.push(args);
+      drawAlphas.push(this.globalAlpha);
+    },
   };
   const makeSprites = (name) => ({
     idle: { image: { name: `${name}-idle` }, frameWidth: 672, frameHeight: 756 },
@@ -1480,6 +1502,30 @@ test("Jackal attack and Scarab idle render their matching state sheets", () => {
   renderJackalEnemy(context, enemy, makeSprites("Jackal"));
   assert.equal(drawCalls[0][0].name, "Jackal-attack");
 
+  enemy.state = "patrol";
+  enemy.animationTime = 0.1;
+  drawCalls.length = 0;
+  renderJackalEnemy(context, enemy, makeSprites("Jackal"));
+  assert.equal(drawCalls[0][0].name, "Jackal-idle");
+  assert.equal(drawCalls[0][1], 672);
+
+  enemy.state = "chase";
+  drawCalls.length = 0;
+  renderJackalEnemy(context, enemy, makeSprites("Jackal"));
+  assert.equal(drawCalls[0][0].name, "Jackal-walk");
+  assert.equal(drawCalls[0][1], 672);
+
+  enemy.spawning = true;
+  enemy.spawnAnimationTime = 0.1;
+  enemy.spawnAnimationDuration = ANCIENT_ENEMY_DEATH_DURATION;
+  drawCalls.length = 0;
+  drawAlphas.length = 0;
+  renderJackalEnemy(context, enemy, makeSprites("Jackal"));
+  assert.equal(drawCalls[0][0].name, "Jackal-explode");
+  assert.deepEqual(drawCalls[0].slice(1, 5), [672, 756, 672, 756]);
+  assert.equal(drawAlphas[0], 0.25);
+
+  enemy.spawning = false;
   enemy.enemyType = "Scarab";
   enemy.state = "chase";
   enemy.animationTime = 0.2;

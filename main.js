@@ -7,6 +7,7 @@ import {
   loadCharacterProfile,
 } from "./src/character-customization.js";
 import { startPlayer } from "./src/engine/Game.js";
+import { navigateWithFade } from "./ui/page-transition.js";
 import {
   INITIAL_GAME_SCENE,
   LOBBY_SCENE,
@@ -47,7 +48,7 @@ function createTitleMenu() {
         name: "Player",
         scene: TUTORIAL_SCENE,
       });
-      window.location.assign(`./?${query}`);
+      navigateWithFade(`./?${query}`);
     },
   });
 }

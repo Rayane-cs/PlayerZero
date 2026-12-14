@@ -157,12 +157,10 @@ function getUpAttackCollisionShape(
   const width = 60;
   const height = 300 * scale;
   const centerX = player.x + player.width / 2;
-  const facing = player.facing < 0 ? -1 : 1;
-  const centerY = player.y + player.height / 2;
 
   return {
-    x: facing > 0 ? centerX : centerX - width,
-    y: centerY - height / 2,
+    x: centerX - width / 2,
+    y: player.y - height,
     width,
     height,
   };

@@ -7,6 +7,7 @@ import {
   saveSettings,
 } from "../src/game-settings.js";
 import { SoundEffects } from "../src/engine/SoundEffects.js";
+import { navigateWithFade } from "./page-transition.js";
 
 const SAVE_KEY = "player-zero-save";
 const SETTINGS_CATEGORIES = ["audio", "video", "controller", "keyboard"];
@@ -979,7 +980,7 @@ export function createMainMenu({ onStartGame }) {
         menuError.hidden = false;
         break;
       case "video":
-        window.location.assign("./?cutscene");
+        navigateWithFade("./?cutscene");
         break;
       case "credits":
         menuError.textContent = "Credits are not available yet.";

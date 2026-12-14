@@ -15,6 +15,10 @@
   display: none;
 }
 
+#game-screen[data-scene="TutorialScene"] .health-stamina-hud__row--health {
+  display: none;
+}
+
 .health-stamina-hud__frame,
 .health-stamina-hud__row {
   position: absolute;
