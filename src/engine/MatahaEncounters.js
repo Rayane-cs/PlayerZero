@@ -108,6 +108,7 @@ export function updateMatahaEncounters(
   collisionRects = [],
   worldBounds,
 ) {
+  const players = Array.isArray(player) ? player : [player];
   for (const enemy of enemies) {
     if (!enemy.active) continue;
 
@@ -174,18 +175,33 @@ export function updateMatahaEncounters(
       continue;
     }
 
+    const target = players.reduce((nearest, candidate) => {
+      if (!candidate || candidate.health <= 0) return nearest;
+      if (!nearest) return candidate;
+      const enemyX = enemy.x + enemy.width / 2;
+      const enemyY = enemy.y + enemy.height / 2;
+      const candidateDistance =
+        (candidate.x + candidate.width / 2 - enemyX) ** 2 +
+        (candidate.y + candidate.height / 2 - enemyY) ** 2;
+      const nearestDistance =
+        (nearest.x + nearest.width / 2 - enemyX) ** 2 +
+        (nearest.y + nearest.height / 2 - enemyY) ** 2;
+      return candidateDistance < nearestDistance ? candidate : nearest;
+    }, null);
+    if (!target) continue;
+
     if (enemy.enemyType === "Scorpion") {
-      updateScorpionEnemy(enemy, player, deltaSeconds, worldBounds);
+      updateScorpionEnemy(enemy, target, deltaSeconds, worldBounds);
       continue;
     }
     if (enemy.enemyType === "Jackal") {
-      updateJackalEnemy(enemy, player, deltaSeconds, worldBounds);
+      updateJackalEnemy(enemy, target, deltaSeconds, worldBounds);
       continue;
     }
     if (enemy.enemyType === "Scarab") {
       updateScarabEnemy(
         enemy,
-        player,
+        target,
         deltaSeconds,
         worldBounds,
         collisionRects,
@@ -195,7 +211,7 @@ export function updateMatahaEncounters(
 
     enemy.stateTime += deltaSeconds;
     if (enemy.state === "telegraph" && enemy.stateTime >= 0.9) {
-      enemy.direction = player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+      enemy.direction = target.x + target.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
       enemy.state = "charge";
       enemy.stateTime = 0;
     } else if (enemy.state === "charge") {
@@ -225,15 +241,17 @@ export function resolveMatahaBreakableAttacks(
   let hits = 0;
   for (const layer of layers) {
     for (const tile of layer.tileObjects || []) {
+      tile.lastHitAttackIds ||= new Map();
       if (
         !tile.breakable ||
         tile.health <= 0 ||
-        tile.lastHitAttackId === player.attackId ||
+        tile.lastHitAttackIds.get(player) === player.attackId ||
         !hitboxesOverlap(attack, tile)
       ) {
         continue;
       }
 
+      tile.lastHitAttackIds.set(player, player.attackId);
       tile.lastHitAttackId = player.attackId;
       tile.health -= 1;
       tile.animationStartedAt = time;
@@ -258,63 +276,68 @@ function applyEnemyHitKnockback(enemy, player) {
 }
 
 export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
-  if (player.attackTime <= 0) return 0;
-  const attack = getPlayerSwordCollisionShape(player);
-  if (!attack) return 0;
+  const players = Array.isArray(player) ? player : [player];
   let hits = 0;
 
-  for (const enemy of enemies) {
-    if (
-      !enemy.active ||
-      enemy.dying ||
-      enemy.lastHitAttackId === player.attackId ||
-      (enemy.enemyType === "Guardian" && enemy.state !== "recover")
-    ) {
-      continue;
-    }
+  for (const player of players) {
+    if (!player || player.health <= 0 || player.attackTime <= 0) continue;
+    const attack = getPlayerSwordCollisionShape(player);
+    if (!attack) continue;
 
-    const enemyCollisionShape =
-      enemy.enemyType === "Scorpion"
-        ? getScorpionCollisionShape(enemy)
-        : enemy;
-    const collisionShape = hitboxesOverlap(attack, enemyCollisionShape)
-      ? enemyCollisionShape
-      : null;
-    if (!collisionShape) continue;
-
-    enemy.lastHitAttackId = player.attackId;
-    onHit?.(getCollisionShapeCenter(collisionShape), enemy);
-    enemy.health = Math.max(0, enemy.health - 1);
-    player.applyAttackRecoil?.();
-    enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
-    if (enemy.enemyType === "Scorpion") {
-      enemy.damageTime = 0.4;
-      enemy.damageAnimationTime = 0;
-    } else if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
-      enemy.damageTime = 0.4;
-      enemy.damageAnimationTime = 0;
-    }
-    if (enemy.health > 0) applyEnemyHitKnockback(enemy, player);
-    hits += 1;
-    if (player.animation === "downAttack") {
-      player.bounceFromDownAttackHit();
-    }
-    if (enemy.health === 0) {
-      enemy.dying = true;
-      enemy.fadeTime =
-        enemy.enemyType === "Scorpion"
-          ? SCORPION_DEATH_DURATION
-          : enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab"
-            ? ANCIENT_ENEMY_DEATH_DURATION
-            : ENEMY_FADE_DURATION;
+    for (const enemy of enemies) {
+      enemy.lastHitAttackIds ||= new Map();
       if (
-        enemy.enemyType === "Scorpion" ||
-        enemy.enemyType === "Jackal" ||
-        enemy.enemyType === "Scarab"
+        !enemy.active ||
+        enemy.dying ||
+        enemy.lastHitAttackIds.get(player) === player.attackId ||
+        (enemy.enemyType === "Guardian" && enemy.state !== "recover")
       ) {
-        enemy.deathAnimationTime = 0;
+        continue;
       }
-      onDefeat?.(enemy);
+
+      const enemyCollisionShape =
+        enemy.enemyType === "Scorpion"
+          ? getScorpionCollisionShape(enemy)
+          : enemy;
+      const collisionShape = hitboxesOverlap(attack, enemyCollisionShape)
+        ? enemyCollisionShape
+        : null;
+      if (!collisionShape) continue;
+
+      enemy.lastHitAttackIds.set(player, player.attackId);
+      onHit?.(getCollisionShapeCenter(collisionShape), enemy, player);
+      enemy.health = Math.max(0, enemy.health - 1);
+      player.applyAttackRecoil?.();
+      enemy.damageTime = 0.15 / ANIMATION_SPEED_MULTIPLIER;
+      if (enemy.enemyType === "Scorpion") {
+        enemy.damageTime = 0.4;
+        enemy.damageAnimationTime = 0;
+      } else if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
+        enemy.damageTime = 0.4;
+        enemy.damageAnimationTime = 0;
+      }
+      if (enemy.health > 0) applyEnemyHitKnockback(enemy, player);
+      hits += 1;
+      if (player.animation === "downAttack") {
+        player.bounceFromDownAttackHit();
+      }
+      if (enemy.health === 0) {
+        enemy.dying = true;
+        enemy.fadeTime =
+          enemy.enemyType === "Scorpion"
+            ? SCORPION_DEATH_DURATION
+            : enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab"
+              ? ANCIENT_ENEMY_DEATH_DURATION
+              : ENEMY_FADE_DURATION;
+        if (
+          enemy.enemyType === "Scorpion" ||
+          enemy.enemyType === "Jackal" ||
+          enemy.enemyType === "Scarab"
+        ) {
+          enemy.deathAnimationTime = 0;
+        }
+        onDefeat?.(enemy, player);
+      }
     }
   }
 
@@ -322,24 +345,31 @@ export function resolveMatahaAttacks(player, enemies, onDefeat, onHit) {
 }
 
 export function applyEncounterContactDamage(player, enemies, time) {
+  const multiPlayer = Array.isArray(player);
+  const players = multiPlayer ? player : [player];
+  const results = [];
   for (const enemy of enemies) {
     if (!enemy.active || enemy.dying) continue;
 
     if (enemy.enemyType === "Scorpion") {
       if (!enemy.attackHitPending) continue;
       enemy.attackHitPending = false;
-      if (
-        player.damageTime > 0 ||
-        player.invulnerabilityTime > 0 ||
-        time < enemy.nextDamageTime ||
-        !hitboxesOverlap(player, getScorpionAttackCollisionShape(enemy))
-      ) {
-        continue;
-      }
+      const target = players.find(
+        (candidate) =>
+          (candidate.health === undefined || candidate.health > 0) &&
+          (candidate.damageTime ?? 0) <= 0 &&
+          (candidate.invulnerabilityTime ?? 0) <= 0 &&
+          time >= enemy.nextDamageTime &&
+          hitboxesOverlap(candidate, getScorpionAttackCollisionShape(enemy)),
+      );
+      if (!target) continue;
       enemy.nextDamageTime = time + 900;
       const knockbackX =
-        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
-      return player.takeDamage(enemy.damage, knockbackX, -200);
+        target.x + target.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+      const damage = target.takeDamage(enemy.damage, knockbackX, -200);
+      if (damage > 0) results.push({ player: target, damage });
+      if (!multiPlayer && damage > 0) return damage;
+      continue;
     }
     if (enemy.enemyType === "Jackal" || enemy.enemyType === "Scarab") {
       const attackShape = enemy.enemyType === "Jackal"
@@ -347,31 +377,38 @@ export function applyEncounterContactDamage(player, enemies, time) {
         : getScarabAttackCollisionShape(enemy);
       if (!enemy.attackHitPending) continue;
       enemy.attackHitPending = false;
-      if (
-        player.damageTime > 0 ||
-        player.invulnerabilityTime > 0 ||
-        time < enemy.nextDamageTime ||
-        !hitboxesOverlap(player, attackShape)
-      ) {
-        continue;
-      }
+      const target = players.find(
+        (candidate) =>
+          (candidate.health === undefined || candidate.health > 0) &&
+          (candidate.damageTime ?? 0) <= 0 &&
+          (candidate.invulnerabilityTime ?? 0) <= 0 &&
+          time >= enemy.nextDamageTime &&
+          hitboxesOverlap(candidate, attackShape),
+      );
+      if (!target) continue;
       enemy.nextDamageTime = time + 900;
       const knockbackX =
-        player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
-      return player.takeDamage(enemy.damage, knockbackX, -200);
-    }
-
-    if (player.damageTime > 0 || player.invulnerabilityTime > 0) continue;
-    if (
-      (enemy.enemyType === "Guardian" && enemy.state !== "charge") ||
-      time < enemy.nextDamageTime ||
-      !player.overlaps(enemy)
-    ) {
+        target.x + target.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+      const damage = target.takeDamage(enemy.damage, knockbackX, -200);
+      if (damage > 0) results.push({ player: target, damage });
+      if (!multiPlayer && damage > 0) return damage;
       continue;
     }
+
+    if ((enemy.enemyType === "Guardian" && enemy.state !== "charge") || time < enemy.nextDamageTime) continue;
+    const target = players.find(
+      (candidate) =>
+        (candidate.health === undefined || candidate.health > 0) &&
+        (candidate.damageTime ?? 0) <= 0 &&
+        (candidate.invulnerabilityTime ?? 0) <= 0 &&
+        candidate.overlaps(enemy),
+    );
+    if (!target) continue;
     enemy.nextDamageTime = time + 900;
-    const knockbackX = player.x + player.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
-    return player.takeDamage(enemy.damage, knockbackX, -200);
+    const knockbackX = target.x + target.width / 2 < enemy.x + enemy.width / 2 ? -300 : 300;
+    const damage = target.takeDamage(enemy.damage, knockbackX, -200);
+    if (damage > 0) results.push({ player: target, damage });
+    if (!multiPlayer && damage > 0) return damage;
   }
-  return 0;
+  return multiPlayer ? results : results[0]?.damage || 0;
 }

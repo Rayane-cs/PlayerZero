@@ -34,6 +34,7 @@ export function createCharacterSelect({
   onReturnToTitle,
   initialCharacterId,
   showAnimationTab = true,
+  persistProfile = true,
 }) {
   const root = document.createElement("div");
   root.id = "character-select-screen";
@@ -136,7 +137,7 @@ export function createCharacterSelect({
       </aside>
     </main>
     <footer class="studio-footer">
-      <button class="studio-button studio-button-primary" type="button" data-action="continue">SAVE AND CONTINUE</button>
+      <button class="studio-button studio-button-primary" type="button" data-action="continue">${persistProfile ? "SAVE AND CONTINUE" : "CONTINUE"}</button>
     </footer>
   `;
   document.body.append(root);
@@ -353,11 +354,13 @@ export function createCharacterSelect({
         return;
       }
 
-      try {
-        saveCharacterProfile(localStorage, character.id, name, customization);
-      } catch {
-        showMessage("Character profile could not be saved. Check browser storage permissions.");
-        return;
+      if (persistProfile) {
+        try {
+          saveCharacterProfile(localStorage, character.id, name, customization);
+        } catch {
+          showMessage("Character profile could not be saved. Check browser storage permissions.");
+          return;
+        }
       }
 
       renderer.destroy();

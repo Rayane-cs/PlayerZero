@@ -93,6 +93,9 @@ test("tutorial voice playback replaces, stops, and cancels pending lines", () =>
     const soundEffects = new SoundEffects(() => {}, { loadAssets: false });
     soundEffects.audioBuffers.set("tutorialNiro01", { duration: 2 });
     soundEffects.audioBuffers.set("tutorialUnknown01", { duration: 2 });
+    soundEffects.audioBuffers.set("matahaIntroNiro01", { duration: 2 });
+    soundEffects.audioBuffers.set("matahaIntroUnknown01", { duration: 2 });
+    soundEffects.audioBuffers.set("matahaIntroNiro02", { duration: 2 });
 
     soundEffects.playTutorialVoice("tutorialNiro01");
     soundEffects.playTutorialVoice("tutorialUnknown01");
@@ -105,12 +108,21 @@ test("tutorial voice playback replaces, stops, and cancels pending lines", () =>
     soundEffects.stopTutorialVoice();
     assert.equal(sources[1].stopped, true);
 
+    soundEffects.playTutorialVoice("matahaIntroNiro01");
+    soundEffects.playTutorialVoice("matahaIntroUnknown01");
+    soundEffects.playTutorialVoice("matahaIntroNiro02");
+    assert.equal(sources[2].stopped, true);
+    assert.equal(sources[3].stopped, true);
+    assert.equal(sources[4].started, true);
+    soundEffects.stopTutorialVoice();
+    assert.equal(sources[4].stopped, true);
+
     context.state = "suspended";
-    soundEffects.playTutorialVoice("tutorialNiro01");
-    soundEffects.playTutorialVoice("tutorialUnknown01");
+    soundEffects.playTutorialVoice("matahaIntroNiro01");
+    soundEffects.playTutorialVoice("matahaIntroUnknown01");
     assert.deepEqual(
       soundEffects.pendingSounds.map(({ name }) => name),
-      ["tutorialUnknown01"],
+      ["matahaIntroUnknown01"],
     );
     soundEffects.stopTutorialVoice();
     assert.equal(soundEffects.pendingSounds.length, 0);

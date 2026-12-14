@@ -892,17 +892,18 @@ export function resolveRoom3BossPlayerAttack(boss, player) {
   const canTakeDamage =
     boss.state === ROOM3_BOSS_STATE.FIGHTING ||
     (boss.state === ROOM3_BOSS_STATE.ATTACKING && boss.attackPhase === "recovery");
+  boss.lastHitAttackIds ||= new Map();
   if (
     !attack ||
     !canTakeDamage ||
-    boss.lastHitAttackId === player.attackId ||
+    boss.lastHitAttackIds.get(player) === player.attackId ||
     !hitboxesOverlap(attack, getRoom3BossCollisionShape(boss))
   ) {
     return { hit: false, defeated: false };
   }
 
   const wasDamaged = boss.state === ROOM3_BOSS_STATE.DAMAGED;
-  boss.lastHitAttackId = player.attackId;
+  boss.lastHitAttackIds.set(player, player.attackId);
   player.applyAttackRecoil?.();
   if (player.animation === "downAttack") {
     player.bounceFromDownAttackHit();

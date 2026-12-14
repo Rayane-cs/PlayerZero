@@ -26,6 +26,7 @@ function createTitleMenu() {
         let characterStudio;
         characterStudio = createCharacterSelect({
           showAnimationTab: false,
+          persistProfile: playerNumber === 1,
           onStartGame: ({ characterId, name, customization }) => {
             characterStudio.remove();
             gameScreen.hidden = false;
@@ -39,6 +40,33 @@ function createTitleMenu() {
             menu.show();
           },
         });
+        return;
+      }
+
+      if (mode === "local") {
+        menu.hide();
+        let characterStudio;
+        function selectCoopCharacter(playerNumber, firstPlayer = null) {
+          characterStudio = createCharacterSelect({
+            showAnimationTab: false,
+            onStartGame: ({ characterId, name, customization }) => {
+              characterStudio.remove();
+              const player = { ...getCharacter(characterId), name, customization };
+              if (playerNumber === 1) {
+                selectCoopCharacter(2, player);
+                return;
+              }
+              gameScreen.hidden = false;
+              gameScreen.dataset.localMultiplayer = "true";
+              startPlayer(firstPlayer, "World1Scene", { secondPlayer: player });
+            },
+            onReturnToTitle: () => {
+              characterStudio.remove();
+              menu.show();
+            },
+          });
+        }
+        selectCoopCharacter(1);
         return;
       }
 

@@ -58,6 +58,21 @@ const AUDIO_ASSETS = Object.freeze({
     voice: true,
     volume: 0.82,
   }),
+  matahaIntroNiro01: Object.freeze({
+    url: "/assets/audio/elevenlabs/mataha-intro/niro-01.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
+  matahaIntroUnknown01: Object.freeze({
+    url: "/assets/audio/elevenlabs/mataha-intro/unknown-01.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
+  matahaIntroNiro02: Object.freeze({
+    url: "/assets/audio/elevenlabs/mataha-intro/niro-02.mp3",
+    voice: true,
+    volume: 0.82,
+  }),
   mennyMainLoop: Object.freeze({
     url: "/assets/audio/menny_sfx/main_loop.wav",
     loop: true,

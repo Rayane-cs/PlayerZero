@@ -920,6 +920,26 @@
   margin-bottom: 0;
 }
 
+#player-zero-menu .options-binding-heading,
+#player-zero-menu .options-binding-profile h3 {
+  margin: 22px 0 10px;
+  color: var(--gold-bright);
+  font-family: "Mideltank";
+  font-size: 15px;
+  letter-spacing: 0.13em;
+}
+
+#player-zero-menu .options-binding-profile {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 250, 250, 0.16);
+  background: rgba(15, 17, 22, 0.28);
+}
+
+#player-zero-menu .options-binding-profile h3 {
+  margin-top: 0;
+}
+
 #player-zero-menu .options-status {
   min-height: 20px;
   margin: 0;

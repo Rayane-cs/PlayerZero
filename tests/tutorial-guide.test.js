@@ -59,7 +59,7 @@ test("opening cutscene lines use the matching ElevenLabs recordings", () => {
   );
 });
 
-test("Mataha begins with a distinct text-only intro after the tutorial exit", () => {
+test("Mataha intro lines use the matching ElevenLabs recordings", () => {
   assert.deepEqual(
     MATAHA_INTRO_LINES.map(({ speaker, text, voice }) => [
       speaker,
@@ -67,9 +67,13 @@ test("Mataha begins with a distinct text-only intro after the tutorial exit", ()
       voice,
     ]),
     [
-      ["Niro", "Mataha... an ancient world buried beneath the sand.", undefined],
-      ["???", "Seven worlds. Seven secrets. Find the way home.", undefined],
-      ["Niro", "Then I'll uncover every secret.", undefined],
+      [
+        "Niro",
+        "Mataha... an ancient world buried beneath the sand.",
+        "matahaIntroNiro01",
+      ],
+      ["???", "Seven worlds. Seven secrets. Find the way home.", "matahaIntroUnknown01"],
+      ["Niro", "Then I'll uncover every secret.", "matahaIntroNiro02"],
     ],
   );
 });

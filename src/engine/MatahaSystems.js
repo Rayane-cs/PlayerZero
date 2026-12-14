@@ -105,18 +105,24 @@ export function createDynamicPlatforms(tiledMap) {
 
 export function updateDynamicPlatforms(platforms, collisionRects, player, deltaMilliseconds) {
   const deltaSeconds = deltaMilliseconds / 1000;
+  const players = Array.isArray(player) ? player : [player];
 
   for (const platform of platforms) {
-    const standing =
-      platform.active &&
-      (platform.kind === "property-moving"
-        ? platform.collisionShapes.some((shape) => isStandingOn(player, shape))
-        : isStandingOn(player, platform));
+    const standingPlayers = platform.active
+      ? players.filter((candidate) =>
+          platform.kind === "property-moving"
+            ? platform.collisionShapes.some((shape) => isStandingOn(candidate, shape))
+            : isStandingOn(candidate, platform),
+        )
+      : [];
+    const standing = standingPlayers.length > 0;
     if (platform.kind === "property-moving") {
       if (platform.moveInTouch && !platform.triggered) {
         if (
           !standing &&
-          !platform.collisionShapes.some((shape) => player.touches(shape))
+          !players.some((candidate) =>
+            platform.collisionShapes.some((shape) => candidate.touches(shape)),
+          )
         ) {
           continue;
         }
@@ -144,9 +150,9 @@ export function updateDynamicPlatforms(platforms, collisionRects, player, deltaM
       }
       platform.positionX = nextX;
       platform.positionY = nextY;
-      if (standing) {
-        player.x += moveX;
-        player.y += moveY;
+      for (const rider of standingPlayers) {
+        rider.x += moveX;
+        rider.y += moveY;
       }
       continue;
     }
@@ -183,9 +189,9 @@ export function updateDynamicPlatforms(platforms, collisionRects, player, deltaM
         const moveY = (dy / distance) * travel;
         platform.x += moveX;
         platform.y += moveY;
-        if (standing) {
-          player.x += moveX;
-          player.y += moveY;
+        for (const rider of standingPlayers) {
+          rider.x += moveX;
+          rider.y += moveY;
         }
         if (travel === distance) {
           platform.targetX = platform.targetX === platform.startX

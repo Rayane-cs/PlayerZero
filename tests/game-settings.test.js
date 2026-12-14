@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createPlayerKeyboardBindings,
+  DEFAULT_LOCAL_COOP_BINDINGS,
   DEFAULT_KEYBOARD_BINDINGS,
   readSettings,
   saveSettings,
@@ -48,4 +50,29 @@ test("saving another setting keeps customized keyboard bindings", () => {
 
   assert.equal(values.master, 42);
   assert.deepEqual(values.keyboardBindings.dash, ["v"]);
+});
+
+test("local co-op controls default to distinct, normalized keyboard profiles", () => {
+  const storage = new MemoryStorage();
+  storage.value = JSON.stringify({
+    localCoopBindings: {
+      playerOne: { moveLeft: "z", attack: "Escape" },
+      playerTwo: { moveLeft: "ArrowLeft", heal: "Tab" },
+    },
+  });
+
+  const { values } = readSettings(storage);
+
+  assert.equal(values.localCoopBindings.playerOne.moveLeft, "z");
+  assert.equal(values.localCoopBindings.playerOne.attack, DEFAULT_LOCAL_COOP_BINDINGS.playerOne.attack);
+  assert.equal(values.localCoopBindings.playerTwo.moveLeft, "arrowleft");
+  assert.equal(values.localCoopBindings.playerTwo.heal, DEFAULT_LOCAL_COOP_BINDINGS.playerTwo.heal);
+  assert.deepEqual(
+    createPlayerKeyboardBindings(values.localCoopBindings.playerOne).moveLeft,
+    ["z", "z"],
+  );
+  assert.deepEqual(
+    createPlayerKeyboardBindings(values.localCoopBindings.playerTwo).jump,
+    ["arrowup", "arrowup"],
+  );
 });

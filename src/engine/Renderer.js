@@ -514,7 +514,9 @@ export class Renderer {
     return Promise.all(urls.map((spriteUrl) => this.loadImage(spriteUrl, "player sprite")))
       .then((images) => {
         if (request !== this.playerSpriteRequest) return;
-        this.playerSprites = new Map(urls.map((spriteUrl, index) => [spriteUrl, images[index]]));
+        for (const [index, spriteUrl] of urls.entries()) {
+          this.playerSprites.set(spriteUrl, images[index]);
+        }
         this.playerSprite = this.playerSprites.get(url);
       });
   }
@@ -878,106 +880,155 @@ export class Renderer {
   ) {
     const context = this.context;
     const scale = this.canvas.height / this.logicalHeight;
-    const viewportWidth = this.logicalWidth / camera.zoom;
-    const viewportHeight = this.logicalHeight / camera.zoom;
-    const marginX = viewportWidth * TILE_CULL_MARGIN_RATIO;
-    const marginY = viewportHeight * TILE_CULL_MARGIN_RATIO;
-    const viewport = {
-      left: camera.x - marginX,
-      top: camera.y - marginY,
-      right: camera.x + viewportWidth + marginX,
-      bottom: camera.y + viewportHeight + marginY,
-    };
+    const players = worldState.players || [player];
+    const views = worldState.cameraViews || [{
+      camera,
+      viewport: {
+        x: 0,
+        y: 0,
+        width: this.logicalWidth,
+        height: this.logicalHeight,
+      },
+    }];
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.fillStyle = "#131209";
     context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
-    this.renderSkyBackground();
-    const survivalBackgroundLayer = tiledMap.layers.find(
-      (layer) =>
-        layer.type === "imagelayer" &&
-        layer.visible !== false &&
-        layer.name.toLowerCase() === "survivalbackground",
-    );
-    if (survivalBackgroundLayer) {
-      this.renderFixedBackground(
-        tiledMap.images.get(survivalBackgroundLayer.imageUrl),
+    for (const view of views) {
+      const { camera: viewCamera, viewport: screenViewport } = view;
+      const viewportWidth = screenViewport.width / viewCamera.zoom;
+      const viewportHeight = screenViewport.height / viewCamera.zoom;
+      const marginX = viewportWidth * TILE_CULL_MARGIN_RATIO;
+      const marginY = viewportHeight * TILE_CULL_MARGIN_RATIO;
+      const worldViewport = {
+        left: viewCamera.x - marginX,
+        top: viewCamera.y - marginY,
+        right: viewCamera.x + viewportWidth + marginX,
+        bottom: viewCamera.y + viewportHeight + marginY,
+      };
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.save();
+      context.beginPath();
+      context.rect(
+        screenViewport.x,
+        screenViewport.y,
+        screenViewport.width,
+        screenViewport.height,
       );
-    }
-    if (
-      !survivalBackgroundLayer &&
-      (tiledMap.roomId === 1 || tiledMap.roomId === 2) &&
-      tiledMap.worldId === "world-01-mataha"
-    ) {
-      this.renderFixedBackground(this.room1BackgroundImage);
-    }
+      context.clip();
+      context.fillStyle = "#131209";
+      context.fillRect(
+        screenViewport.x,
+        screenViewport.y,
+        screenViewport.width,
+        screenViewport.height,
+      );
+      this.renderSkyBackground(screenViewport);
+      const survivalBackgroundLayer = tiledMap.layers.find(
+        (layer) =>
+          layer.type === "imagelayer" &&
+          layer.visible !== false &&
+          layer.name.toLowerCase() === "survivalbackground",
+      );
+      if (survivalBackgroundLayer) {
+        this.renderFixedBackground(
+          tiledMap.images.get(survivalBackgroundLayer.imageUrl),
+          screenViewport,
+        );
+      }
+      if (
+        !survivalBackgroundLayer &&
+        (tiledMap.roomId === 1 || tiledMap.roomId === 2) &&
+        tiledMap.worldId === "world-01-mataha"
+      ) {
+        this.renderFixedBackground(this.room1BackgroundImage, screenViewport);
+      }
 
-    context.save();
-    context.scale(camera.zoom, camera.zoom);
-    context.translate(-camera.x, -camera.y);
-    context.beginPath();
-    context.rect(
-      worldBounds.left,
-      worldBounds.top,
-      worldBounds.right - worldBounds.left,
-      worldBounds.bottom - worldBounds.top,
-    );
-    context.clip();
-    this.renderMatahaBackdrops(tiledMap);
-    this.renderMap(
-      tiledMap,
-      time,
-      discoveredQuestTargets,
-      worldState,
-      false,
-      viewport,
-    );
-    this.renderJumpLaunchVfx(time);
-    if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
-    for (const ladder of climbables) this.renderLadder(ladder);
-    if (tiledMap.worldId) this.renderMatahaEncounters(worldState.enemies || [], worldState);
-    this.renderPlayer(player, time);
-    this.renderBloodSplatVfx(time);
-    if (this.showMovementDebug) this.renderPlayerMovementDebug(player);
-    this.renderAttackVfx(time, player);
-    this.renderHitSparkVfx(time);
-    this.renderMap(
-      tiledMap,
-      time,
-      discoveredQuestTargets,
-      worldState,
-      true,
-      viewport,
-    );
-    if (worldState.doorPrompt) this.renderDoorPrompt(worldState.doorPrompt);
-    if (this.showCollisionBoxes) {
-      this.renderCollisionBoxes(
-        player,
-        tiledMap,
-        climbables,
-        discoveredQuestTargets,
-        worldState.collisionRects,
-        worldState.enemies,
+      context.save();
+      context.translate(screenViewport.x, screenViewport.y);
+      context.scale(viewCamera.zoom, viewCamera.zoom);
+      context.translate(-viewCamera.x, -viewCamera.y);
+      context.beginPath();
+      context.rect(
+        worldBounds.left,
+        worldBounds.top,
+        worldBounds.right - worldBounds.left,
+        worldBounds.bottom - worldBounds.top,
       );
+      context.clip();
+      this.renderMatahaBackdrops(tiledMap);
+      this.renderMap(
+        tiledMap,
+        time,
+        discoveredQuestTargets,
+        worldState,
+        false,
+        worldViewport,
+      );
+      for (const currentPlayer of players) {
+        this.renderJumpLaunchVfx(time, currentPlayer);
+      }
+      if (tiledMap.worldId) this.renderMatahaWorld(tiledMap, worldState);
+      for (const ladder of climbables) this.renderLadder(ladder);
+      if (tiledMap.worldId) this.renderMatahaEncounters(worldState.enemies || [], worldState);
+      for (const currentPlayer of players) this.renderPlayer(currentPlayer, time);
+      this.renderBloodSplatVfx(time);
+      if (this.showMovementDebug) {
+        for (const currentPlayer of players) this.renderPlayerMovementDebug(currentPlayer);
+      }
+      for (const currentPlayer of players) this.renderAttackVfx(time, currentPlayer);
+      this.renderHitSparkVfx(time);
+      this.renderMap(
+        tiledMap,
+        time,
+        discoveredQuestTargets,
+        worldState,
+        true,
+        worldViewport,
+      );
+      if (worldState.doorPrompt) this.renderDoorPrompt(worldState.doorPrompt);
+      if (this.showCollisionBoxes) {
+        for (const currentPlayer of players) {
+          this.renderCollisionBoxes(
+            currentPlayer,
+            tiledMap,
+            climbables,
+            discoveredQuestTargets,
+            worldState.collisionRects,
+            worldState.enemies,
+          );
+        }
+      }
+      context.restore();
+      context.restore();
     }
-    context.restore();
+    if (worldState.splitScreen) {
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.fillStyle = "rgba(255, 250, 240, 0.72)";
+      context.fillRect(this.logicalWidth / 2 - 1, 0, 2, this.logicalHeight);
+    }
     if (tiledMap.worldId) {
       this.renderBossStatus(worldState.enemies || [], worldState.bossEncounter);
     }
   }
 
-  renderFixedBackground(image) {
+  renderFixedBackground(image, viewport = {
+    x: 0,
+    y: 0,
+    width: this.logicalWidth,
+    height: this.logicalHeight,
+  }) {
     if (!image) return;
 
     const scale = Math.max(
-      this.logicalWidth / image.width,
-      this.logicalHeight / image.height,
+      viewport.width / image.width,
+      viewport.height / image.height,
     );
     const width = image.width * scale;
     const height = image.height * scale;
     this.context.drawImage(
       image,
-      (this.logicalWidth - width) / 2,
-      (this.logicalHeight - height) / 2,
+      viewport.x + (viewport.width - width) / 2,
+      viewport.y + (viewport.height - height) / 2,
       width,
       height,
     );
@@ -1481,19 +1532,24 @@ export class Renderer {
     context.textAlign = "left";
   }
 
-  renderSkyBackground() {
+  renderSkyBackground(viewport = {
+    x: 0,
+    y: 0,
+    width: this.logicalWidth,
+    height: this.logicalHeight,
+  }) {
     if (!this.skyBackground) return;
 
     const scale = Math.max(
-      this.logicalWidth / this.skyBackground.width,
-      this.logicalHeight / this.skyBackground.height,
+      viewport.width / this.skyBackground.width,
+      viewport.height / this.skyBackground.height,
     );
     const width = this.skyBackground.width * scale;
     const height = this.skyBackground.height * scale;
     this.context.drawImage(
       this.skyBackground,
-      (this.logicalWidth - width) / 2,
-      (this.logicalHeight - height) / 2,
+      viewport.x + (viewport.width - width) / 2,
+      viewport.y + (viewport.height - height) / 2,
       width,
       height,
     );
@@ -2088,11 +2144,14 @@ export class Renderer {
     this.jumpLaunchVfx = {
       x: (player.renderX ?? player.x) + player.width / 2,
       y: (player.renderY ?? player.y) + player.height,
+      playerId: player.playerId,
       scale:
         (player.height * PLAYER_RENDER_SCALE) /
         JUMP_LAUNCH_VFX_SHEET.frameHeight,
       startTime: time,
     };
+    this.jumpLaunchVfxByPlayer ||= new Map();
+    this.jumpLaunchVfxByPlayer.set(player, this.jumpLaunchVfx);
   }
 
   triggerAttackVfx(player, time) {
@@ -2129,6 +2188,7 @@ export class Renderer {
       sheet.frameSize;
     this.attackVfx.push({
       type,
+      playerId: player.playerId,
       facing,
       forwardOffset: player.width * 0.65,
       scale,
@@ -2159,6 +2219,7 @@ export class Renderer {
     );
 
     for (const effect of this.attackVfx) {
+      if (effect.playerId !== player.playerId) continue;
       const isDownAttack = effect.type === "downAttack";
       const isUpAttack = effect.type === "upAttack";
       const isDirectionalAttack = isDownAttack || isUpAttack;
@@ -2218,15 +2279,19 @@ export class Renderer {
     }
   }
 
-  renderJumpLaunchVfx(time) {
-    if (!this.jumpLaunchVfx) return;
+  renderJumpLaunchVfx(time, player = null) {
+    const effect = player
+      ? this.jumpLaunchVfxByPlayer?.get(player)
+      : this.jumpLaunchVfx;
+    if (!effect) return;
 
-    const elapsed = time - this.jumpLaunchVfx.startTime;
+    const elapsed = time - effect.startTime;
     const duration =
       JUMP_LAUNCH_VFX_SHEET.frameCount *
       JUMP_LAUNCH_VFX_SHEET.frameDuration;
     if (elapsed < 0 || elapsed >= duration) {
-      this.jumpLaunchVfx = null;
+      if (this.jumpLaunchVfx === effect) this.jumpLaunchVfx = null;
+      if (player) this.jumpLaunchVfxByPlayer?.delete(player);
       return;
     }
 
@@ -2239,7 +2304,7 @@ export class Renderer {
     const sourceY =
       Math.floor(frameIndex / JUMP_LAUNCH_VFX_SHEET.columns) *
       JUMP_LAUNCH_VFX_SHEET.frameHeight;
-    const { x, y, scale } = this.jumpLaunchVfx;
+    const { x, y, scale } = effect;
     const context = this.context;
 
     context.save();

@@ -1218,6 +1218,33 @@ test("jump launch effect plays once from the player's takeoff position", () => {
   assert.deepEqual(translations, [[120, 280], [120, 280]]);
 });
 
+test("co-op jump launch effects remain attached to their own players", () => {
+  const translations = [];
+  const image = {};
+  const renderer = {
+    context: {
+      globalAlpha: 1,
+      save() {},
+      restore() {},
+      translate: (...args) => translations.push(args),
+      drawImage() {},
+    },
+    jumpLaunchVfxImage: image,
+    jumpLaunchVfx: null,
+  };
+  const players = [
+    { playerId: 1, height: 80, width: 40, x: 100, y: 200 },
+    { playerId: 2, height: 80, width: 40, x: 300, y: 200 },
+  ];
+
+  for (const player of players) {
+    Renderer.prototype.triggerJumpLaunchVfx.call(renderer, player, 1000);
+    Renderer.prototype.renderJumpLaunchVfx.call(renderer, 1000, player);
+  }
+
+  assert.deepEqual(translations, [[120, 280], [320, 280]]);
+});
+
 test("attack slash animates from the player and mirrors for left-facing attacks", () => {
   const drawCalls = [];
   const translations = [];

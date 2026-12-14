@@ -278,7 +278,7 @@ export class CameraController {
 
     if (player.climbing) {
       targetY = playerY - anchorCenter;
-    } else if (screenY < deadZoneMinimum) {
+    } else if (screenY < deadZoneMinimum && !(player.velocityY < 0)) {
       targetY = playerY - deadZoneMinimum;
     } else if (screenY > deadZoneMaximum) {
       targetY = playerY - deadZoneMaximum;

@@ -18,7 +18,10 @@ import {
 import { createDefaultCustomization } from "../character-customization.js";
 import { Player } from "../Player.js";
 import { CHARACTERS } from "../characters.js";
-import { readSettings } from "../game-settings.js";
+import {
+  createPlayerKeyboardBindings,
+  readSettings,
+} from "../game-settings.js";
 import {
   loadDiscoveredQuestTargets,
   MATAHA_ROOM3_BOSS_ID,
@@ -128,6 +131,7 @@ export class Game {
     fadeElement,
     survivalHudElement,
     character = CHARACTERS[0],
+    secondPlayer = null,
     initialScene = INITIAL_GAME_SCENE,
   }) {
     this.renderer = new Renderer(canvas);
@@ -164,16 +168,33 @@ export class Game {
     this.currentRoomId = null;
     this.currentWorldId = undefined;
     this.player = new Player(0, 0);
-    this.player.setControlBindings(this.settings.keyboardBindings);
-    this.player.onAction = (action) =>
-      this.bossEncounter?.movePredictor?.recordAction(action);
-    this.player.name = character.name || "Player";
-    this.player.characterId = character.id;
-    this.player.characterLabel = character.label || "Adventurer";
-    this.player.spriteUrl = character.spriteUrl;
-    this.player.customization = character.customization || createDefaultCustomization();
+    this.player.setControlBindings(
+      secondPlayer
+        ? createPlayerKeyboardBindings(this.settings.localCoopBindings.playerOne)
+        : this.settings.keyboardBindings,
+    );
+    this.player.playerId = 1;
+    this.configurePlayerCharacter(this.player, character);
+    this.players = [this.player];
+    this.localMultiplayer = Boolean(secondPlayer);
+    if (secondPlayer) {
+      this.secondPlayer = new Player(0, 0);
+      this.secondPlayer.playerId = 2;
+      this.secondPlayer.setControlBindings(
+        createPlayerKeyboardBindings(this.settings.localCoopBindings.playerTwo),
+      );
+      this.configurePlayerCharacter(this.secondPlayer, secondPlayer);
+      this.players.push(this.secondPlayer);
+    }
     this.customizationError = character.customizationError || "";
     this.cameraController = new CameraController(CAMERA_SETTINGS);
+    this.secondCameraController = this.localMultiplayer
+      ? new CameraController(CAMERA_SETTINGS)
+      : null;
+    this.localCameraMode = "shared";
+    this.cameraControllers = this.secondCameraController
+      ? [this.cameraController, this.secondCameraController]
+      : [this.cameraController];
     this.camera = this.cameraController.position;
     this.worldBounds = null;
     this.ladder = null;
@@ -214,7 +235,16 @@ export class Game {
       maxHealth: this.player.maxHealth,
       maxStamina: this.player.maxStamina,
       worldId: SCENES[initialScene] ? SCENES[initialScene].worldId : undefined,
+      playerNumber: 1,
     });
+    if (this.secondPlayer) {
+      this.secondHealthStaminaHUD = new HealthStaminaHUD(this.gameScreen, {
+        maxHealth: this.secondPlayer.maxHealth,
+        maxStamina: this.secondPlayer.maxStamina,
+        worldId: SCENES[initialScene] ? SCENES[initialScene].worldId : undefined,
+        playerNumber: 2,
+      });
+    }
     this.doorPrompt = null;
     this.isLobby = false;
     this.currentWorldTheme = null;
@@ -312,11 +342,29 @@ export class Game {
     });
   }
 
+  configurePlayerCharacter(player, character) {
+    player.onAction = (action) =>
+      this.bossEncounter?.movePredictor?.recordAction(action);
+    player.name = character.name || "Player";
+    player.characterId = character.id;
+    player.characterLabel = character.label || "Adventurer";
+    player.spriteUrl = character.spriteUrl;
+    player.customization = character.customization || createDefaultCustomization();
+  }
+
   async start() {
     try {
       const roomId = new URLSearchParams(window.location.search).get("room");
       await Promise.all([
-        this.renderer.loadPlayerSprite(this.player.spriteUrl, this.player.characterId, true),
+        (async () => {
+          for (const player of this.players) {
+            await this.renderer.loadPlayerSprite(
+              player.spriteUrl,
+              player.characterId,
+              true,
+            );
+          }
+        })(),
         this.renderer.loadHealingVfx(),
         this.renderer.loadAirDashVfx(),
         this.renderer.loadFootstepVfx(),
@@ -460,7 +508,7 @@ export class Game {
     if (this.paused || this.gameOver || this.transitionDirection !== 0) return;
     this.paused = true;
     this.clearPlayerInput();
-    this.cameraController.clearShake();
+    for (const controller of this.cameraControllers) controller.clearShake();
     this.interactionPromptElement.hidden = true;
     const allowLobby =
       !this.isLobby &&
@@ -495,7 +543,7 @@ export class Game {
     }
     this.paused = true;
     this.clearPlayerInput();
-    this.cameraController.clearShake();
+    for (const controller of this.cameraControllers) controller.clearShake();
     this.interactionPromptElement.hidden = true;
     this.tutorialGuide.hide();
     void this.tutorialCutscene.start(
@@ -546,10 +594,12 @@ export class Game {
   }
 
   clearPlayerInput() {
-    this.player.keys.clear();
-    this.player.clearJumpState();
-    this.player.dashQueued = false;
-    this.player.attackQueued = false;
+    for (const player of this.players) {
+      player.keys.clear();
+      player.clearJumpState();
+      player.dashQueued = false;
+      player.attackQueued = false;
+    }
     this.pressedKeys.clear();
   }
 
@@ -710,6 +760,14 @@ export class Game {
       this.worldTaskCompleted = true;
       this.worldTaskProgress = { scorpion: 3, scarab: 2, jackal: 1 };
     }
+    if (
+      this.localMultiplayer &&
+      sceneName === "World1Scene" &&
+      tiledMap.roomId === 1 &&
+      this.worldTaskCompleted
+    ) {
+      this.worldTaskTransitionStarted = true;
+    }
     this.bossEncounter = null;
     this.isLobby = sceneName === LOBBY_SCENE;
     this.currentWorldTheme = getWorldTheme(scene.themeId);
@@ -717,8 +775,10 @@ export class Game {
     if (sceneName === TUTORIAL_SCENE) this.tutorialGuide.show();
     else this.tutorialGuide.hide();
     this.gameScreen.dataset.scene = sceneName;
+    this.gameScreen.dataset.localMultiplayer = String(this.localMultiplayer);
     this.currentWorldId = scene.worldId;
     this.healthStaminaHUD.setWorld(scene.worldId);
+    this.secondHealthStaminaHUD?.setWorld(scene.worldId);
     this.soundEffects.setBackgroundMusic(
       scene.worldId === "world-01-mataha" ? "world1" : null,
     );
@@ -729,20 +789,26 @@ export class Game {
     if (this.currentRoomId === null) url.searchParams.delete("room");
     else url.searchParams.set("room", String(this.currentRoomId));
     window.history.replaceState(null, "", url);
-    this.player.x = playerSpawn.x;
-    this.player.y = playerSpawn.y;
-    this.player.velocityX = 0;
-    this.player.velocityY = 0;
-    this.player.grounded = false;
+    this.players.forEach((player, index) => {
+      player.x = playerSpawn.x + (index === 0 ? 0 : 72);
+      player.y = playerSpawn.y;
+      player.velocityX = 0;
+      player.velocityY = 0;
+      player.grounded = false;
+      player.climbing = false;
+      player.climbDirection = 0;
+      player.dashTime = 0;
+      player.dashVelocity = 0;
+      player.attackTime = 0;
+      player.attackQueued = false;
+      player.keys.clear();
+      player.clearJumpState();
+      player.lastSafePosition = { x: player.x, y: player.y };
+      player.checkpoint = { x: player.x, y: player.y };
+      player.respawnAtCheckpointAfterDamage = false;
+      player.respawnToSafePlaceAfterDamage = false;
+    });
     this.suppressLandingSound = true;
-    this.player.climbing = false;
-    this.player.climbDirection = 0;
-    this.player.dashTime = 0;
-    this.player.dashVelocity = 0;
-    this.player.attackTime = 0;
-    this.player.attackQueued = false;
-    this.player.keys.clear();
-    this.player.clearJumpState();
     this.solvedPuzzles = new Set(
       this.discoveredQuestTargets.has("mataha-golden-key")
         ? ["sanctuary-sequence"]
@@ -851,14 +917,23 @@ export class Game {
     this.activatedCheckpointId = null;
     this.climbableRects = tiledMap.climbables;
     this.ladder = this.climbableRects[0] || null;
+    this.localCameraMode = "shared";
+    const sharedFocus = this.getSharedCameraFocus();
     this.cameraController.repositionTo(
-      this.player,
+      sharedFocus,
       {
         width: this.renderer.logicalWidth,
         height: this.renderer.logicalHeight,
       },
       this.worldBounds,
     );
+    if (this.secondCameraController) {
+      this.secondCameraController.repositionTo(
+        this.secondPlayer,
+        { width: this.renderer.logicalWidth / 2, height: this.renderer.logicalHeight },
+        this.worldBounds,
+      );
+    }
     this.tutorialCutscene.setAmbientSpotlight(
       sceneName === "World1Scene" && tiledMap.roomId === 1,
     );
@@ -874,55 +949,55 @@ export class Game {
       !this.paused &&
       !this.isLobby &&
       this.transitionDirection === 0;
-    const hitStopped = gameplayActive && this.player.hitStopTime > 0;
+    const hitStopped = gameplayActive && this.players.some((player) => player.hitStopTime > 0);
     if (gameplayActive && !hitStopped && this.isSurvivalMode) {
       this.updateSurvivalRun(deltaTime);
     } else if (gameplayActive && !hitStopped) {
       this.updateRoom1SpawnRun(deltaTime);
     }
     if (hitStopped) {
-      this.player.hitStopTime = Math.max(
-        0,
-        this.player.hitStopTime - deltaTime,
-      );
+      for (const player of this.players) {
+        player.hitStopTime = Math.max(0, player.hitStopTime - deltaTime);
+      }
     }
     if (this.environmentTime === null) this.environmentTime = time;
     else if (gameplayActive && !hitStopped) {
       this.environmentTime += deltaTime * 1000;
     }
     if (gameplayActive && !hitStopped) {
-      if (this.player.damageTime > 0) {
-        this.player.damageTime = Math.max(0, this.player.damageTime - deltaTime);
-        this.player.updateDamageMotion(
-          deltaTime,
-          this.collisionRects,
-          this.renderer.logicalWidth,
-          this.worldBounds,
-        );
-        if (this.player.damageTime <= 1e-6) {
-          this.player.damageTime = 0;
-          if (this.player.health === 0) this.showGameOver();
-          else if (this.respawnAtCheckpointAfterDamage) {
-            this.respawnPlayer();
-          } else if (this.respawnToSafePlaceAfterDamage) {
-            this.respawnPlayer(this.lastSafePosition);
+      this.updateTutorialEscortMovement();
+      updateDynamicPlatforms(
+        this.dynamicPlatforms,
+        this.collisionRects,
+        this.players,
+        deltaTime * 1000,
+      );
+      for (const player of this.players) {
+        if (player.damageTime > 0) {
+          player.damageTime = Math.max(0, player.damageTime - deltaTime);
+          player.updateDamageMotion(
+            deltaTime,
+            this.collisionRects,
+            this.renderer.logicalWidth,
+            this.worldBounds,
+          );
+          if (player.damageTime <= 1e-6) {
+            player.damageTime = 0;
+            if (player.health === 0 && this.players.every((entry) => entry.health === 0)) {
+              this.showGameOver();
+            } else if (player.respawnAtCheckpointAfterDamage) {
+              this.respawnPlayer(null, player);
+            } else if (player.respawnToSafePlaceAfterDamage) {
+              this.respawnPlayer(player.lastSafePosition, player);
+            }
           }
+          continue;
         }
-        if (this.bossEncounter && !this.gameOver) {
-          this.updateEncounters(deltaTime, this.environmentTime);
-        }
-      } else {
-        this.updateTutorialEscortMovement();
-        updateDynamicPlatforms(
-          this.dynamicPlatforms,
-          this.collisionRects,
-          this.player,
-          deltaTime * 1000,
-        );
-        const previousDashCooldown = this.player.dashCooldown;
-        const previousAttackCooldown = this.player.attackCooldown;
-        const previousAttackId = this.player.attackId;
-        const movementEvents = this.player.update(
+        if (player.health <= 0) continue;
+        const previousDashCooldown = player.dashCooldown;
+        const previousAttackCooldown = player.attackCooldown;
+        const previousAttackId = player.attackId;
+        const movementEvents = player.update(
           deltaTime,
           this.collisionRects,
           this.renderer.logicalWidth,
@@ -930,24 +1005,24 @@ export class Game {
           this.worldBounds,
         );
         if (movementEvents.healthChanged || movementEvents.staminaChanged) {
-          this.updateHealthDisplay();
+          this.updateHealthDisplay(false, player);
         }
         if (movementEvents.jumped) {
-          this.renderer.triggerJumpLaunchVfx(this.player, this.environmentTime);
+          this.renderer.triggerJumpLaunchVfx(player, this.environmentTime);
           this.soundEffects.play("characterJump");
-          this.cameraController.addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
+          this.getCameraController(player).addShake(CAMERA_SETTINGS.jumpShakeTrauma, {
             x: 0.35,
             y: 1,
           });
         }
         if (
-          this.player.attackId !== previousAttackId &&
-          ["attack", "downAttack", "upAttack"].includes(this.player.animation)
+          player.attackId !== previousAttackId &&
+          ["attack", "downAttack", "upAttack"].includes(player.animation)
         ) {
-          this.renderer.triggerAttackVfx(this.player, this.environmentTime);
+          this.renderer.triggerAttackVfx(player, this.environmentTime);
         }
         resolveDownAttackPogo(
-          this.player,
+          player,
           this.tiledMap.hazards,
           this.collisionRects,
         );
@@ -962,49 +1037,39 @@ export class Game {
             (CAMERA_SETTINGS.landShakeMaxTrauma -
               CAMERA_SETTINGS.landShakeMinTrauma) *
               impactRatio;
-          this.cameraController.addShake(landTrauma, { x: 0.4, y: 1 });
+          this.getCameraController(player).addShake(landTrauma, { x: 0.4, y: 1 });
         }
-        if (this.player.dashCooldown > previousDashCooldown) this.soundEffects.play("characterDash");
-        if (this.player.attackCooldown > previousAttackCooldown) this.soundEffects.play("characterAttack");
-        if (this.player.y > this.worldBounds.bottom + this.player.height) {
-          if (this.player.takeDamage(1) > 0) {
-            this.respawnAtCheckpointAfterDamage = true;
-            this.onPlayerDamaged();
+        if (player.dashCooldown > previousDashCooldown) this.soundEffects.play("characterDash");
+        if (player.attackCooldown > previousAttackCooldown) this.soundEffects.play("characterAttack");
+        if (player.y > this.worldBounds.bottom + player.height) {
+          if (player.takeDamage(1) > 0) {
+            player.respawnAtCheckpointAfterDamage = true;
+            this.onPlayerDamaged(player);
           }
         } else if (
           applyDamageHazards(
-            this.player,
+            player,
             this.tiledMap.hazards,
             this.environmentTime,
           ) > 0
         ) {
-          // Damage hazards return the player to the last safe grounded spot.
-          this.respawnToSafePlaceAfterDamage = true;
-          this.onPlayerDamaged();
+          player.respawnToSafePlaceAfterDamage = true;
+          this.onPlayerDamaged(player);
         } else {
-          this.updateSafePosition();
+          this.updateSafePosition(player);
         }
-        this.updateCheckpoints();
-        this.updateEncounters(deltaTime, this.environmentTime);
-        this.updateQuestTargetDiscoveries(this.environmentTime);
-        this.updateSecretRoomTask();
-        this.suppressLandingSound = false;
+        this.updateCheckpoints(player);
       }
+      this.updateEncounters(deltaTime, this.environmentTime);
+      this.updateQuestTargetDiscoveries(this.environmentTime);
+      this.updateSecretRoomTask();
+      this.suppressLandingSound = false;
     }
     this.updateMovementSound(
       gameplayActive && !hitStopped && !this.gameOver,
     );
     if (!hitStopped) this.updateInteractions();
-    this.cameraController.update(
-      this.player,
-      {
-        width: this.renderer.logicalWidth,
-        height: this.renderer.logicalHeight,
-      },
-      this.worldBounds,
-      deltaTime,
-      { updateShake: gameplayActive },
-    );
+    const cameraViews = this.updateCameraViews(deltaTime, gameplayActive);
     this.tutorialCutscene.update(
       deltaTime,
       this.player,
@@ -1024,6 +1089,9 @@ export class Game {
         collisionRects: this.collisionRects,
         dynamicPlatforms: this.dynamicPlatforms,
         enemies: this.enemies,
+        players: this.players,
+        cameraViews,
+        splitScreen: this.localCameraMode === "split",
         theme: this.currentWorldTheme,
         solvedPuzzles: this.solvedPuzzles,
         activatedCheckpointId: this.activatedCheckpointId,
@@ -1037,76 +1105,223 @@ export class Game {
   }
 
   updateMovementSound(gameplayActive) {
-    const player = this.player;
-    const moving =
-      gameplayActive &&
-      player.damageTime <= 0 &&
-      player.grounded &&
-      Math.abs(player.velocityX) > 20 &&
-      (player.animation === "walk" || player.animation === "run");
-    const sound = moving
-      ? player.animation === "run"
+    const movingPlayer = this.players.find(
+      (player) =>
+        player.health > 0 &&
+        gameplayActive &&
+        player.damageTime <= 0 &&
+        player.grounded &&
+        Math.abs(player.velocityX) > 20 &&
+        (player.animation === "walk" || player.animation === "run"),
+    );
+    const sound = movingPlayer
+      ? movingPlayer.animation === "run"
         ? "characterRun"
         : "characterWalk"
       : null;
     this.soundEffects.setMovementSound(sound);
   }
 
-  playDamageSound() {
+  getCameraController(player) {
+    return player === this.secondPlayer
+      ? this.secondCameraController || this.cameraController
+      : this.cameraController;
+  }
+
+  getSharedCameraFocus() {
+    if (!this.secondPlayer) return this.player;
+    const left = Math.min(this.player.x, this.secondPlayer.x);
+    const top = Math.min(this.player.y, this.secondPlayer.y);
+    const right = Math.max(
+      this.player.x + this.player.width,
+      this.secondPlayer.x + this.secondPlayer.width,
+    );
+    const bottom = Math.max(
+      this.player.y + this.player.height,
+      this.secondPlayer.y + this.secondPlayer.height,
+    );
+    return {
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+      velocityY: (this.player.velocityY + this.secondPlayer.velocityY) / 2,
+      facing: this.player.facing,
+      climbing: this.player.climbing || this.secondPlayer.climbing,
+      keys: new Set([...this.player.keys, ...this.secondPlayer.keys]),
+      climbUpKeys: new Set([
+        ...this.player.climbUpKeys,
+        ...this.secondPlayer.climbUpKeys,
+      ]),
+      climbDownKeys: new Set([
+        ...this.player.climbDownKeys,
+        ...this.secondPlayer.climbDownKeys,
+      ]),
+    };
+  }
+
+  updateCameraViews(deltaTime, gameplayActive) {
+    const fullViewport = {
+      x: 0,
+      y: 0,
+      width: this.renderer.logicalWidth,
+      height: this.renderer.logicalHeight,
+    };
+    if (!this.secondPlayer) {
+      this.camera = this.cameraController.update(
+        this.player,
+        fullViewport,
+        this.worldBounds,
+        deltaTime,
+        { updateShake: gameplayActive },
+      );
+      return [{ camera: this.camera, viewport: fullViewport }];
+    }
+
+    const distanceX = Math.abs(this.player.x - this.secondPlayer.x);
+    const distanceY = Math.abs(this.player.y - this.secondPlayer.y);
+    const nextMode =
+      this.localCameraMode === "shared"
+        ? distanceX > 650 || distanceY > 420
+          ? "split"
+          : "shared"
+        : distanceX < 470 && distanceY < 280
+          ? "shared"
+          : "split";
+    if (nextMode !== this.localCameraMode) {
+      this.localCameraMode = nextMode;
+      if (nextMode === "split") {
+        const halfViewport = {
+          width: this.renderer.logicalWidth / 2,
+          height: this.renderer.logicalHeight,
+        };
+        this.cameraController.repositionTo(
+          this.player,
+          halfViewport,
+          this.worldBounds,
+          0.25,
+        );
+        this.secondCameraController.repositionTo(
+          this.secondPlayer,
+          halfViewport,
+          this.worldBounds,
+          0.25,
+        );
+      } else {
+        this.cameraController.repositionTo(
+          this.getSharedCameraFocus(),
+          fullViewport,
+          this.worldBounds,
+          0.3,
+        );
+      }
+    }
+
+    if (this.localCameraMode === "split") {
+      const halfViewport = {
+        width: this.renderer.logicalWidth / 2,
+        height: this.renderer.logicalHeight,
+      };
+      const firstCamera = this.cameraController.update(
+        this.player,
+        halfViewport,
+        this.worldBounds,
+        deltaTime,
+        { updateShake: gameplayActive },
+      );
+      const secondCamera = this.secondCameraController.update(
+        this.secondPlayer,
+        halfViewport,
+        this.worldBounds,
+        deltaTime,
+        { updateShake: gameplayActive },
+      );
+      this.camera = firstCamera;
+      return [
+        { camera: firstCamera, viewport: { ...halfViewport, x: 0, y: 0 } },
+        {
+          camera: secondCamera,
+          viewport: { ...halfViewport, x: halfViewport.width, y: 0 },
+        },
+      ];
+    }
+
+    this.camera = this.cameraController.update(
+      this.getSharedCameraFocus(),
+      fullViewport,
+      this.worldBounds,
+      deltaTime,
+      { updateShake: gameplayActive },
+    );
+    this.secondCameraController.setPosition(this.camera.x, this.camera.y);
+    this.secondCameraController.position.zoom = this.camera.zoom;
+    return [{ camera: this.camera, viewport: fullViewport }];
+  }
+
+  playDamageSound(player) {
     this.soundEffects.play(
-      this.player.health === 0 ? "death" : "characterDamage",
+      player.health === 0 ? "death" : "characterDamage",
     );
   }
 
-  onPlayerDamaged() {
-    this.renderer.triggerBloodSplatVfx(this.player, this.environmentTime);
-    this.updateHealthDisplay();
-    this.playDamageSound();
-    this.cameraController.addShake(CAMERA_SETTINGS.damageShakeTrauma);
+  onPlayerDamaged(player = this.player) {
+    this.renderer.triggerBloodSplatVfx(player, this.environmentTime);
+    this.updateHealthDisplay(false, player);
+    this.playDamageSound(player);
+    this.getCameraController(player).addShake(CAMERA_SETTINGS.damageShakeTrauma);
   }
 
-  respawnPlayer(position = null) {
+  respawnPlayer(position = null, player = this.player) {
     const fallback =
+      player.checkpoint ||
       this.checkpoint ||
       (this.tiledMap?.playerSpawn
         ? {
-            x: this.tiledMap.playerSpawn.x - this.player.width * 0.5,
-            y: this.tiledMap.playerSpawn.y - this.player.height * 0.5,
+            x: this.tiledMap.playerSpawn.x - player.width * 0.5,
+            y: this.tiledMap.playerSpawn.y - player.height * 0.5,
           }
-        : { x: this.player.x, y: this.player.y });
+        : { x: player.x, y: player.y });
     const { x, y } = position || fallback;
-    this.respawnAtCheckpointAfterDamage = false;
-    this.respawnToSafePlaceAfterDamage = false;
-    this.player.x = x;
-    this.player.y = y;
-    this.player.velocityX = 0;
-    this.player.velocityY = 0;
-    this.player.grounded = false;
-    this.player.climbing = false;
-    this.player.climbDirection = 0;
-    this.player.dashTime = 0;
-    this.player.dashVelocity = 0;
-    this.player.attackTime = 0;
-    this.player.damageTime = 0;
-    this.player.invulnerabilityTime = 0;
-    this.player.hitStopTime = 0;
-    this.player.animation = "idle";
-    this.player.movementState = "idle";
-    this.player.animationTime = 0;
-    this.player.keys.clear();
-    this.player.clearJumpState();
-    this.player.resetMovementResources();
-    this.player.dashQueued = false;
-    this.player.attackQueued = false;
+    player.respawnAtCheckpointAfterDamage = false;
+    player.respawnToSafePlaceAfterDamage = false;
+    player.x = x;
+    player.y = y;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.grounded = false;
+    player.climbing = false;
+    player.climbDirection = 0;
+    player.dashTime = 0;
+    player.dashVelocity = 0;
+    player.attackTime = 0;
+    player.damageTime = 0;
+    player.invulnerabilityTime = 0;
+    player.hitStopTime = 0;
+    player.animation = "idle";
+    player.movementState = "idle";
+    player.animationTime = 0;
+    player.keys.clear();
+    player.clearJumpState();
+    player.resetMovementResources();
+    player.dashQueued = false;
+    player.attackQueued = false;
     this.suppressLandingSound = true;
-    this.cameraController.repositionTo(
-      this.player,
-      {
-        width: this.renderer.logicalWidth,
-        height: this.renderer.logicalHeight,
-      },
-      this.worldBounds,
-    );
+    if (this.localCameraMode === "shared") {
+      this.cameraController.repositionTo(
+        this.getSharedCameraFocus(),
+        { width: this.renderer.logicalWidth, height: this.renderer.logicalHeight },
+        this.worldBounds,
+      );
+    } else {
+      this.getCameraController(player).repositionTo(
+        player,
+        {
+          width: this.renderer.logicalWidth / 2,
+          height: this.renderer.logicalHeight,
+        },
+        this.worldBounds,
+      );
+    }
   }
 
   showGameOver(details) {
@@ -1123,10 +1338,9 @@ export class Game {
     this.respawnAtCheckpointAfterDamage = false;
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
-    this.cameraController.clearShake();
+    for (const controller of this.cameraControllers) controller.clearShake();
     this.soundEffects.fadeBossMusic(0.3);
-    this.player.keys.clear();
-    this.player.clearJumpState();
+    this.clearPlayerInput();
     this.interactionPromptElement.hidden = true;
     if (details) {
       this.gameOverElement.querySelector("#game-over-title").textContent = details.title;
@@ -1165,12 +1379,17 @@ export class Game {
       return;
     }
 
+    const activePlayers = this.players.filter((player) => player.health > 0);
     const overlapping = this.tiledMap.interactables.filter((object) =>
-      object.type === "Door"
-        ? isPlayerNearDoor(this.player, object)
-        : this.player.overlaps(object),
+      activePlayers.some((player) =>
+        object.type === "Door"
+          ? isPlayerNearDoor(player, object)
+          : player.overlaps(object),
+      ),
     );
-    const climbable = this.climbableRects.find((object) => this.player.overlaps(object));
+    const climbable = this.climbableRects.find((object) =>
+      activePlayers.some((player) => player.overlaps(object)),
+    );
     const entrance = overlapping.find((object) => object.name === "pyramid_entrance");
     const door = overlapping.find((object) => object.type === "Door");
     const transitionDoor = overlapping.find(
@@ -1284,8 +1503,7 @@ export class Game {
         this.infoPanelElement.querySelector("p").textContent = message;
       }
       this.infoPanelElement.showModal();
-      this.player.keys.clear();
-      this.player.clearJumpState();
+      this.clearPlayerInput();
       this.interactionPromptElement.hidden = true;
       return;
     }
@@ -1369,15 +1587,16 @@ export class Game {
     this.collisionRects = this.collisionRects.filter((rect) => rect.name !== name);
   }
 
-  updateCheckpoints() {
+  updateCheckpoints(player = this.player) {
     const checkpoint = this.tiledMap.checkpoints.find(
-      (candidate) => this.player.overlaps(candidate),
+      (candidate) => player.overlaps(candidate),
     );
     if (!checkpoint || checkpoint.id === this.activatedCheckpointId) return;
     this.checkpoint = {
       x: checkpoint.properties.spawnX,
       y: checkpoint.properties.spawnY,
     };
+    for (const entry of this.players) entry.checkpoint = { ...this.checkpoint };
     this.activatedCheckpointId = checkpoint.id;
     this.soundEffects.play("collect");
   }
@@ -1454,7 +1673,7 @@ export class Game {
       this.currentScene !== "World1Scene" ||
       this.currentRoomId !== 1 ||
       !this.taskTrigger ||
-      !this.player.overlaps(this.taskTrigger)
+      !this.players.some((player) => player.health > 0 && player.overlaps(this.taskTrigger))
     ) {
       return;
     }
@@ -1478,7 +1697,7 @@ export class Game {
     );
     updateMatahaEncounters(
       enemies,
-      this.player,
+      this.players.filter((player) => player.health > 0),
       deltaTime,
       this.collisionRects,
       this.worldBounds,
@@ -1492,42 +1711,45 @@ export class Game {
         this.soundEffects.playEnemyAttack(enemy.enemyType);
       }
     }
-    const hits = resolveMatahaAttacks(
-      this.player,
-      enemies,
-      (enemy) => {
-        if (enemy.enemyType === "Guardian") this.bossDefeated = true;
-        if (this.isSurvivalMode) {
-          this.survivalKills += 1;
-          this.updateSurvivalHUD();
-        }
-        if (
-          this.worldTaskStarted &&
-          enemy.properties.objectiveEnemy &&
-          this.currentScene === "World1Scene" &&
-          this.currentRoomId === 1
-        ) {
-          recordMatahaSecretTaskDefeat(
-            this.worldTaskProgress,
-            enemy.enemyType,
-          );
-          this.worldTaskCompleted = isMatahaSecretTaskComplete(
-            this.worldTaskProgress,
-          );
-        }
-      },
-      (position) =>
-        this.renderer.triggerHitSparkVfx(
-          position.x,
-          position.y,
-          time,
-          this.player.height,
-        ),
-    );
-    if (hits) {
-      const staminaGained = this.player.restoreStamina(hits);
-      if (staminaGained) this.updateHealthDisplay(true);
-      this.soundEffects.play("attack");
+    for (const player of this.players) {
+      if (player.health <= 0) continue;
+      const hits = resolveMatahaAttacks(
+        player,
+        enemies,
+        (enemy) => {
+          if (enemy.enemyType === "Guardian") this.bossDefeated = true;
+          if (this.isSurvivalMode) {
+            this.survivalKills += 1;
+            this.updateSurvivalHUD();
+          }
+          if (
+            this.worldTaskStarted &&
+            enemy.properties.objectiveEnemy &&
+            this.currentScene === "World1Scene" &&
+            this.currentRoomId === 1
+          ) {
+            recordMatahaSecretTaskDefeat(
+              this.worldTaskProgress,
+              enemy.enemyType,
+            );
+            this.worldTaskCompleted = isMatahaSecretTaskComplete(
+              this.worldTaskProgress,
+            );
+          }
+        },
+        (position) =>
+          this.renderer.triggerHitSparkVfx(
+            position.x,
+            position.y,
+            time,
+            player.height,
+          ),
+      );
+      if (hits) {
+        const staminaGained = player.restoreStamina(hits);
+        if (staminaGained) this.updateHealthDisplay(true, player);
+        this.soundEffects.play("attack");
+      }
     }
     if (
       this.worldTaskCompleted &&
@@ -1544,16 +1766,18 @@ export class Game {
       });
       return;
     }
-    if (applyEncounterContactDamage(this.player, enemies, time) > 0) {
-      this.onPlayerDamaged();
+    const contactHits = applyEncounterContactDamage(this.players, enemies, time);
+    for (const { player } of contactHits) {
+      this.onPlayerDamaged(player);
     }
   }
 
-  updateSafePosition() {
+  updateSafePosition(player = this.player) {
     // Record the last grounded, hazard-free position as the nearest safe return point.
-    if (!this.player.grounded || this.player.climbing) return;
-    if (isPlayerOnHazard(this.player, this.tiledMap?.hazards || [])) return;
-    this.lastSafePosition = { x: this.player.x, y: this.player.y };
+    if (!player.grounded || player.climbing) return;
+    if (isPlayerOnHazard(player, this.tiledMap?.hazards || [])) return;
+    player.lastSafePosition = { x: player.x, y: player.y };
+    if (player === this.player) this.lastSafePosition = { ...player.lastSafePosition };
   }
 
   updateEncounters(deltaTime, time) {
@@ -1564,9 +1788,18 @@ export class Game {
         time,
       );
       const boss = this.bossEncounter;
+      const livingPlayers = this.players.filter((player) => player.health > 0);
+      const bossTarget = livingPlayers.reduce((nearest, player) => {
+        if (!nearest) return player;
+        const distance = (candidate) =>
+          (candidate.x + candidate.width / 2 - (boss.x + boss.width / 2)) ** 2 +
+          (candidate.y + candidate.height / 2 - (boss.y + boss.height / 2)) ** 2;
+        return distance(player) < distance(nearest) ? player : nearest;
+      }, null);
+      if (!bossTarget) return;
       const events = updateRoom3BossEncounter(
         boss,
-        this.player,
+        bossTarget,
         deltaTime,
         this.collisionRects,
       );
@@ -1588,29 +1821,33 @@ export class Game {
         return;
       }
 
-      const playerHit = resolveRoom3BossPlayerAttack(boss, this.player);
-      if (playerHit.hit) {
-        this.renderer.triggerHitSparkVfx(
-          boss.x + boss.width / 2,
-          boss.y + boss.height / 2,
-          time,
-          this.player.height,
-        );
-        this.renderer.bossHealthHUD.setHealth(boss.health, boss.maxHealth);
-        const staminaGained = this.player.restoreStamina();
-        if (staminaGained) this.updateHealthDisplay(true);
-        if (playerHit.defeated) {
-          this.soundEffects.setMennyMainLoop(false);
-          this.soundEffects.play("mennyDeath", {
-            duration: ROOM3_BOSS_DEFEAT_DURATION,
-            fadeOutDuration: 0.35,
-          });
-        } else {
-          this.soundEffects.play("mennyDamage");
+      for (const player of livingPlayers) {
+        const playerHit = resolveRoom3BossPlayerAttack(boss, player);
+        if (playerHit.hit) {
+          this.renderer.triggerHitSparkVfx(
+            boss.x + boss.width / 2,
+            boss.y + boss.height / 2,
+            time,
+            player.height,
+          );
+          this.renderer.bossHealthHUD.setHealth(boss.health, boss.maxHealth);
+          const staminaGained = player.restoreStamina();
+          if (staminaGained) this.updateHealthDisplay(true, player);
+          if (playerHit.defeated) {
+            this.soundEffects.setMennyMainLoop(false);
+            this.soundEffects.play("mennyDeath", {
+              duration: ROOM3_BOSS_DEFEAT_DURATION,
+              fadeOutDuration: 0.35,
+            });
+          } else {
+            this.soundEffects.play("mennyDamage");
+          }
         }
       }
-      const damage = applyRoom3BossAttack(boss, this.player);
-      if (damage > 0) this.onPlayerDamaged();
+      for (const player of livingPlayers) {
+        const damage = applyRoom3BossAttack(boss, player);
+        if (damage > 0) this.onPlayerDamaged(player);
+      }
       if (events.victory) {
         this.renderer.bossHealthHUD.hide();
         this.room3BossDefeated = true;
@@ -1633,20 +1870,22 @@ export class Game {
     }
 
     this.updateMatahaEnemies(this.enemies, deltaTime, time);
-    resolveMatahaBreakableAttacks(
-      this.player,
-      this.tiledMap.layers,
-      time,
-      (position, tile) => {
-        this.renderer.triggerHitSparkVfx(
-          position.x,
-          position.y,
-          time,
-          this.player.height,
-        );
-        if (tile.health === 0) this.soundEffects.play("wallDestroy");
-      },
-    );
+    for (const player of this.players) {
+      resolveMatahaBreakableAttacks(
+        player,
+        this.tiledMap.layers,
+        time,
+        (position, tile) => {
+          this.renderer.triggerHitSparkVfx(
+            position.x,
+            position.y,
+            time,
+            player.height,
+          );
+          if (tile.health === 0) this.soundEffects.play("wallDestroy");
+        },
+      );
+    }
   }
 
   updateQuestTargetDiscoveries(time) {
@@ -1669,7 +1908,7 @@ export class Game {
         target.revealComplete = true;
       }
 
-      if (!this.player.overlaps(target)) continue;
+      if (!this.players.some((player) => player.health > 0 && player.overlaps(target))) continue;
       if (target.collectSpriteUrl) target.collectAnimationStartedAt = time;
       this.discoverQuestTarget(target);
     }
@@ -1705,7 +1944,7 @@ export class Game {
     this.fadeAlpha = 0;
     this.transitionDirection = 1;
     this.gameScreen.classList.add("is-transitioning");
-    this.cameraController.clearShake();
+    for (const controller of this.cameraControllers) controller.clearShake();
     this.statusElement.hidden = true;
     this.player.keys.clear();
     this.player.clearJumpState();
@@ -1768,13 +2007,20 @@ export class Game {
     this.statusElement.hidden = false;
   }
 
-  updateHealthDisplay(staminaGained = false) {
-    this.healthStaminaHUD.setHealth(this.player.health);
-    this.healthStaminaHUD.setStamina(this.player.stamina, staminaGained);
+  updateHealthDisplay(staminaGained = false, player = this.player) {
+    const hud = player === this.secondPlayer
+      ? this.secondHealthStaminaHUD
+      : this.healthStaminaHUD;
+    hud.setHealth(player.health);
+    hud.setStamina(player.stamina, staminaGained);
   }
 }
 
-export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GAME_SCENE) {
+export function startPlayer(
+  character = CHARACTERS[0],
+  initialScene = INITIAL_GAME_SCENE,
+  { secondPlayer = null } = {},
+) {
   const game = new Game({
     canvas: document.querySelector("#game-canvas"),
     statusElement: document.querySelector("#game-status"),
@@ -1787,6 +2033,7 @@ export function startPlayer(character = CHARACTERS[0], initialScene = INITIAL_GA
     fadeElement: document.querySelector("#screen-fade"),
     survivalHudElement: document.querySelector("#survival-hud"),
     character,
+    secondPlayer,
     initialScene,
   });
   game.start();

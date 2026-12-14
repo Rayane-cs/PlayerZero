@@ -10,12 +10,37 @@ export const DEFAULT_KEYBOARD_BINDINGS = Object.freeze({
   attack: Object.freeze(["x"]),
   heal: Object.freeze(["q"]),
 });
+export const DEFAULT_LOCAL_COOP_BINDINGS = Object.freeze({
+  playerOne: Object.freeze({
+    moveLeft: "a",
+    moveRight: "d",
+    jump: "w",
+    climbUp: "w",
+    climbDown: "s",
+    run: "shift",
+    dash: "c",
+    attack: "x",
+    heal: "q",
+  }),
+  playerTwo: Object.freeze({
+    moveLeft: "arrowleft",
+    moveRight: "arrowright",
+    jump: "arrowup",
+    climbUp: "arrowup",
+    climbDown: "arrowdown",
+    run: ".",
+    dash: "/",
+    attack: "enter",
+    heal: ";",
+  }),
+});
 export const DEFAULT_SETTINGS = Object.freeze({
   master: 80,
   music: 60,
   effects: 70,
   uiScale: 100,
   keyboardBindings: DEFAULT_KEYBOARD_BINDINGS,
+  localCoopBindings: DEFAULT_LOCAL_COOP_BINDINGS,
 });
 
 const SPECIAL_KEY_NAMES = new Set([
@@ -81,6 +106,35 @@ export function normalizeKeyboardBindings(value) {
   );
 }
 
+export function normalizeLocalCoopBindings(value) {
+  const bindings = value && typeof value === "object" ? value : {};
+  return Object.fromEntries(
+    Object.entries(DEFAULT_LOCAL_COOP_BINDINGS).map(([player, defaults]) => {
+      const profile = bindings[player] && typeof bindings[player] === "object"
+        ? bindings[player]
+        : {};
+      return [
+        player,
+        Object.fromEntries(
+          Object.entries(defaults).map(([action, fallback]) => [
+            action,
+            normalizeKeyboardKey(profile[action]) ?? fallback,
+          ]),
+        ),
+      ];
+    }),
+  );
+}
+
+export function createPlayerKeyboardBindings(profile) {
+  return Object.fromEntries(
+    Object.entries(DEFAULT_KEYBOARD_BINDINGS).map(([action]) => [
+      action,
+      [profile[action], profile[action]],
+    ]),
+  );
+}
+
 export function normalizeSettings(value) {
   const settings = value && typeof value === "object" ? value : {};
   return {
@@ -89,6 +143,7 @@ export function normalizeSettings(value) {
     effects: normalizePercent(settings.effects, DEFAULT_SETTINGS.effects),
     uiScale: normalizeScale(settings.uiScale, DEFAULT_SETTINGS.uiScale),
     keyboardBindings: normalizeKeyboardBindings(settings.keyboardBindings),
+    localCoopBindings: normalizeLocalCoopBindings(settings.localCoopBindings),
   };
 }
 

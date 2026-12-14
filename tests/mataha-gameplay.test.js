@@ -889,6 +889,85 @@ test("player attacks reduce enemy health and remove defeated enemies", () => {
   assert.equal(enemy.active, false);
 });
 
+test("co-op attacks with matching attack IDs both register and enemies target the nearer player", () => {
+  const players = [1, 2].map((playerId) => ({
+    playerId,
+    x: 100,
+    y: 100,
+    width: 60,
+    height: 100,
+    facing: 1,
+    characterId: "character-one",
+    animation: "attack",
+    animationTime: 0.1,
+    attackTime: 0.2,
+    attackId: 1,
+  }));
+  const [enemy] = createMatahaEncounters([{
+    id: 2,
+    name: "Guardian",
+    type: "EnemySpawn",
+    x: 100,
+    y: 100,
+    width: 60,
+    height: 100,
+    properties: { enemyType: "Guardian", health: 3, damage: 1 },
+  }]);
+  enemy.state = "recover";
+
+  assert.equal(resolveMatahaAttacks(players, [enemy]), 2);
+  assert.equal(enemy.health, 1);
+  assert.equal(resolveMatahaAttacks(players, [enemy]), 0);
+
+  const [targetingEnemy] = createMatahaEncounters([{
+    id: 3,
+    name: "Guardian",
+    type: "EnemySpawn",
+    x: 400,
+    y: 100,
+    width: 60,
+    height: 100,
+    properties: { enemyType: "Guardian", health: 3, damage: 1 },
+  }]);
+  targetingEnemy.stateTime = 0.89;
+  updateMatahaEncounters(
+    [targetingEnemy],
+    [
+      { x: 100, y: 100, width: 60, height: 100 },
+      { x: 900, y: 100, width: 60, height: 100 },
+    ],
+    0.02,
+  );
+  assert.equal(targetingEnemy.direction, -1);
+  assert.equal(targetingEnemy.state, "charge");
+
+  const contactPlayers = [1, 2].map((playerId) => ({
+    playerId,
+    health: 5,
+    damageTime: 0,
+    invulnerabilityTime: 0,
+    overlaps: () => playerId === 2,
+    takeDamage(damage) {
+      return damage;
+    },
+  }));
+  const contactHits = applyEncounterContactDamage(
+    contactPlayers,
+    [{
+      active: true,
+      dying: false,
+      enemyType: "Guardian",
+      state: "charge",
+      nextDamageTime: 0,
+      damage: 1,
+      x: 100,
+      width: 60,
+    }],
+    1000,
+  );
+  assert.deepEqual(contactHits.map(({ player }) => player.playerId), [2]);
+});
+
 test("a surviving enemy is nudged away from the player after a hit", () => {
   const player = {
     x: 100,
@@ -1417,6 +1496,37 @@ test("move-in-touch platforms wait for landing while automatic platforms keep mo
   assert.equal(onTouch.triggered, true);
   assert.equal(onTouch.positionX, 100);
   assert.equal(player.x, 110);
+});
+
+test("moving platforms carry both local players that are standing on them", () => {
+  const platform = {
+    kind: "moving",
+    x: 0,
+    y: 100,
+    width: 120,
+    height: 10,
+    startX: 0,
+    startY: 100,
+    active: true,
+    targetX: 100,
+    targetY: 100,
+    speed: 50,
+  };
+  const players = [10, 50].map((x) =>
+    ({
+      x,
+      y: 0,
+      width: 40,
+      height: 100,
+      grounded: true,
+      overlapsFeet: () => true,
+    }),
+  );
+
+  updateDynamicPlatforms([platform], [], players, 1000);
+
+  assert.deepEqual(players.map((player) => player.x), [60, 100]);
+  assert.equal(platform.x, 50);
 });
 
 test("moving platforms do not carry airborne players aligned with artwork bounds", () => {

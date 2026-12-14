@@ -77,7 +77,9 @@ export class HealthStaminaHUD {
     this.root = document.createElement("section");
     this.root.className = "health-stamina-hud";
     this.root.setAttribute("role", "group");
-    this.root.setAttribute("aria-label", "Player resources");
+    const playerNumber = options.playerNumber || 1;
+    this.root.classList.add(`health-stamina-hud--player-${playerNumber}`);
+    this.root.setAttribute("aria-label", `Player ${playerNumber} resources`);
 
     this.frame = document.createElement("img");
     this.frame.className = "health-stamina-hud__frame";

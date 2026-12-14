@@ -25,14 +25,17 @@ export const MATAHA_INTRO_LINES = Object.freeze([
   Object.freeze({
     speaker: "Niro",
     text: "Mataha... an ancient world buried beneath the sand.",
+    voice: "matahaIntroNiro01",
   }),
   Object.freeze({
     speaker: "???",
     text: "Seven worlds. Seven secrets. Find the way home.",
+    voice: "matahaIntroUnknown01",
   }),
   Object.freeze({
     speaker: "Niro",
     text: "Then I'll uncover every secret.",
+    voice: "matahaIntroNiro02",
   }),
 ]);
 

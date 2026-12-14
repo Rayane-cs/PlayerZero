@@ -11,6 +11,36 @@
   user-select: none;
 }
 
+#game-screen[data-local-multiplayer="true"] .health-stamina-hud {
+  width: min(360px, calc(50vw - 1.5rem));
+}
+
+#game-screen[data-local-multiplayer="true"] .health-stamina-hud--player-2 {
+  right: clamp(0.65rem, 1.6vw, 1.25rem);
+  left: auto;
+}
+
+#game-screen[data-local-multiplayer="true"] .health-stamina-hud::before {
+  position: absolute;
+  z-index: 2;
+  top: -0.15rem;
+  left: 0.4rem;
+  color: #fffaf0;
+  font: 600 clamp(0.55rem, 1vw, 0.75rem) "Mideltank", sans-serif;
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 5px #090a0d;
+}
+
+#game-screen[data-local-multiplayer="true"] .health-stamina-hud--player-1::before {
+  content: "PLAYER 1";
+}
+
+#game-screen[data-local-multiplayer="true"] .health-stamina-hud--player-2::before {
+  right: 0.4rem;
+  left: auto;
+  content: "PLAYER 2";
+}
+
 #game-screen[data-lobby="true"] .health-stamina-hud {
   display: none;
 }

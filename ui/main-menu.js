@@ -1,5 +1,6 @@
 import "./main-menu.css";
 import {
+  DEFAULT_LOCAL_COOP_BINDINGS,
   DEFAULT_KEYBOARD_BINDINGS,
   keyboardKeyLabel,
   normalizeKeyboardKey,
@@ -24,6 +25,14 @@ const KEYBOARD_BINDING_GROUPS = [
 ];
 const KEYBOARD_BINDING_SLOTS = KEYBOARD_BINDING_GROUPS.flatMap(({ action, label }) =>
   DEFAULT_KEYBOARD_BINDINGS[action].map((_, index) => ({ action, index, label })),
+);
+const LOCAL_KEYBOARD_BINDING_SLOTS = Object.entries(DEFAULT_LOCAL_COOP_BINDINGS).flatMap(
+  ([player, profile]) =>
+    Object.keys(profile).map((action) => ({
+      player,
+      action,
+      label: KEYBOARD_BINDING_GROUPS.find((group) => group.action === action).label,
+    })),
 );
 
 function escapeHtml(value) {
@@ -103,12 +112,40 @@ function createSettingsCategoryContent(category, values) {
         `,
       )
       .join("");
+    const localProfiles = Object.entries(values.localCoopBindings)
+      .map(
+        ([player, profile], playerIndex) => `
+          <section class="options-binding-profile">
+            <h3>PLAYER ${playerIndex + 1} — ${playerIndex === 0 ? "WASD" : "ARROW KEYS"}</h3>
+            <dl class="options-bindings">
+              ${KEYBOARD_BINDING_GROUPS.map(({ action, label }) => `
+                <div class="options-binding-row">
+                  <dt>${label}</dt>
+                  <dd>
+                    <button class="options-control options-key-binding" type="button"
+                      data-key-action="${action}" data-key-index="0" data-local-player="${player}"
+                      aria-label="Change Player ${playerIndex + 1} ${label.toLowerCase()} key"
+                      aria-pressed="false">${escapeHtml(keyboardKeyLabel(profile[action]))}</button>
+                  </dd>
+                </div>
+              `).join("")}
+            </dl>
+          </section>
+        `,
+      )
+      .join("");
 
     return `
       <dl class="options-bindings">${rows}</dl>
       <div class="options-binding-actions">
         <p class="options-note">PAUSE MENU: ESC (FIXED)</p>
         <button class="options-control" type="button" data-action="reset-keyboard">RESET DEFAULTS</button>
+      </div>
+      <h3 class="options-binding-heading">LOCAL CO-OP</h3>
+      <p class="options-note">Each player uses a separate keyboard layout. Keys cannot overlap between players.</p>
+      ${localProfiles}
+      <div class="options-binding-actions">
+        <button class="options-control" type="button" data-action="reset-local-keyboard">RESET CO-OP DEFAULTS</button>
       </div>
     `;
   }
@@ -454,19 +491,22 @@ export function createMainMenu({ onStartGame }) {
     if (focus) selectedTab.focus();
   }
 
-  function getKeyBindingButton(action, index) {
+  function getKeyBindingButton(action, index, player = null) {
     return root.querySelector(
-      `[data-key-action="${action}"][data-key-index="${index}"]`,
+      `[data-key-action="${action}"][data-key-index="${index}"]${player ? `[data-local-player="${player}"]` : ":not([data-local-player])"}`,
     );
   }
 
   function cancelKeyBindingCapture(focus = true) {
     if (!pendingKeyBinding) return;
-    const { action, index } = pendingKeyBinding;
+    const { action, index, player } = pendingKeyBinding;
     pendingKeyBinding = null;
-    const button = getKeyBindingButton(action, index);
+    const button = getKeyBindingButton(action, index, player);
     if (button) {
-      button.textContent = keyboardKeyLabel(settingsValues.keyboardBindings[action][index]);
+      const key = player
+        ? settingsValues.localCoopBindings[player][action]
+        : settingsValues.keyboardBindings[action][index];
+      button.textContent = keyboardKeyLabel(key);
       button.setAttribute("aria-pressed", "false");
       if (focus) button.focus();
     }
@@ -492,27 +532,47 @@ export function createMainMenu({ onStartGame }) {
       return;
     }
 
-    const { action, index } = pendingKeyBinding;
-    const currentKey = settingsValues.keyboardBindings[action][index];
+    const { action, index, player } = pendingKeyBinding;
+    const currentKey = player
+      ? settingsValues.localCoopBindings[player][action]
+      : settingsValues.keyboardBindings[action][index];
     if (key !== currentKey) {
-      const conflict = KEYBOARD_BINDING_SLOTS.find(
-        (slot) =>
-          (slot.action !== action || slot.index !== index) &&
-          settingsValues.keyboardBindings[slot.action][slot.index] === key,
-      );
+      const conflict = player
+        ? LOCAL_KEYBOARD_BINDING_SLOTS.find(
+            (slot) =>
+              slot.player !== player &&
+              settingsValues.localCoopBindings[slot.player][slot.action] === key,
+          )
+        : KEYBOARD_BINDING_SLOTS.find(
+            (slot) =>
+              (slot.action !== action || slot.index !== index) &&
+              settingsValues.keyboardBindings[slot.action][slot.index] === key,
+          );
       if (conflict) {
         settingsStatus.textContent =
-          `${keyboardKeyLabel(key)} is already assigned to ${conflict.label}. Choose another key or press Escape to cancel.`;
+          `${keyboardKeyLabel(key)} is already assigned to ${player ? `Player ${conflict.player === "playerOne" ? "1" : "2"} ${conflict.label}` : conflict.label}. Choose another key or press Escape to cancel.`;
         return;
       }
 
-      const keyboardBindings = {
-        ...settingsValues.keyboardBindings,
-        [action]: [...settingsValues.keyboardBindings[action]],
-      };
-      keyboardBindings[action][index] = key;
+      const updates = player
+        ? {
+            localCoopBindings: {
+              ...settingsValues.localCoopBindings,
+              [player]: {
+                ...settingsValues.localCoopBindings[player],
+                [action]: key,
+              },
+            },
+          }
+        : {
+            keyboardBindings: {
+              ...settingsValues.keyboardBindings,
+              [action]: [...settingsValues.keyboardBindings[action]],
+            },
+          };
+      if (!player) updates.keyboardBindings[action][index] = key;
       try {
-        settingsValues = saveSettings(localStorage, { keyboardBindings });
+        settingsValues = saveSettings(localStorage, updates);
       } catch {
         settingsStatus.textContent = "Keyboard settings could not be saved. Check browser storage permissions.";
         return;
@@ -521,7 +581,7 @@ export function createMainMenu({ onStartGame }) {
 
     pendingKeyBinding = null;
     selectSettingsCategory("keyboard");
-    const button = getKeyBindingButton(action, index);
+    const button = getKeyBindingButton(action, index, player);
     button?.focus();
     settingsStatus.textContent =
       key === currentKey ? "That key is already assigned." : "Keyboard key saved.";
@@ -936,8 +996,8 @@ export function createMainMenu({ onStartGame }) {
     const keyBindingButton = event.target.closest("[data-key-action]");
     if (keyBindingButton && optionsScreen.contains(keyBindingButton)) {
       if (pendingKeyBinding) cancelKeyBindingCapture(false);
-      const { keyAction: action, keyIndex: index } = keyBindingButton.dataset;
-      pendingKeyBinding = { action, index: Number(index) };
+      const { keyAction: action, keyIndex: index, localPlayer: player } = keyBindingButton.dataset;
+      pendingKeyBinding = { action, index: Number(index), player };
       keyBindingButton.textContent = "PRESS A KEY";
       keyBindingButton.setAttribute("aria-pressed", "true");
       settingsStatus.textContent = "Press a key to assign. Escape cancels.";
@@ -976,8 +1036,7 @@ export function createMainMenu({ onStartGame }) {
 
     switch (button.dataset.action) {
       case "multiplayer-local":
-        menuError.textContent = "Local multiplayer is not available yet.";
-        menuError.hidden = false;
+        onStartGame({ mode: "local", soundEffects: menuSoundEffects });
         break;
       case "video":
         navigateWithFade("./?cutscene");
@@ -998,6 +1057,18 @@ export function createMainMenu({ onStartGame }) {
         } catch {
           menuError.textContent = "Saved game data could not be checked. Allow browser storage and try again.";
           menuError.hidden = false;
+        }
+        break;
+      case "reset-local-keyboard":
+        try {
+          settingsValues = saveSettings(localStorage, {
+            localCoopBindings: DEFAULT_LOCAL_COOP_BINDINGS,
+          });
+          selectSettingsCategory("keyboard");
+          settingsContent.querySelector('[data-action="reset-local-keyboard"]')?.focus();
+          settingsStatus.textContent = "Local co-op controls reset to defaults.";
+        } catch {
+          settingsStatus.textContent = "Keyboard settings could not be saved. Check browser storage permissions.";
         }
         break;
       case "story-mode":
