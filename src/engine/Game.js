@@ -607,6 +607,18 @@ export class Game {
       this.removeCollisionByName("room-2-arena-seal");
       this.removeCollisionByName("room-2-exit-to-lobby");
     }
+    this.worldBounds = {
+      left: tiledMap.worldBounds?.x ?? tiledMap.bounds.left,
+      right:
+        (tiledMap.worldBounds?.x ?? tiledMap.bounds.left) +
+        (tiledMap.worldBounds?.width ??
+          tiledMap.bounds.right - tiledMap.bounds.left),
+      top: tiledMap.worldBounds?.y ?? tiledMap.bounds.top,
+      bottom:
+        (tiledMap.worldBounds?.y ?? tiledMap.bounds.top) +
+        (tiledMap.worldBounds?.height ??
+          tiledMap.bounds.bottom - tiledMap.bounds.top),
+    };
     const defeatedEncounterIds = new Set();
     if (this.room3BossDefeated) defeatedEncounterIds.add(MATAHA_ROOM3_BOSS_ID);
     const canSpawnScorpion =
@@ -627,9 +639,17 @@ export class Game {
       }
       return true;
     });
+    const encounterContext = {
+      worldBounds: this.worldBounds,
+      collisionRects: this.collisionRects,
+    };
     this.enemies = this.isSurvivalMode
       ? []
-      : createMatahaEncounters(enemySpawns, defeatedEncounterIds);
+      : createMatahaEncounters(
+          enemySpawns,
+          defeatedEncounterIds,
+          encounterContext,
+        );
     this.hideBossNameBanner();
     this.renderer.bossHealthHUD.hide();
     if (sceneName === "World1Scene" && this.currentRoomId === 2) {
@@ -651,18 +671,6 @@ export class Game {
     this.respawnAtCheckpointAfterDamage = false;
     this.respawnToSafePlaceAfterDamage = false;
     this.activatedCheckpointId = null;
-    this.worldBounds = {
-      left: tiledMap.worldBounds?.x ?? tiledMap.bounds.left,
-      right:
-        (tiledMap.worldBounds?.x ?? tiledMap.bounds.left) +
-        (tiledMap.worldBounds?.width ??
-          tiledMap.bounds.right - tiledMap.bounds.left),
-      top: tiledMap.worldBounds?.y ?? tiledMap.bounds.top,
-      bottom:
-        (tiledMap.worldBounds?.y ?? tiledMap.bounds.top) +
-        (tiledMap.worldBounds?.height ??
-          tiledMap.bounds.bottom - tiledMap.bounds.top),
-    };
     this.climbableRects = tiledMap.climbables;
     this.ladder = this.climbableRects[0] || null;
     this.cameraController.repositionTo(
@@ -1208,7 +1216,12 @@ export class Game {
         this.survivalSpawnIndex % this.survivalSpawnPoints.length
       ];
     this.survivalSpawnIndex += 1;
-    this.enemies.push(...createMatahaEncounters([spawn]));
+    this.enemies.push(
+      ...createMatahaEncounters([spawn], new Set(), {
+        worldBounds: this.worldBounds,
+        collisionRects: this.collisionRects,
+      }),
+    );
     this.survivalSpawnTimer -= SURVIVAL_SPAWN_INTERVAL;
   }
 
@@ -1237,7 +1250,12 @@ export class Game {
     const taskEnemies = this.tiledMap.enemySpawns.filter(
       (spawn) => spawn.properties.objectiveEnemy,
     );
-    this.enemies.push(...createMatahaEncounters(taskEnemies));
+    this.enemies.push(
+      ...createMatahaEncounters(taskEnemies, new Set(), {
+        worldBounds: this.worldBounds,
+        collisionRects: this.collisionRects,
+      }),
+    );
     this.openWorldTaskScreen();
   }
 

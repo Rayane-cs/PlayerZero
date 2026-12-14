@@ -5,12 +5,18 @@ import {
   updateAncientEnemy,
 } from "./ancient-enemy.js";
 
-export function createScarabEnemy(enemy) {
-  return createAncientEnemy(enemy, "Scarab");
+export function createScarabEnemy(enemy, flightContext) {
+  return createAncientEnemy(enemy, "Scarab", flightContext);
 }
 
-export function updateScarabEnemy(enemy, player, deltaSeconds, worldBounds) {
-  updateAncientEnemy(enemy, player, deltaSeconds, worldBounds);
+export function updateScarabEnemy(
+  enemy,
+  player,
+  deltaSeconds,
+  worldBounds,
+  collisionRects,
+) {
+  updateAncientEnemy(enemy, player, deltaSeconds, worldBounds, collisionRects);
 }
 
 export function getScarabAttackCollisionShape(enemy) {

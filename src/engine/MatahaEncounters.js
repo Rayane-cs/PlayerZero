@@ -35,7 +35,11 @@ function numberProperty(object, name, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set()) {
+export function createMatahaEncounters(
+  spawns,
+  defeatedEncounterIds = new Set(),
+  mapContext = {},
+) {
   return spawns
     .filter((spawn) => {
       const encounterId = spawn.properties.encounterId;
@@ -71,7 +75,9 @@ export function createMatahaEncounters(spawns, defeatedEncounterIds = new Set())
       };
       if (enemy.enemyType === "Scorpion") return createScorpionEnemy(enemy);
       if (enemy.enemyType === "Jackal") return createJackalEnemy(enemy);
-      if (enemy.enemyType === "Scarab") return createScarabEnemy(enemy);
+      if (enemy.enemyType === "Scarab") {
+        return createScarabEnemy(enemy, mapContext);
+      }
       return enemy;
     });
 }
@@ -105,18 +111,29 @@ export function updateMatahaEncounters(
       enemy.damageTime = Math.max(0, enemy.damageTime - deltaSeconds);
     }
 
-    updateEnemyGrounding(enemy, collisionRects, deltaSeconds);
+    if (enemy.enemyType === "Scarab") {
+      enemy.grounded = false;
+      enemy.fallVelocityY = 0;
+    } else {
+      updateEnemyGrounding(enemy, collisionRects, deltaSeconds);
+    }
 
     if (enemy.knockbackTime > 0) {
       const step = Math.min(deltaSeconds, enemy.knockbackTime);
-      const minimumX =
-        ["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
+      const scarabHasRoomBounds =
+        enemy.enemyType === "Scarab" &&
+        Number.isFinite(worldBounds?.left) &&
+        Number.isFinite(worldBounds?.right);
+      const minimumX = scarabHasRoomBounds
+        ? worldBounds.left
+        : ["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
           ? enemy.patrolLeft
           : enemy.arenaLeft;
-      const maximumX =
-        (["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
-          ? enemy.patrolRight
-          : enemy.arenaRight) - enemy.width;
+      const maximumX = scarabHasRoomBounds
+        ? Math.max(minimumX, worldBounds.right - enemy.width)
+        : (["Scorpion", "Jackal", "Scarab"].includes(enemy.enemyType)
+            ? enemy.patrolRight
+            : enemy.arenaRight) - enemy.width;
       enemy.x = Math.max(
         minimumX,
         Math.min(
@@ -137,7 +154,13 @@ export function updateMatahaEncounters(
       continue;
     }
     if (enemy.enemyType === "Scarab") {
-      updateScarabEnemy(enemy, player, deltaSeconds, worldBounds);
+      updateScarabEnemy(
+        enemy,
+        player,
+        deltaSeconds,
+        worldBounds,
+        collisionRects,
+      );
       continue;
     }
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { closeSync, openSync, readFileSync, readSync } from "node:fs";
+import { closeSync, openSync, readSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import {
@@ -225,13 +225,34 @@ test("Tiled Scarab fields trigger Scarab AI without becoming solid collision", a
     assert.equal(map.collisionRects.some((rect) => rect.id === 4), false);
     assert.equal(map.collisionRects.some((rect) => rect.id === 5), false);
 
-    const [scarab] = createMatahaEncounters([spawn]);
+    const flightContext = {
+      worldBounds: { left: 0, right: 1000, top: 0, bottom: 1000 },
+      collisionRects: map.collisionRects,
+    };
+    const [scarab] = createMatahaEncounters(
+      [spawn],
+      new Set(),
+      flightContext,
+    );
     const player = { x: 500, y: scarab.y, width: 50, height: 60 };
-    updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
-    assert.equal(scarab.state, "idle");
+    updateMatahaEncounters(
+      [scarab],
+      player,
+      0.016,
+      flightContext.collisionRects,
+      flightContext.worldBounds,
+    );
+    assert.equal(scarab.state, "wander");
 
-    player.x = 280;
-    updateMatahaEncounters([scarab], player, 0.016, map.collisionRects);
+    player.x = 175;
+    player.y = 120;
+    updateMatahaEncounters(
+      [scarab],
+      player,
+      0.016,
+      flightContext.collisionRects,
+      flightContext.worldBounds,
+    );
     assert.ok(["chase", "attack"].includes(scarab.state));
   } finally {
     globalThis.fetch = previousFetch;
@@ -320,7 +341,10 @@ test("Tiled secret-room trigger and enemy markers load the task roster", async (
     assert.equal(map.collisionRects.some((shape) => shape.id === 8), false);
     assert.equal(map.collisionRects.some((shape) => shape.id === 9), false);
 
-    const enemies = createMatahaEncounters(map.enemySpawns);
+    const enemies = createMatahaEncounters(map.enemySpawns, new Set(), {
+      worldBounds: { left: 0, right: 1000, top: 0, bottom: 1000 },
+      collisionRects: map.collisionRects,
+    });
     assert.deepEqual(
       enemies.map((enemy) => enemy.maxHealth),
       [2, 2, 2, 3, 3, 5],
@@ -426,8 +450,9 @@ test("scorpion collision outline follows its silhouette and mirrors with facing"
   assert.equal(leftFacingShape.points[0].y, rightFacingShape.points[0].y);
 });
 
-test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
+test("ground enemies land on the floor while Scarabs remain airborne", () => {
   const floor = { x: 0, y: 400, width: 2400, height: 100, type: "Ground" };
+  const worldBounds = { left: 0, right: 2400, top: 0, bottom: 600 };
   const enemies = createMatahaEncounters(
     ["Scorpion", "Jackal", "Scarab", "Guardian"].map(
       (enemyType, index) => ({
@@ -440,6 +465,8 @@ test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
         properties: { enemyType, health: 2, damage: 1 },
       }),
     ),
+    new Set(),
+    { worldBounds, collisionRects: [floor] },
   );
 
   updateMatahaEncounters(
@@ -447,9 +474,16 @@ test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
     { x: 3000, y: 0, width: 60, height: 100 },
     0.5,
     [floor],
+    worldBounds,
   );
 
   for (const enemy of enemies) {
+    if (enemy.enemyType === "Scarab") {
+      assert.equal(enemy.grounded, false);
+      assert.equal(enemy.fallVelocityY, 0);
+      continue;
+    }
+
     const footY = enemy.y + enemy.height * (enemy.groundContactRatio ?? 1);
     assert.equal(enemy.grounded, true, enemy.enemyType);
     assert.ok(Math.abs(footY - floor.y) < 1e-6, enemy.enemyType);
@@ -464,50 +498,52 @@ test("Scorpions, Jackals, Scarabs, and Guardians land on the map floor", () => {
   }
 });
 
-test("World 1 secret-task Scarabs spawn at the floor instead of high in the air", () => {
-  const mapPath = resolve(
-    "public",
-    "assets",
-    "worlds",
-    "world-1",
-    "rooms",
-    "room-1.json",
+test("Scarabs spawn in clear air and wander until they detect the player", () => {
+  const floor = { x: 0, y: 700, width: 1200, height: 100, type: "Ground" };
+  const wall = { x: 550, y: 0, width: 50, height: 700, type: "Wall" };
+  const worldBounds = { left: 0, right: 1200, top: 0, bottom: 800 };
+  const collisionRects = [floor, wall];
+  const [scarab] = createMatahaEncounters(
+    [createAncientSpawn("Scarab")],
+    new Set(),
+    { worldBounds, collisionRects },
   );
-  const map = JSON.parse(readFileSync(mapPath, "utf8"));
-  const collisionLayer = map.layers.find((layer) => layer.name === "Collision");
-  const floor = collisionLayer.objects.find(
-    (object) => object.type === "ground" && object.name === "ground-west",
-  );
-  const secretRoom = map.layers.find((layer) => layer.name === "secret room");
-  const markers = secretRoom.objects.filter(
-    (object) => object.type === "scarab-spawn",
-  );
+  const initialPosition = { x: scarab.x, y: scarab.y };
+  const distantPlayer = { x: 2000, y: 1000, width: 60, height: 100 };
 
-  assert.ok(floor);
-  assert.equal(markers.length, 2);
-  for (const marker of markers) {
-    assert.equal(marker.y, floor.y);
-    const [scarab] = createMatahaEncounters([{
-      id: marker.id,
-      x: marker.x - 44,
-      y: marker.y - 56,
-      width: 88,
-      height: 56,
-      properties: { enemyType: "Scarab", objectiveEnemy: true },
-    }]);
+  assert.equal(scarab.state, "wander");
+  assert.equal(scarab.grounded, false);
+  assert.ok(scarab.x >= worldBounds.left);
+  assert.ok(scarab.x + scarab.width <= worldBounds.right);
+  assert.ok(scarab.y >= worldBounds.top);
+  assert.ok(scarab.y + scarab.height < floor.y);
 
+  for (let frame = 0; frame < 30; frame += 1) {
     updateMatahaEncounters(
       [scarab],
-      { x: 20000, y: 0, width: 60, height: 100 },
-      0.2,
-      [floor],
+      distantPlayer,
+      0.1,
+      collisionRects,
+      worldBounds,
     );
-
-    assert.equal(scarab.grounded, true);
     assert.ok(
-      Math.abs(scarab.y + scarab.height * scarab.groundContactRatio - floor.y) < 1e-6,
+      scarab.x + scarab.width <= wall.x ||
+        scarab.x >= wall.x + wall.width ||
+        scarab.y + scarab.height <= wall.y ||
+        scarab.y >= wall.y + wall.height,
     );
   }
+  assert.equal(scarab.state, "wander");
+  assert.notDeepEqual({ x: scarab.x, y: scarab.y }, initialPosition);
+
+  const nearbyPlayer = {
+    x: scarab.x + scarab.width / 2 - 30,
+    y: scarab.y + scarab.height / 2 - 50,
+    width: 60,
+    height: 100,
+  };
+  updateMatahaEncounters([scarab], nearbyPlayer, 0.016, collisionRects, worldBounds);
+  assert.ok(["chase", "attack"].includes(scarab.state));
 });
 
 test("scorpion resumes pursuit after completing an attack on a retreating player", () => {
@@ -565,11 +601,19 @@ test("scorpion resumes pursuit after completing an attack on a retreating player
 });
 
 test("Jackal and Scarab use the ancient enemy encounter states", () => {
+  const flightContext = {
+    worldBounds: { left: 0, right: 3000, top: 0, bottom: 1000 },
+    collisionRects: [],
+  };
   for (const enemyType of ["Jackal", "Scarab"]) {
-    const [enemy] = createMatahaEncounters([createAncientSpawn(enemyType)]);
+    const [enemy] = createMatahaEncounters(
+      [createAncientSpawn(enemyType)],
+      new Set(),
+      flightContext,
+    );
     const player = {
-      x: 170,
-      y: enemy.y,
+      x: enemy.x + enemy.width / 2 - 30,
+      y: enemy.y + enemy.height / 2 - 30,
       width: 60,
       height: 60,
       damageTime: 0,
@@ -581,22 +625,42 @@ test("Jackal and Scarab use the ancient enemy encounter states", () => {
       },
     };
 
-    updateMatahaEncounters([enemy], player, 0.01);
+    updateMatahaEncounters(
+      [enemy],
+      player,
+      0.01,
+      flightContext.collisionRects,
+      flightContext.worldBounds,
+    );
     assert.equal(enemy.enemyType, enemyType);
     assert.equal(enemy.state, "attack");
-    updateMatahaEncounters([enemy], player, 0.32);
+    updateMatahaEncounters(
+      [enemy],
+      player,
+      0.32,
+      flightContext.collisionRects,
+      flightContext.worldBounds,
+    );
     assert.equal(applyEncounterContactDamage(player, [enemy], 1000), 1);
     assert.equal(player.hits, 1);
   }
 });
 
 test("Jackals and Scarabs pursue the player beyond their patrol lanes", () => {
-  const worldBounds = { left: 0, right: 3000 };
+  const worldBounds = { left: 0, right: 3000, top: 0, bottom: 1000 };
   for (const enemyType of ["Jackal", "Scarab"]) {
-    const [enemy] = createMatahaEncounters([createAncientSpawn(enemyType)]);
+    const [enemy] = createMatahaEncounters(
+      [createAncientSpawn(enemyType)],
+      new Set(),
+      { worldBounds, collisionRects: [] },
+    );
     const player = {
-      x: enemyType === "Jackal" ? 780 : 650,
-      y: enemy.y,
+      x: enemyType === "Jackal"
+        ? 780
+        : enemy.x + enemy.width / 2 + 270 - 30,
+      y: enemyType === "Jackal"
+        ? enemy.y
+        : enemy.y + enemy.height / 2 - 30,
       width: 60,
       height: 60,
     };

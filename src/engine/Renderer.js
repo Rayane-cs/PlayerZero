@@ -974,8 +974,7 @@ export class Renderer {
   renderCharacterPreview(player) {
     const scale = this.canvas.height / this.logicalHeight;
     this.context.setTransform(scale, 0, 0, scale, 0, 0);
-    this.context.fillStyle = "#131209";
-    this.context.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    this.context.clearRect(0, 0, this.logicalWidth, this.logicalHeight);
     this.renderPlayer(player);
   }
 

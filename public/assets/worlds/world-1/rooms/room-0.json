@@ -1,425 +1,420 @@
-{
-  "height": 34,
-  "infinite": false,
-  "layers": [
-    {
-      "draworder": "topdown",
-      "name": "bg",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "WorldBounds",
-      "objects": [
+{ "height":34,
+ "infinite":false,
+ "layers":[
         {
-          "height": 2000,
-          "id": 1,
-          "name": "world_bounds",
-          "rotation": 0,
-          "type": "WorldBounds",
-          "visible": true,
-          "width": 3000,
-          "x": 0,
-          "y": -500
-        }
-      ],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "PlayerSpawn",
-      "objects": [
+         "draworder":"topdown",
+         "name":"bg",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 0,
-          "id": 2,
-          "name": "player_spawn",
-          "point": true,
-          "rotation": 0,
-          "type": "PlayerSpawn",
-          "visible": true,
-          "width": 0,
-          "x": 150,
-          "y": 400
-        }
-      ],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "Background",
-      "objects": [],
-      "opacity": 0.6,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "Ground",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "platforms",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "Interactables",
-      "objects": [
+         "draworder":"topdown",
+         "name":"WorldBounds",
+         "objects":[
+                {
+                 "height":2000,
+                 "id":1,
+                 "name":"world_bounds",
+                 "rotation":0,
+                 "type":"WorldBounds",
+                 "visible":true,
+                 "width":3000,
+                 "x":0,
+                 "y":-500
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 3,
-          "name": "tutorial-sign-move",
-          "properties": {
-            "message": "Use [A]/[D] or [←]/[→] to MOVE",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 200,
-          "y": 350
-        },
+         "draworder":"topdown",
+         "name":"PlayerSpawn",
+         "objects":[
+                {
+                 "height":0,
+                 "id":2,
+                 "name":"player_spawn",
+                 "point":true,
+                 "rotation":0,
+                 "type":"PlayerSpawn",
+                 "visible":true,
+                 "width":0,
+                 "x":108,
+                 "y":220
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 4,
-          "name": "tutorial-sign-jump",
-          "properties": {
-            "message": "Press [SPACE] or [W] to JUMP. Hold for higher jump.",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 600,
-          "y": 350
-        },
+         "draworder":"topdown",
+         "name":"Background",
+         "objects":[],
+         "opacity":0.6,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 5,
-          "name": "tutorial-sign-dash",
-          "properties": {
-            "message": "Press [SHIFT] to DASH through gaps.",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 1100,
-          "y": 350
-        },
+         "draworder":"topdown",
+         "name":"Ground",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 6,
-          "name": "tutorial-sign-attack",
-          "properties": {
-            "message": "Press [J] to ATTACK. Hold [S] + [J] for DOWNWARD ATTACK.",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 1600,
-          "y": 350
-        },
+         "draworder":"topdown",
+         "name":"platforms",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 7,
-          "name": "tutorial-sign-heal",
-          "properties": {
-            "message": "Press [H] to HEAL (costs stamina).",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 2100,
-          "y": 350
-        },
+         "draworder":"topdown",
+         "name":"Interactables",
+         "objects":[
+                {
+                 "height":64,
+                 "id":3,
+                 "name":"tutorial-sign-move",
+                 "properties":
+                    {
+                     "message":"Use [A]\/[D] or [\u2190]\/[\u2192] to MOVE",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":200,
+                 "y":350
+                }, 
+                {
+                 "height":64,
+                 "id":4,
+                 "name":"tutorial-sign-jump",
+                 "properties":
+                    {
+                     "message":"Press [SPACE] or [W] to JUMP. Hold for higher jump.",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":600,
+                 "y":350
+                }, 
+                {
+                 "height":64,
+                 "id":5,
+                 "name":"tutorial-sign-dash",
+                 "properties":
+                    {
+                     "message":"Press [SHIFT] to DASH through gaps.",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":1100,
+                 "y":350
+                }, 
+                {
+                 "height":64,
+                 "id":6,
+                 "name":"tutorial-sign-attack",
+                 "properties":
+                    {
+                     "message":"Press [J] to ATTACK. Hold [S] + [J] for DOWNWARD ATTACK.",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":1600,
+                 "y":350
+                }, 
+                {
+                 "height":64,
+                 "id":7,
+                 "name":"tutorial-sign-heal",
+                 "properties":
+                    {
+                     "message":"Press [H] to HEAL (costs stamina).",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":2100,
+                 "y":350
+                }, 
+                {
+                 "height":64,
+                 "id":8,
+                 "name":"tutorial-sign-climb",
+                 "properties":
+                    {
+                     "message":"Hold [W]\/[S] near walls to CLIMB.",
+                     "triggerKey":"none"
+                    },
+                 "propertytypes":
+                    {
+                     "message":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Sign",
+                 "visible":true,
+                 "width":48,
+                 "x":2600,
+                 "y":350
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 64,
-          "id": 8,
-          "name": "tutorial-sign-climb",
-          "properties": {
-            "message": "Hold [W]/[S] near walls to CLIMB.",
-            "triggerKey": "none"
-          },
-          "propertytypes": {
-            "message": "string",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Sign",
-          "visible": true,
-          "width": 48,
-          "x": 2600,
-          "y": 350
-        }
-      ],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "EnemySpawns",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "doors",
-      "objects": [
+         "draworder":"topdown",
+         "name":"EnemySpawns",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 128,
-          "id": 9,
-          "name": "tutorial-exit",
-          "properties": {
-            "color": "#D9A441",
-            "message": "[E] to enter Mataha",
-            "targetScene": "World1Scene",
-            "targetRoom": 1,
-            "triggerKey": "E"
-          },
-          "propertytypes": {
-            "color": "string",
-            "message": "string",
-            "targetScene": "string",
-            "targetRoom": "int",
-            "triggerKey": "string"
-          },
-          "rotation": 0,
-          "type": "Door",
-          "visible": true,
-          "width": 96,
-          "x": 2800,
-          "y": 380
-        }
-      ],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "Hazards",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "Collision",
-      "objects": [
+         "draworder":"topdown",
+         "name":"doors",
+         "objects":[
+                {
+                 "height":128,
+                 "id":9,
+                 "name":"tutorial-exit",
+                 "properties":
+                    {
+                     "color":"#D9A441",
+                     "message":"[E] to enter Mataha",
+                     "targetRoom":1,
+                     "targetScene":"World1Scene",
+                     "triggerKey":"E"
+                    },
+                 "propertytypes":
+                    {
+                     "color":"string",
+                     "message":"string",
+                     "targetRoom":"int",
+                     "targetScene":"string",
+                     "triggerKey":"string"
+                    },
+                 "rotation":0,
+                 "type":"Door",
+                 "visible":true,
+                 "width":96,
+                 "x":2800,
+                 "y":380
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 128,
-          "id": 10,
-          "name": "ground-main",
-          "rotation": 0,
-          "type": "ground",
-          "visible": true,
-          "width": 3000,
-          "x": 0,
-          "y": 500
-        },
+         "draworder":"topdown",
+         "name":"Hazards",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 32,
-          "id": 11,
-          "name": "platform-1",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 500,
-          "y": 300
-        },
+         "draworder":"topdown",
+         "name":"Collision",
+         "objects":[
+                {
+                 "height":128,
+                 "id":10,
+                 "name":"ground-main",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":3000,
+                 "x":0,
+                 "y":500
+                }, 
+                {
+                 "height":32,
+                 "id":11,
+                 "name":"platform-1",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":500,
+                 "y":300
+                }, 
+                {
+                 "height":32,
+                 "id":12,
+                 "name":"platform-2",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":800,
+                 "y":200
+                }, 
+                {
+                 "height":32,
+                 "id":13,
+                 "name":"platform-3",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":1100,
+                 "y":150
+                }, 
+                {
+                 "height":32,
+                 "id":14,
+                 "name":"dash-gap-left",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":100,
+                 "x":1300,
+                 "y":500
+                }, 
+                {
+                 "height":32,
+                 "id":15,
+                 "name":"dash-gap-right",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":100,
+                 "x":1600,
+                 "y":500
+                }, 
+                {
+                 "height":32,
+                 "id":16,
+                 "name":"platform-4",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":1700,
+                 "y":300
+                }, 
+                {
+                 "height":32,
+                 "id":17,
+                 "name":"platform-5",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":2000,
+                 "y":200
+                }, 
+                {
+                 "height":32,
+                 "id":18,
+                 "name":"platform-6",
+                 "rotation":0,
+                 "type":"platform",
+                 "visible":true,
+                 "width":200,
+                 "x":2300,
+                 "y":150
+                }, 
+                {
+                 "height":500,
+                 "id":19,
+                 "name":"climb-wall",
+                 "rotation":0,
+                 "type":"ground",
+                 "visible":true,
+                 "width":32,
+                 "x":2600,
+                 "y":0
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
         {
-          "height": 32,
-          "id": 12,
-          "name": "platform-2",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 800,
-          "y": 200
-        },
-        {
-          "height": 32,
-          "id": 13,
-          "name": "platform-3",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 1100,
-          "y": 150
-        },
-        {
-          "height": 32,
-          "id": 14,
-          "name": "dash-gap-left",
-          "rotation": 0,
-          "type": "ground",
-          "visible": true,
-          "width": 100,
-          "x": 1300,
-          "y": 500
-        },
-        {
-          "height": 32,
-          "id": 15,
-          "name": "dash-gap-right",
-          "rotation": 0,
-          "type": "ground",
-          "visible": true,
-          "width": 100,
-          "x": 1600,
-          "y": 500
-        },
-        {
-          "height": 32,
-          "id": 16,
-          "name": "platform-4",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 1700,
-          "y": 300
-        },
-        {
-          "height": 32,
-          "id": 17,
-          "name": "platform-5",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 2000,
-          "y": 200
-        },
-        {
-          "height": 32,
-          "id": 18,
-          "name": "platform-6",
-          "rotation": 0,
-          "type": "platform",
-          "visible": true,
-          "width": 200,
-          "x": 2300,
-          "y": 150
-        },
-        {
-          "height": 500,
-          "id": 19,
-          "name": "climb-wall",
-          "rotation": 0,
-          "type": "ground",
-          "visible": true,
-          "width": 32,
-          "x": 2600,
-          "y": 0
-        }
-      ],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    },
-    {
-      "draworder": "topdown",
-      "name": "front",
-      "objects": [],
-      "opacity": 1,
-      "type": "objectgroup",
-      "visible": true,
-      "x": 0,
-      "y": 0
-    }
-  ],
-  "nextobjectid": 20,
-  "orientation": "orthogonal",
-  "properties": [
-    {
-      "name": "room",
-      "type": "int",
-      "value": "0"
-    },
-    {
-      "name": "worldId",
-      "type": "string",
-      "value": "world-01-mataha"
-    }
-  ],
-  "renderorder": "right-down",
-  "tiledversion": "1.11.0",
-  "tileheight": 32,
-  "tilesets": [],
-  "tilewidth": 32,
-  "type": "map",
-  "version": "1.10",
-  "width": 94
+         "draworder":"topdown",
+         "name":"front",
+         "objects":[],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }],
+ "nextobjectid":20,
+ "orientation":"orthogonal",
+ "renderorder":"right-down",
+ "tiledversion":"1.1.6",
+ "tileheight":32,
+ "tilesets":[],
+ "tilewidth":32,
+ "type":"map",
+ "version":1,
+ "width":94
 }

@@ -38,6 +38,29 @@ test("tile objects outside the viewport remain culled", () => {
   assert.equal(isTileVisible(tile, viewport), false);
 });
 
+test("character studio preview keeps the canvas background transparent", () => {
+  const calls = [];
+  const player = {};
+  const renderer = {
+    canvas: { height: 600 },
+    context: {
+      setTransform: (...args) => calls.push(["transform", ...args]),
+      clearRect: (...args) => calls.push(["clear", ...args]),
+    },
+    logicalWidth: 520,
+    logicalHeight: 600,
+    renderPlayer: (value) => calls.push(["player", value]),
+  };
+
+  Renderer.prototype.renderCharacterPreview.call(renderer, player);
+
+  assert.deepEqual(calls, [
+    ["transform", 1, 0, 0, 1, 0, 0],
+    ["clear", 0, 0, 520, 600],
+    ["player", player],
+  ]);
+});
+
 test("Room 1 background fills the viewport independently of camera position", () => {
   const drawCalls = [];
   const renderer = {

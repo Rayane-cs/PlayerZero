@@ -19,8 +19,87 @@ const ATTACK_DURATION = 0.5;
 const ATTACK_COOLDOWN = 0.35;
 const ATTACK_HIT_TIME = 0.32;
 const ATTACK_LUNGE_SPEED = 180;
+const SCARAB_FLIGHT_SPEED = 180;
+const SCARAB_AIR_POSITION_ATTEMPTS = 128;
+const SCARAB_WAYPOINT_RADIUS = 12;
 
-export function createAncientEnemy(enemy, enemyType) {
+function isAirPositionClear(position, collisionRects) {
+  return !collisionRects.some(
+    (rect) =>
+      position.x < rect.x + rect.width &&
+      position.x + position.width > rect.x &&
+      position.y < rect.y + rect.height &&
+      position.y + position.height > rect.y,
+  );
+}
+
+function getRandomAirPosition(enemy, worldBounds, collisionRects) {
+  const left = worldBounds.left;
+  const top = worldBounds.top;
+  const right = worldBounds.right - enemy.width;
+  const bottom = worldBounds.bottom - enemy.height;
+  if (
+    ![left, top, right, bottom].every(Number.isFinite) ||
+    right < left ||
+    bottom < top
+  ) {
+    throw new Error("Scarab flight requires valid room bounds larger than the enemy.");
+  }
+
+  for (let attempt = 0; attempt < SCARAB_AIR_POSITION_ATTEMPTS; attempt += 1) {
+    const position = {
+      x: left + Math.random() * (right - left),
+      y: top + Math.random() * (bottom - top),
+      width: enemy.width,
+      height: enemy.height,
+    };
+    if (isAirPositionClear(position, collisionRects)) {
+      return position;
+    }
+  }
+  throw new Error("Could not find a clear in-bounds position for a flying Scarab.");
+}
+
+function updateScarabFlight(enemy, delta, worldBounds, collisionRects) {
+  if (!worldBounds) {
+    throw new Error("Scarab flight update requires room bounds.");
+  }
+  if (!enemy.wanderTarget) {
+    enemy.wanderTarget = getRandomAirPosition(enemy, worldBounds, collisionRects);
+  }
+
+  const deltaX = enemy.wanderTarget.x - enemy.x;
+  const deltaY = enemy.wanderTarget.y - enemy.y;
+  const distance = Math.hypot(deltaX, deltaY);
+  if (distance <= SCARAB_WAYPOINT_RADIUS) {
+    enemy.wanderTarget = getRandomAirPosition(enemy, worldBounds, collisionRects);
+    return;
+  }
+
+  const travel = Math.min(distance, SCARAB_FLIGHT_SPEED * delta);
+  const stepCount = Math.max(1, Math.ceil(travel / 16));
+  for (let step = 1; step <= stepCount; step += 1) {
+    const progress = (travel * step) / stepCount / distance;
+    const position = {
+      x: enemy.x + deltaX * progress,
+      y: enemy.y + deltaY * progress,
+      width: enemy.width,
+      height: enemy.height,
+    };
+    if (!isAirPositionClear(position, collisionRects)) {
+      enemy.wanderTarget = getRandomAirPosition(enemy, worldBounds, collisionRects);
+      return;
+    }
+  }
+  enemy.x += (deltaX / distance) * travel;
+  enemy.y += (deltaY / distance) * travel;
+  if (deltaX !== 0) enemy.direction = Math.sign(deltaX);
+  if (distance - travel <= SCARAB_WAYPOINT_RADIUS) {
+    enemy.wanderTarget = getRandomAirPosition(enemy, worldBounds, collisionRects);
+  }
+}
+
+export function createAncientEnemy(enemy, enemyType, flightContext = {}) {
   const baseWidth = enemy.width > 0 ? enemy.width : 120;
   const width = Math.round(
     baseWidth *
@@ -40,7 +119,7 @@ export function createAncientEnemy(enemy, enemyType) {
     patrolRight = baseLeft + width + 220;
   }
 
-  return {
+  const created = {
     ...enemy,
     enemyType,
     width,
@@ -52,7 +131,7 @@ export function createAncientEnemy(enemy, enemyType) {
     y: enemy.y + (enemy.height || height) - height,
     patrolLeft,
     patrolRight,
-    state: enemyType === "Scarab" && enemy.scarabField ? "idle" : "patrol",
+    state: enemyType === "Scarab" ? "wander" : "patrol",
     stateTime: 0,
     animationTime: 0,
     patrolSpeed: enemyType === "Jackal" ? 90 : 60,
@@ -64,6 +143,25 @@ export function createAncientEnemy(enemy, enemyType) {
     damageAnimationTime: 0,
     deathAnimationTime: 0,
   };
+
+  if (enemyType === "Scarab") {
+    created.grounded = false;
+    created.fallVelocityY = 0;
+    const { worldBounds, collisionRects = [] } = flightContext ?? {};
+    if (!worldBounds) {
+      throw new Error("Scarab creation requires room bounds.");
+    }
+    const start = getRandomAirPosition(created, worldBounds, collisionRects);
+    created.x = start.x;
+    created.y = start.y;
+    created.wanderTarget = getRandomAirPosition(
+      created,
+      worldBounds,
+      collisionRects,
+    );
+  }
+
+  return created;
 }
 
 function setState(enemy, state) {
@@ -109,7 +207,13 @@ export function getAncientEnemyAttackCollisionShape(enemy) {
   };
 }
 
-export function updateAncientEnemy(enemy, player, deltaSeconds, worldBounds) {
+export function updateAncientEnemy(
+  enemy,
+  player,
+  deltaSeconds,
+  worldBounds,
+  collisionRects = [],
+) {
   const delta = Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0);
   enemy.animationTime += delta;
   enemy.stateTime += delta;
@@ -121,12 +225,19 @@ export function updateAncientEnemy(enemy, player, deltaSeconds, worldBounds) {
   const playerInScarabField =
     fieldControlledScarab &&
     hitboxesOverlap(player, enemy.scarabField);
-  if (fieldControlledScarab && enemy.state === "idle") {
-    if (!playerInScarabField) return;
-    setState(enemy, "chase");
+  const { deltaX, deltaY, squared } = distanceToPlayer(enemy, player);
+  if (enemy.enemyType === "Scarab" && enemy.state === "wander") {
+    const foundPlayer = fieldControlledScarab
+      ? playerInScarabField
+      : squared <= 480 * 480;
+    if (foundPlayer) {
+      setState(enemy, "chase");
+    } else {
+      updateScarabFlight(enemy, delta, worldBounds, collisionRects);
+      return;
+    }
   }
 
-  const { deltaX, deltaY, squared } = distanceToPlayer(enemy, player);
   if (enemy.state === "patrol" && squared <= 480 * 480) {
     setState(enemy, "chase");
   }
