@@ -27,6 +27,52 @@ test("menu sound effects skip loading gameplay audio assets", () => {
   }
 });
 
+test("main soundtrack loops through the shared music system", () => {
+  const previousWindow = globalThis.window;
+  const sources = [];
+  const context = {
+    state: "running",
+    currentTime: 1,
+    destination: {},
+    createBufferSource() {
+      const source = {
+        connect() {},
+        start() {
+          this.started = true;
+        },
+      };
+      sources.push(source);
+      return source;
+    },
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime() {},
+          linearRampToValueAtTime() {},
+        },
+        connect() {},
+      };
+    },
+  };
+  globalThis.window = { AudioContext: class { constructor() { return context; } } };
+
+  try {
+    const soundEffects = new SoundEffects(() => {}, { loadAssets: false });
+    const menuBuffer = { duration: 224 };
+    soundEffects.audioBuffers.set("mainTheme", menuBuffer);
+    soundEffects.setBackgroundMusic("mainTheme");
+
+    assert.equal(sources.length, 1);
+    assert.equal(sources[0].buffer, menuBuffer);
+    assert.equal(sources[0].loop, true);
+    assert.equal(sources[0].started, true);
+    assert.equal(soundEffects.backgroundMusicName, "mainTheme");
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
 test("Mataha enemy attacks play distinct synthesized cues", () => {
   const previousWindow = globalThis.window;
   globalThis.window = {

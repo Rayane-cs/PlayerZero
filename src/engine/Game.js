@@ -695,7 +695,6 @@ export class Game {
     }
     if (
       ["World1Scene", "SurvivalWorld1Scene"].includes(sceneName) &&
-      tiledMap.roomId === 1 &&
       tiledMap.enemySpawns.some(
         (spawn) => spawn.properties.enemyType === "Scorpion",
       )
@@ -779,9 +778,7 @@ export class Game {
     this.currentWorldId = scene.worldId;
     this.healthStaminaHUD.setWorld(scene.worldId);
     this.secondHealthStaminaHUD?.setWorld(scene.worldId);
-    this.soundEffects.setBackgroundMusic(
-      scene.worldId === "world-01-mataha" ? "world1" : null,
-    );
+    this.soundEffects.setBackgroundMusic("mainTheme");
     this.renderer.canvas.setAttribute("aria-label", SCENES[sceneName].label);
     const url = new URL(window.location.href);
     url.searchParams.set("play", "");

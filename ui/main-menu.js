@@ -57,7 +57,12 @@ function rangeSettingMarkup(label, key, min, max, step, unit, values) {
   `;
 }
 
-function createSettingsCategoryContent(category, values) {
+function createSettingsCategoryContent(
+  category,
+  values,
+  keyboardMode = "single",
+  selectedCoopPlayer = "playerOne",
+) {
   if (category === "audio") {
     return `
       ${rangeSettingMarkup("MASTER VOLUME", "master", 0, 100, 1, "%", values)}
@@ -88,64 +93,63 @@ function createSettingsCategoryContent(category, values) {
   }
 
   if (category === "keyboard") {
-    const rows = KEYBOARD_BINDING_GROUPS.map(
-      ({ action, label }) => `
+    const coopPlayer = keyboardMode === "coop" ? selectedCoopPlayer : null;
+    const profile = coopPlayer
+      ? values.localCoopBindings[coopPlayer]
+      : values.keyboardBindings;
+    const rows = KEYBOARD_BINDING_GROUPS.map(({ action, label }) => {
+      const keys = coopPlayer ? [profile[action]] : profile[action];
+      return `
           <div class="options-binding-row">
             <dt>${label}</dt>
             <dd>
-              ${values.keyboardBindings[action]
-                .map(
-                  (key, index) => `
+              ${keys
+                .map((key, index) => {
+                  const playerLabel = coopPlayer
+                    ? `Player ${coopPlayer === "playerOne" ? "1" : "2"} `
+                    : "";
+                  return `
                     <button
                       class="options-control options-key-binding"
                       type="button"
                       data-key-action="${action}"
                       data-key-index="${index}"
-                      aria-label="Change ${label} key ${index + 1}"
+                      ${coopPlayer ? `data-local-player="${coopPlayer}"` : ""}
+                      aria-label="Change ${playerLabel}${label} key ${index + 1}"
                       aria-pressed="false"
                     >${escapeHtml(keyboardKeyLabel(key))}</button>
-                  `,
-                )
+                  `;
+                })
                 .join("")}
             </dd>
           </div>
-        `,
-      )
-      .join("");
-    const localProfiles = Object.entries(values.localCoopBindings)
-      .map(
-        ([player, profile], playerIndex) => `
-          <section class="options-binding-profile">
-            <h3>PLAYER ${playerIndex + 1} — ${playerIndex === 0 ? "WASD" : "ARROW KEYS"}</h3>
-            <dl class="options-bindings">
-              ${KEYBOARD_BINDING_GROUPS.map(({ action, label }) => `
-                <div class="options-binding-row">
-                  <dt>${label}</dt>
-                  <dd>
-                    <button class="options-control options-key-binding" type="button"
-                      data-key-action="${action}" data-key-index="0" data-local-player="${player}"
-                      aria-label="Change Player ${playerIndex + 1} ${label.toLowerCase()} key"
-                      aria-pressed="false">${escapeHtml(keyboardKeyLabel(profile[action]))}</button>
-                  </dd>
-                </div>
-              `).join("")}
-            </dl>
-          </section>
-        `,
-      )
+        `;
+    })
       .join("");
 
     return `
+      <div class="options-keyboard-modes" role="group" aria-label="Keyboard play mode">
+        <button class="options-keyboard-mode" type="button"
+          data-keyboard-mode="single" aria-pressed="${keyboardMode === "single"}">SINGLE PLAYER</button>
+        <button class="options-keyboard-mode" type="button"
+          data-keyboard-mode="coop" aria-pressed="${keyboardMode === "coop"}">CO-OP</button>
+      </div>
+      ${coopPlayer ? `
+        <div class="options-keyboard-players" role="group" aria-label="Co-op player">
+          <button class="options-keyboard-player" type="button" data-coop-player="playerOne"
+            aria-pressed="${coopPlayer === "playerOne"}">PLAYER 1</button>
+          <button class="options-keyboard-player" type="button" data-coop-player="playerTwo"
+            aria-pressed="${coopPlayer === "playerTwo"}">PLAYER 2</button>
+        </div>
+        <p class="options-note">Each player uses a separate keyboard layout. Keys cannot overlap between players.</p>
+      ` : ""}
       <dl class="options-bindings">${rows}</dl>
       <div class="options-binding-actions">
-        <p class="options-note">PAUSE MENU: ESC (FIXED)</p>
-        <button class="options-control" type="button" data-action="reset-keyboard">RESET DEFAULTS</button>
-      </div>
-      <h3 class="options-binding-heading">LOCAL CO-OP</h3>
-      <p class="options-note">Each player uses a separate keyboard layout. Keys cannot overlap between players.</p>
-      ${localProfiles}
-      <div class="options-binding-actions">
-        <button class="options-control" type="button" data-action="reset-local-keyboard">RESET CO-OP DEFAULTS</button>
+        ${coopPlayer
+          ? `<span class="options-note">PAUSE MENU: ESC (FIXED)</span>
+             <button class="options-control" type="button" data-action="reset-local-keyboard">RESET DEFAULTS</button>`
+          : `<span class="options-note">PAUSE MENU: ESC (FIXED)</span>
+             <button class="options-control" type="button" data-action="reset-keyboard">RESET DEFAULTS</button>`}
       </div>
     `;
   }
@@ -431,6 +435,8 @@ export function createMainMenu({ onStartGame }) {
     initialSettings.effects,
     initialSettings.music,
   );
+  menuSoundEffects.loadAudioAsset("mainTheme");
+  menuSoundEffects.setBackgroundMusic("mainTheme");
   const optionsScreen = root.querySelector(".options-screen");
   const modeSelectionScreen = root.querySelector(".mode-selection-screen");
   const survivalWorldScreen = root.querySelector(".survival-world-screen");
@@ -446,6 +452,8 @@ export function createMainMenu({ onStartGame }) {
   const settingsBack = root.querySelector(".options-back");
   const settingsStatus = root.querySelector(".options-status");
   let selectedCategory = SETTINGS_CATEGORIES[0];
+  let keyboardMode = "single";
+  let selectedCoopPlayer = "playerOne";
   let selectedSaveSlot = 0;
   let pendingKeyBinding = null;
   let menuScreenTransitionTimer = 0;
@@ -487,7 +495,12 @@ export function createMainMenu({ onStartGame }) {
     }
     settingsPanel.setAttribute("aria-labelledby", selectedTab.id);
     settingsTitle.textContent = category.toUpperCase();
-    settingsContent.innerHTML = createSettingsCategoryContent(category, settingsValues);
+    settingsContent.innerHTML = createSettingsCategoryContent(
+      category,
+      settingsValues,
+      keyboardMode,
+      selectedCoopPlayer,
+    );
     if (focus) selectedTab.focus();
   }
 
@@ -1011,6 +1024,28 @@ export function createMainMenu({ onStartGame }) {
       return;
     }
 
+    const keyboardModeButton = event.target.closest("[data-keyboard-mode]");
+    if (keyboardModeButton && optionsScreen.contains(keyboardModeButton)) {
+      keyboardMode = keyboardModeButton.dataset.keyboardMode;
+      selectSettingsCategory("keyboard");
+      settingsContent
+        .querySelector(`[data-keyboard-mode="${keyboardMode}"]`)
+        ?.focus();
+      settingsStatus.textContent = "";
+      return;
+    }
+
+    const coopPlayerButton = event.target.closest("[data-coop-player]");
+    if (coopPlayerButton && optionsScreen.contains(coopPlayerButton)) {
+      selectedCoopPlayer = coopPlayerButton.dataset.coopPlayer;
+      selectSettingsCategory("keyboard");
+      settingsContent
+        .querySelector(`[data-coop-player="${selectedCoopPlayer}"]`)
+        ?.focus();
+      settingsStatus.textContent = "";
+      return;
+    }
+
     const quitOption = event.target.closest("[data-quit-option]");
     if (quitOption && quitScreen.contains(quitOption)) {
       const option = quitOption.dataset.quitOption;
@@ -1196,6 +1231,7 @@ export function createMainMenu({ onStartGame }) {
   return {
     show() {
       root.hidden = false;
+      menuSoundEffects.setBackgroundMusic("mainTheme");
       const activeScreen = [
         survivalWorldScreen,
         modeSelectionScreen,
@@ -1206,6 +1242,7 @@ export function createMainMenu({ onStartGame }) {
       (activeScreen?.querySelector("button:not(:disabled)") || menuNavigation).focus();
     },
     hide() {
+      menuSoundEffects.setBackgroundMusic(null);
       root.hidden = true;
       window.clearTimeout(menuScreenTransitionTimer);
       loadScreen.hidden = true;

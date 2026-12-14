@@ -106,8 +106,8 @@ const AUDIO_ASSETS = Object.freeze({
 });
 
 const MUSIC_ASSETS = Object.freeze({
-  world1: Object.freeze({
-    url: "/assets/audio/bg%20music/w1.mp3",
+  mainTheme: Object.freeze({
+    url: "/assets/audio/bg%20music/main_ost.wav",
     loop: true,
     volume: 0.2,
   }),
